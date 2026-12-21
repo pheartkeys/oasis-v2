@@ -8,7 +8,9 @@ import {
   type LodStage,
   type MosaicItem,
   type SalienceDimensionKey,
+  type SubTriggerId,
   type UserArchetypeId,
+  type ViewMode,
 } from '@oasis/shared';
 import { useLayer4Store } from '../../state/useLayer4Store';
 import { useSpatialStore } from '../../state/useSpatialStore';
@@ -21,6 +23,12 @@ import {
   WalkTransitDriveMiniMap,
 } from './CardMicroWidgets';
 import { DecodedGlassImage } from './DecodedGlassImage';
+import {
+  LocalLanguageTaxiCard,
+  MultilingualAllergyCard,
+  MvcVillaUtilityNote,
+  ScannableQrPassWidget,
+} from './OnTripCardWidgets';
 
 export interface CardLod2KnapsackProps {
   item: MosaicItem;
@@ -31,6 +39,9 @@ export interface CardLod2KnapsackProps {
   effectiveCostMode: boolean;
   saliencePolicy: EnclaveSanitizedPolicy;
   archetypeId?: UserArchetypeId;
+  viewMode?: ViewMode;
+  subTriggers?: readonly SubTriggerId[];
+  convergenceBadge?: string | null;
   isPinned: boolean;
   isInCompareTray: boolean;
   onToggleCompare: (itemId: string) => void;
@@ -52,6 +63,9 @@ export const CardLod2Knapsack = React.memo(function CardLod2Knapsack({
   effectiveCostMode,
   saliencePolicy,
   archetypeId,
+  viewMode,
+  subTriggers,
+  convergenceBadge,
   isPinned,
   isInCompareTray,
   onToggleCompare,
@@ -65,8 +79,8 @@ export const CardLod2Knapsack = React.memo(function CardLod2Knapsack({
   const activePhoto = item.galleryUrls[photoIdx % item.galleryUrls.length] ?? item.imageUrl;
 
   const allocation = useMemo(
-    () => allocateCardWidgets(widthPx, heightPx, cardStage, item, saliencePolicy, { archetypeId }),
-    [widthPx, heightPx, cardStage, item, saliencePolicy, archetypeId],
+    () => allocateCardWidgets(widthPx, heightPx, cardStage, item, saliencePolicy, { archetypeId, viewMode, subTriggers }),
+    [widthPx, heightPx, cardStage, item, saliencePolicy, archetypeId, viewMode, subTriggers],
   );
 
   const displayPrice = effectiveCostMode ? item.effectiveCost : item.price;
@@ -103,6 +117,11 @@ export const CardLod2Knapsack = React.memo(function CardLod2Knapsack({
               <span className="inline-flex items-center gap-0.5 rounded-full bg-emerald-400/20 border border-emerald-400/45 px-2 py-0.5 text-[10px] font-semibold text-emerald-200">
                 <ShieldCheck className="h-2.5 w-2.5" />
                 Scout Verified
+              </span>
+            )}
+            {cardStage === 'LOD 2B' && convergenceBadge && (
+              <span className="rounded-full bg-sky-400/20 border border-sky-400/40 px-2 py-0.5 text-[9.5px] font-mono-tabular font-semibold text-sky-200">
+                {convergenceBadge}
               </span>
             )}
           </div>
@@ -144,6 +163,10 @@ export const CardLod2Knapsack = React.memo(function CardLod2Knapsack({
           data-usable-height={allocation.usableHeightPx}
           className="flex flex-col gap-1.5 overflow-hidden min-h-0"
         >
+          {allocation.widgetIds.has('OnTripQrPass') && <ScannableQrPassWidget item={item} sizePx={56} />}
+          {allocation.widgetIds.has('LocalLanguageTaxiCard') && <LocalLanguageTaxiCard item={item} />}
+          {allocation.widgetIds.has('MultilingualAllergyCard') && <MultilingualAllergyCard />}
+          {allocation.widgetIds.has('MvcVillaUtilityNote') && <MvcVillaUtilityNote item={item} />}
           {allocation.widgetIds.has('ScrubbablePhotoStrip') && (
             <ScrubbablePhotoFilmstrip
               galleryUrls={item.galleryUrls}

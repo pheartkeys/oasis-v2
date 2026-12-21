@@ -1,16 +1,19 @@
 import {
-  executeMcpToolCall, MCP_TOOL_CATALOG, runZeroToolExtractionSandbox,
-  type AgentExecutionMode, type AxisKey, type ComposerTargetId, type CrdtActor,
+  buildLocalLanguageTaxiCard, buildMultilingualAllergyCard, executeMcpToolCall, generateDeterministicQrSvg,
+  MCP_TOOL_CATALOG, runZeroToolExtractionSandbox,
+  type AgentExecutionMode, type AxisKey, type ComposerTargetId, type CrdtActor, type DisruptionKind,
   type McpCallResult, type McpExecutionContext, type McpToolDefinition, type McpToolHandler,
   type SalienceDimensionKey, type SubTriggerId, type TierXExtractionResult, type TraitId,
   type VelocityMode, type ViewMode,
 } from '@oasis/shared';
 import { postBridgedCardComment, shareCardToTarget, toCardTokenPayload } from '../components/composer/cardChatBridge';
 import { ingestOmnichannelPayload } from '../components/composer/omnichannelIntake';
+import { defaultOfflineVault } from '../pwa/offlineVault';
 import { telemetryQueue } from '../runtime/telemetryQueue';
 import { useTripRegistryStore } from '../runtime/tripRegistry';
 import { useGovernanceUiStore } from '../state/useGovernanceUiStore';
 import { useLayer4Store } from '../state/useLayer4Store';
+import { useLayer5Store } from '../state/useLayer5Store';
 import { useSpatialStore } from '../state/useSpatialStore';
 
 export interface WindowMcpApi {
@@ -149,8 +152,10 @@ const mcpHandler: McpToolHandler = async (toolName, args, ctx) => {
       gov.bumpThreadRevision();
       return { anonymousComfortCap: derived };
     }
-    case 'mediate_group_split':
-      return { campA: args.campA, campB: args.campB, proposal: 'Split-and-Rejoin cohort schedule (#dawn-hike-crew + #spa-brunch-crew)' };
+    case 'mediate_group_split': {
+      const res = useLayer5Store.getState().runDeadlockResolution(String(args.campA), String(args.campB));
+      return { campA: args.campA, campB: args.campB, guideHighlightIds: res.guideHighlightIds, splitAndRejoin: res.splitAndRejoin };
+    }
     case 'set_agent_execution_mode':
       gov.setAgentExecutionMode(args.mode as AgentExecutionMode);
       return { mode: args.mode };
@@ -187,18 +192,47 @@ const mcpHandler: McpToolHandler = async (toolName, args, ctx) => {
       gov.bumpThreadRevision();
       return { auditedItemIds: ids, findingsCount: findings.length };
     }
-    case 'set_view_mode':
-      reg.setViewMode(args.mode as ViewMode);
-      return { viewMode: args.mode };
+    case 'set_view_mode': {
+      const mode = args.mode as ViewMode;
+      reg.setViewMode(mode);
+      if (mode === 'on_trip') {
+        void defaultOfflineVault.cacheOnTripBundle({
+          tripId: rt.tripId,
+          cachedAt: Date.now(),
+          qrPasses: sp.tripSegments.map((seg) => {
+            const qr = generateDeterministicQrSvg(`OASIS-${seg.id}`);
+            return { segmentId: seg.id, title: seg.title, qrCode: qr.code, svgMarkup: qr.svgMarkup };
+          }),
+          taxiCards: sp.tripSegments.map((seg) => ({
+            segmentId: seg.id,
+            card: buildLocalLanguageTaxiCard(seg.location, seg.title),
+          })),
+          allergyCard: buildMultilingualAllergyCard(['tree nuts', 'shellfish']),
+          vectorRouteCoords: sp.tripSegments.map((seg, idx) => ({
+            segmentId: seg.id, title: seg.title, lat: 20.9 + idx * 0.02, lng: -156.68 + idx * 0.02,
+          })),
+        });
+      }
+      return { viewMode: mode };
+    }
     case 'toggle_vector_map':
       if (typeof args.enabled !== 'boolean' || args.enabled !== reg.routeMapMode) reg.toggleRouteMapMode();
       return { routeMapMode: useTripRegistryStore.getState().routeMapMode };
     case 'set_now_locked':
       if (args.enabled) reg.setViewMode('on_trip');
+      useLayer5Store.getState().setNowLocked(Boolean(args.enabled));
       return { nowLocked: Boolean(args.enabled) };
-    case 'simulate_disruption':
-      reg.pushBackgroundWatcherAlert(rt.tripId, { kind: 'churn_match', message: `Disruption (${String(args.kind)}): Audibles A & B staged` });
-      return { kind: args.kind, audibles: ['audible_a', 'audible_b'] };
+    case 'simulate_disruption': {
+      const kind = String(args.kind) as DisruptionKind;
+      const delayMin = typeof args.delayMinutes === 'number' ? args.delayMinutes : 165;
+      const bundle = useLayer5Store.getState().triggerDisruption(kind, delayMin);
+      reg.pushBackgroundWatcherAlert(rt.tripId, { kind: 'churn_match', message: `Disruption (${kind}): ${bundle.headline}` });
+      return { kind, headline: bundle.headline, rippleCount: bundle.rippleChain.length, audibles: ['audible_a', 'audible_b'] };
+    }
+    case 'apply_audible': {
+      const res = useLayer5Store.getState().applyAudibleOption(String(args.audibleId) as 'audible_a' | 'audible_b');
+      return res;
+    }
     case 'toggle_advisor_backstage':
       reg.setViewMode(args.visible ? 'advisor_pro' : 'planning');
       return { backstageVisible: Boolean(args.visible) };

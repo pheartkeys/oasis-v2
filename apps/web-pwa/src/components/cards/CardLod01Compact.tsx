@@ -1,12 +1,14 @@
 import React from 'react';
 import { ArrowLeftRight, MapPin, Pin, Plane, Star, Thermometer, X } from 'lucide-react';
-import { VERTICAL_LABELS, type LayoutRect, type MosaicItem } from '@oasis/shared';
+import { VERTICAL_LABELS, type LayoutRect, type MosaicItem, type ViewMode } from '@oasis/shared';
 import { DecodedGlassImage } from './DecodedGlassImage';
+import { LiveCountdownEtaRow } from './OnTripCardWidgets';
 
 export interface CardLod01CompactProps {
   item: MosaicItem;
   rect: LayoutRect;
   showLod1: boolean;
+  viewMode?: ViewMode;
   effectiveCostMode: boolean;
   isPinned: boolean;
   isInCompareTray: boolean;
@@ -22,6 +24,7 @@ export const CardLod01Compact = React.memo(function CardLod01Compact({
   item,
   rect,
   showLod1,
+  viewMode,
   effectiveCostMode,
   isPinned,
   isInCompareTray,
@@ -98,6 +101,7 @@ export const CardLod01Compact = React.memo(function CardLod01Compact({
         </div>
 
         <div className="min-w-0 space-y-1 shrink-0">
+          {viewMode === 'on_trip' && <LiveCountdownEtaRow item={item} />}
           <div className="truncate text-[13px] font-semibold leading-tight text-white">
             {item.title}
           </div>

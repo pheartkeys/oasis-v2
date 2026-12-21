@@ -63,6 +63,11 @@ export interface OasisDesktopBridge {
     probeDuffelHealth: () => Promise<unknown>;
     searchPlaces: (req: { query: string; lat?: number; lng?: number; radiusKm?: number }) => Promise<unknown>;
   };
+  comms: {
+    listLogs: (tripId: string) => Promise<unknown[]>;
+    saveLogs: (req: { tripId: string; entries: unknown[] }) => Promise<unknown>;
+    saveExportArtifact: (req: { fileName: string; content: string }) => Promise<unknown>;
+  };
   onDeepLink: (handler: (url: string) => void) => () => void;
 }
 
@@ -123,6 +128,11 @@ const bridge: OasisDesktopBridge = {
     cancelHydration: (req) => ipcRenderer.invoke('oasis:travel:cancelHydration', req),
     probeDuffelHealth: () => ipcRenderer.invoke('oasis:travel:probeDuffelHealth'),
     searchPlaces: (req) => ipcRenderer.invoke('oasis:travel:searchPlaces', req),
+  },
+  comms: {
+    listLogs: (tripId) => ipcRenderer.invoke('oasis:comms:listLogs', tripId),
+    saveLogs: (req) => ipcRenderer.invoke('oasis:comms:saveLogs', req),
+    saveExportArtifact: (req) => ipcRenderer.invoke('oasis:comms:saveExportArtifact', req),
   },
   onDeepLink: (handler) => {
     const listener = (_ev: Electron.IpcRendererEvent, url: string) => handler(url);

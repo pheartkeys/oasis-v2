@@ -25,6 +25,7 @@ export interface PersistedTripWorkspaceRecord {
   snapshot: Record<string, unknown>;
   activeBranchId?: string;
   branches?: Record<string, unknown>;
+  commsLog?: unknown[];
   updatedAt: number;
 }
 
@@ -189,8 +190,37 @@ export class OasisSqliteStore {
       snapshot: JSON.parse(String(r.snapshot_json)),
       activeBranchId: String(r.active_branch_id ?? 'main'),
       branches: JSON.parse(String(r.branches_json ?? '{}')),
+      commsLog: JSON.parse(String(r.comms_log_json ?? '[]')),
       updatedAt: Number(r.updated_at),
     }));
+  }
+
+  public saveTripCommsLog(tripId: string, entries: unknown[]): void {
+    const serialized = JSON.stringify(entries);
+    const res = this.db
+      .prepare('UPDATE trip_workspaces SET comms_log_json = ?, updated_at = ? WHERE trip_id = ?')
+      .run(serialized, Date.now(), tripId);
+    if (Number(res.changes ?? 0) === 0) {
+      this.db
+        .prepare(
+          `INSERT INTO trip_workspaces (trip_id, user_id, title, destination, dates, trip_dna_json, snapshot_json, comms_log_json, updated_at)
+           VALUES (?, 'local', ?, '', '', '{}', '{}', ?, ?)`,
+        )
+        .run(tripId, tripId, serialized, Date.now());
+    }
+  }
+
+  public loadTripCommsLog(tripId: string): unknown[] {
+    const row = this.db
+      .prepare('SELECT comms_log_json FROM trip_workspaces WHERE trip_id = ? LIMIT 1')
+      .get(tripId) as { comms_log_json?: string } | undefined;
+    if (!row?.comms_log_json) return [];
+    try {
+      const parsed = JSON.parse(row.comms_log_json);
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
   }
 
   public deleteTripWorkspace(tripId: string): void {

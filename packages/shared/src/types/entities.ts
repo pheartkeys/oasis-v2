@@ -245,7 +245,11 @@ export type MicroWidgetId =
   | 'MvcSplitStayPill'
   | 'DualValuationLedger'
   | 'TraitPhysicsRow'
-  | 'MiniNeighborhoodMap';
+  | 'MiniNeighborhoodMap'
+  | 'OnTripQrPass'
+  | 'LocalLanguageTaxiCard'
+  | 'MultilingualAllergyCard'
+  | 'MvcVillaUtilityNote';
 
 export interface AttributionChip {
   key: string;

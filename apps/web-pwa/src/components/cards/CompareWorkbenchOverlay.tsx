@@ -10,6 +10,9 @@ import { DecodedGlassImage } from './DecodedGlassImage';
 
 export interface CompareWorkbenchOverlayProps {
   swapCandidates: MosaicItem[];
+  overrideItems?: MosaicItem[] | null;
+  overrideTitle?: string;
+  onSelectOverrideWinner?: (item: MosaicItem) => void;
   onExitToGrid: () => void;
   onInspect360: (itemId: string) => void;
   onPinWinner: (item: MosaicItem) => void;
@@ -17,10 +20,13 @@ export interface CompareWorkbenchOverlayProps {
 
 /**
  * Memoized LOD 3-Compare 2-3 Column Head-to-Head Compare Matrix (6 rows)
- * with Swap Candidate pickers and 1-notch clean outward wheel / Esc exit.
+ * with Swap Candidate pickers, Audible A/B virtual-item comparison, and 1-notch clean outward wheel / Esc exit.
  */
 export const CompareWorkbenchOverlay = React.memo(function CompareWorkbenchOverlay({
   swapCandidates,
+  overrideItems,
+  overrideTitle,
+  onSelectOverrideWinner,
   onExitToGrid,
   onInspect360,
   onPinWinner,
@@ -31,13 +37,15 @@ export const CompareWorkbenchOverlay = React.memo(function CompareWorkbenchOverl
   const layout = useSpatialStore((s) => s.layout);
   const swapCompareItem = useSpatialStore((s) => s.swapCompareItem);
 
+  const isOverrideMode = Boolean(overrideItems && overrideItems.length >= 2);
   const compared = useMemo(() => {
+    if (overrideItems && overrideItems.length >= 2) return overrideItems.slice(0, 3);
     const byId = new Map(items.map((it) => [it.id, it]));
     return compareItemIds
       .map((id) => byId.get(id))
       .filter((it): it is MosaicItem => Boolean(it))
       .slice(0, 3);
-  }, [compareItemIds, items]);
+  }, [compareItemIds, items, overrideItems]);
 
   useEffect(() => {
     const el = overlayRef.current;
@@ -152,7 +160,7 @@ export const CompareWorkbenchOverlay = React.memo(function CompareWorkbenchOverl
           <div className="flex items-center gap-2.5">
             <span className="inline-flex items-center gap-1.5 rounded-full bg-sky-400 px-2.5 py-0.5 text-[11px] font-bold text-[#090A0F]">
               <ArrowLeftRight className="h-3.5 w-3.5" />
-              LOD 3 · Compare Matrix ({compared.length})
+              {overrideTitle ?? `LOD 3 · Compare Matrix (${compared.length})`}
             </span>
             <span className="text-[12px] text-zinc-400">
               Zoom out 1 notch or press Esc to return to LOD 2B Grid
@@ -202,21 +210,23 @@ export const CompareWorkbenchOverlay = React.memo(function CompareWorkbenchOverl
                   </div>
                 </div>
                 <div className="p-2.5 space-y-2">
-                  <select
-                    aria-label={`Swap candidate ${slotIdx + 1}`}
-                    value={item.id}
-                    onChange={(e) => swapCompareItem(slotIdx, e.target.value)}
-                    className="w-full rounded-lg bg-[#090A0F] border border-white/12 px-2 py-1 text-[11px] text-zinc-200 outline-none"
-                  >
-                    <option value={item.id}>Keep: {item.title}</option>
-                    {swapCandidates
-                      .filter((c) => !compareItemIds.includes(c.id))
-                      .map((cand) => (
-                        <option key={cand.id} value={cand.id}>
-                          Swap → {cand.title}
-                        </option>
-                      ))}
-                  </select>
+                  {!isOverrideMode && (
+                    <select
+                      aria-label={`Swap candidate ${slotIdx + 1}`}
+                      value={item.id}
+                      onChange={(e) => swapCompareItem(slotIdx, e.target.value)}
+                      className="w-full rounded-lg bg-[#090A0F] border border-white/12 px-2 py-1 text-[11px] text-zinc-200 outline-none"
+                    >
+                      <option value={item.id}>Keep: {item.title}</option>
+                      {swapCandidates
+                        .filter((c) => !compareItemIds.includes(c.id))
+                        .map((cand) => (
+                          <option key={cand.id} value={cand.id}>
+                            Swap → {cand.title}
+                          </option>
+                        ))}
+                    </select>
+                  )}
                   <div className="grid grid-cols-2 gap-1.5">
                     <button
                       type="button"
@@ -227,10 +237,10 @@ export const CompareWorkbenchOverlay = React.memo(function CompareWorkbenchOverl
                     </button>
                     <button
                       type="button"
-                      onClick={() => onPinWinner(item)}
+                      onClick={() => (isOverrideMode && onSelectOverrideWinner ? onSelectOverrideWinner(item) : onPinWinner(item))}
                       className="oasis-amber-btn inline-flex items-center justify-center gap-1 rounded-lg py-1.5 text-[11px] cursor-pointer"
                     >
-                      <Pin className="h-3 w-3" /> Pin Winner
+                      <Pin className="h-3 w-3" /> {isOverrideMode ? 'Apply Audible' : 'Pin Winner'}
                     </button>
                   </div>
                 </div>

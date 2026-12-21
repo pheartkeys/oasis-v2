@@ -161,6 +161,17 @@ export class PriorityCommandBus {
   }
 
   /**
+   * Halts active automated motion immediately (< 50ms voice barge-in) while respecting human priority.
+   */
+  public haltAutomatedMotion(
+    reason = 'voice_barge_in',
+    now = Date.now(),
+    source: CommandSource = 'voice',
+  ): ArbitrationDecision {
+    return this.dispatch(source, 'CANCEL_AUTOMATION', () => {}, { reason }, now);
+  }
+
+  /**
    * Double-Esc within 450ms immediately halts any active automated camera glide.
    */
   public handleEscapePress(now = Date.now()): { isDoubleEsc: boolean } {
@@ -193,7 +204,8 @@ export class PriorityCommandBus {
     };
 
     const incomingPriority = SOURCE_PRIORITY[source];
-    const isCameraCmd = type === 'CAMERA_GLIDE' || type === 'CAMERA_DIRECT';
+    const isCameraCmd =
+      type === 'CAMERA_GLIDE' || type === 'CAMERA_DIRECT' || type === 'CANCEL_AUTOMATION';
 
     if (source !== 'human' && isCameraCmd && now < this.humanLockUntil) {
       const decision: ArbitrationDecision = {

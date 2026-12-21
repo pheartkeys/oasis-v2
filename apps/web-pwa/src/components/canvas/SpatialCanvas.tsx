@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef } from 'react';
 import {
+  filterVisibleForViewer,
   findLateralNeighbor,
   resolveCardLodStage,
   type LayoutRect,
@@ -9,6 +10,7 @@ import { useHorizonPrefetch } from '../../hooks/useHorizonPrefetch';
 import { useTripRegistryStore } from '../../runtime/tripRegistry';
 import { useGovernanceUiStore } from '../../state/useGovernanceUiStore';
 import { useLayer4Store } from '../../state/useLayer4Store';
+import { useLayer5Store } from '../../state/useLayer5Store';
 import { useSpatialStore } from '../../state/useSpatialStore';
 import {
   OASIS_CARD_MIME,
@@ -22,6 +24,8 @@ import { CardLod4Deck } from '../cards/CardLod4Deck';
 import { CompareWorkbenchOverlay } from '../cards/CompareWorkbenchOverlay';
 import { AxisRulers } from '../hud/AxisRulers';
 import { CollaboratorLayer } from '../hud/CollaboratorLayer';
+import { OnTripVectorMap } from '../modes/OnTripVectorMap';
+import { A11yMirror } from './A11yMirror';
 import { CanvasOverlays } from './CanvasOverlays';
 import {
   animateFlipReflow,
@@ -68,6 +72,11 @@ export function SpatialCanvas({ physics, worldRef }: SpatialCanvasProps) {
   const pinTripSegment = useSpatialStore((s) => s.pinTripSegment);
   const setFocusedItem = useSpatialStore((s) => s.setFocusedItem);
   const activeArchetype = useTripRegistryStore((s) => s.activeArchetype);
+  const viewMode = useTripRegistryStore((s) => s.viewMode);
+  const activeUserId = useTripRegistryStore((s) => s.activeUserId);
+  const activeTripId = useSpatialStore((s) => s.activeTripId);
+  const tripDna = useSpatialStore((s) => s.tripDna);
+  const l5Ctx = useLayer5Store((s) => s.contexts[activeTripId]);
   const guideHighlightedIds = useGovernanceUiStore((s) => s.guideHighlightedIds);
   const guideHighlightSet = useMemo(() => new Set(guideHighlightedIds), [guideHighlightedIds]);
 
@@ -146,8 +155,11 @@ export function SpatialCanvas({ physics, worldRef }: SpatialCanvasProps) {
         if (item) list.push({ rect, item });
       }
     }
-    return list;
-  }, [camera.scale, camera.x, camera.y, itemsById, layout.tiles, viewport.height, viewport.width]);
+    const surprises = l5Ctx?.surprises ?? [];
+    if (surprises.length === 0) return list;
+    const allowedIds = new Set(filterVisibleForViewer(list.map((e) => e.item), surprises, activeUserId).map((i) => i.id));
+    return list.filter((e) => allowedIds.has(e.item.id));
+  }, [activeUserId, camera.scale, camera.x, camera.y, itemsById, l5Ctx?.surprises, layout.tiles, viewport.height, viewport.width]);
 
   const atGridCap = camera.scale >= maxGridScale * 0.92;
   const focusedItem = focusedItemId ? itemsById.get(focusedItemId) ?? null : null;
@@ -293,6 +305,7 @@ export function SpatialCanvas({ physics, worldRef }: SpatialCanvasProps) {
                   item={item}
                   rect={rect}
                   showLod1={cardStage === 'LOD 1'}
+                  viewMode={viewMode}
                   effectiveCostMode={effectiveCostMode}
                   isPinned={pinnedIds.has(item.id)}
                   isInCompareTray={compareTraySet.has(item.id)}
@@ -309,6 +322,9 @@ export function SpatialCanvas({ physics, worldRef }: SpatialCanvasProps) {
                   effectiveCostMode={effectiveCostMode}
                   saliencePolicy={saliencePolicy}
                   archetypeId={activeArchetype}
+                  viewMode={viewMode}
+                  subTriggers={tripDna.subTriggers}
+                  convergenceBadge={l5Ctx?.convergence.lod2bBadgeLabel ?? null}
                   isPinned={pinnedIds.has(item.id)}
                   isInCompareTray={compareTraySet.has(item.id)}
                   onToggleCompare={toggleCompareTrayItem}
@@ -322,10 +338,12 @@ export function SpatialCanvas({ physics, worldRef }: SpatialCanvasProps) {
         })}
       </div>
 
-      {/* Sticky X & Y Live-Interpolated Axis Rulers + Collaborator Layer + Layer 4 Overlays */}
+      {/* Sticky X & Y Live-Interpolated Axis Rulers + Collaborator Layer + Overlays + A11y & Route Map */}
       <AxisRulers />
       <CollaboratorLayer onTeleportToPeer={(cam) => physics.glideTo(cam, 260)} />
       <CanvasOverlays />
+      <A11yMirror entries={visibleEntries} />
+      <OnTripVectorMap />
 
       {/* LOD 3-Focus Reservation Workbench */}
       {focusedItem && focusedLod === 3 && (
@@ -352,11 +370,20 @@ export function SpatialCanvas({ physics, worldRef }: SpatialCanvasProps) {
         />
       )}
 
-      {/* LOD 3-Compare 2-3 Item Matrix */}
-      {compareOverlayOpen && (
+      {/* LOD 3-Compare 2-3 Item Matrix or Audible A vs. B Matrix */}
+      {(compareOverlayOpen || Boolean(l5Ctx?.audibleCompareItems)) && (
         <CompareWorkbenchOverlay
           swapCandidates={swapCandidates}
-          onExitToGrid={detentActions.exitOverlayToGrid}
+          overrideItems={l5Ctx?.audibleCompareItems}
+          overrideTitle={l5Ctx?.audibleCompareItems ? 'LOD 3 · Compare Audible A vs. Audible B' : undefined}
+          onSelectOverrideWinner={(it) => {
+            const id = it.id.includes('audible_b') ? 'audible_b' : 'audible_a';
+            useLayer5Store.getState().applyAudibleOption(id);
+          }}
+          onExitToGrid={() => {
+            if (l5Ctx?.audibleCompareItems) useLayer5Store.getState().closeAudibleCompareMatrix();
+            else detentActions.exitOverlayToGrid();
+          }}
           onInspect360={(id) => runViewTransition(() => setFocusedItem(id, 4))}
           onPinWinner={(it) => pinTripSegment(it)}
         />

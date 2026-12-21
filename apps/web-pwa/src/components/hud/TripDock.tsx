@@ -1,7 +1,8 @@
 import React from 'react';
-import { GitBranch, GitMerge, Pin, Trash2, X } from 'lucide-react';
-import { VERTICAL_LABELS } from '@oasis/shared';
+import { Download, GitBranch, GitMerge, PhoneCall, Pin, Trash2, X } from 'lucide-react';
+import { filterVisibleForViewer, VERTICAL_LABELS } from '@oasis/shared';
 import { useTripRegistryStore } from '../../runtime/tripRegistry';
+import { useLayer5Store } from '../../state/useLayer5Store';
 import { useSpatialStore } from '../../state/useSpatialStore';
 import {
   dropTokenToTripDock,
@@ -20,7 +21,9 @@ export const TripDock = React.memo(function TripDock() {
   const unpinTripSegment = useSpatialStore((s) => s.unpinTripSegment);
 
   const activeTripId = useTripRegistryStore((s) => s.activeTripId);
+  const activeUserId = useTripRegistryStore((s) => s.activeUserId);
   const registryRevision = useTripRegistryStore((s) => s.registryRevision);
+  const surprises = useLayer5Store((s) => s.contexts[activeTripId]?.surprises);
   const getActiveRuntime = useTripRegistryStore((s) => s.getActiveRuntime);
   const createBranch = useTripRegistryStore((s) => s.createBranch);
   const switchBranch = useTripRegistryStore((s) => s.switchBranch);
@@ -33,7 +36,8 @@ export const TripDock = React.memo(function TripDock() {
   const rt = getActiveRuntime();
   const branches = rt.getBranches();
   const activeBranch = rt.getActiveBranch();
-  const totalNet = segments.reduce((sum, s) => sum + s.effectiveCost, 0);
+  const visibleSegments = surprises && surprises.length > 0 ? filterVisibleForViewer(segments, surprises, activeUserId) : segments;
+  const totalNet = visibleSegments.reduce((sum, s) => sum + s.effectiveCost, 0);
   const diffVsMain =
     activeBranch.branchId !== 'main'
       ? compareBranches(activeTripId, 'main', activeBranch.branchId)
@@ -130,12 +134,12 @@ export const TripDock = React.memo(function TripDock() {
       </div>
 
       <div className="flex-1 overflow-y-auto oasis-scroll p-3 space-y-2">
-        {segments.length === 0 ? (
+        {visibleSegments.length === 0 ? (
           <div className="rounded-xl bg-white/[0.03] border border-white/10 p-4 text-center text-[12px] text-zinc-400">
             Pin any resort, villa, flight, or cruise to stage this scenario branch.
           </div>
         ) : (
-          segments.map((seg) => (
+          visibleSegments.map((seg) => (
             <div key={seg.id} className="rounded-xl bg-black/50 border border-white/12 p-3 space-y-1.5">
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0">
@@ -166,11 +170,29 @@ export const TripDock = React.memo(function TripDock() {
         )}
       </div>
 
-      <div className="border-t border-white/12 px-4 py-3 flex items-center justify-between text-[12px]">
-        <span className="text-zinc-400">Net Effective Total</span>
-        <span className="font-mono-tabular text-[14px] font-bold text-amber-300">
-          ${totalNet.toLocaleString()}
-        </span>
+      <div className="border-t border-white/12 px-4 py-3 space-y-2 text-[12px]">
+        <div className="flex items-center justify-between">
+          <span className="text-zinc-400">Net Effective Total</span>
+          <span className="font-mono-tabular text-[14px] font-bold text-amber-300">
+            ${totalNet.toLocaleString()}
+          </span>
+        </div>
+        <div className="grid grid-cols-2 gap-1.5">
+          <button
+            type="button"
+            onClick={() => useLayer5Store.getState().setCommsDrawerOpen(true)}
+            className="inline-flex items-center justify-center gap-1 rounded-xl bg-white/10 hover:bg-white/15 border border-white/12 py-1.5 text-[11px] font-semibold text-zinc-200 cursor-pointer"
+          >
+            <PhoneCall className="h-3 w-3 text-amber-400" /> Comms
+          </button>
+          <button
+            type="button"
+            onClick={() => useLayer5Store.getState().setExportModalOpen(true)}
+            className="inline-flex items-center justify-center gap-1 rounded-xl bg-amber-400/15 hover:bg-amber-400/25 border border-amber-400/40 py-1.5 text-[11px] font-semibold text-amber-200 cursor-pointer"
+          >
+            <Download className="h-3 w-3" /> Export
+          </button>
+        </div>
       </div>
     </aside>
   );

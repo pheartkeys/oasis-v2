@@ -13,6 +13,7 @@ import { LOD_STAGE_META, type CameraState } from '@oasis/shared';
 import { useTripRegistryStore } from '../../runtime/tripRegistry';
 import { useGovernanceUiStore } from '../../state/useGovernanceUiStore';
 import { useLayer4Store } from '../../state/useLayer4Store';
+import { useLayer5Store } from '../../state/useLayer5Store';
 import { useSpatialStore } from '../../state/useSpatialStore';
 
 interface HudZoomIntelPodProps {
@@ -213,8 +214,12 @@ export const HudZoomIntelPod = React.memo(function HudZoomIntelPod({
           {[
             { label: 'Model Governance & BYOS Hub', action: () => useGovernanceUiStore.getState().setProviderHubOpen(true) },
             { label: 'Salience Mix & Trip Graph', action: () => useLayer4Store.getState().setSalienceDrawerOpen(true) },
+            { label: 'Group Mediator & Villa Equity', action: () => useLayer5Store.getState().setMediatorOpen(true) },
+            { label: 'Voice Huddle & Reflex VAD', action: () => useLayer5Store.getState().setVoiceBarOpen(true) },
+            { label: 'Concierge Comms (Tier 1–3)', action: () => useLayer5Store.getState().setCommsDrawerOpen(true) },
             { label: 'Scout Bot PIP Monitor', action: () => useLayer4Store.getState().setScoutPipOpen(true) },
             { label: 'Loyalty Wallet & MVC Abound', action: () => useLayer4Store.getState().setLoyaltyWalletOpen(true) },
+            { label: 'Export & Publish (.ics / .oasis)', action: () => useLayer5Store.getState().setExportModalOpen(true) },
             { label: 'Analytics & CRDT Inspector', action: () => onOpenAnalytics('telemetry') },
             {
               label: offlineSimMode ? 'Offline Sim: ON (Reconnect)' : 'Offline Sim: OFF (Airplane)',

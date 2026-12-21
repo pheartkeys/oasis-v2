@@ -4,7 +4,7 @@ export interface SqliteMigration {
   sql: string;
 }
 
-export const LATEST_SQLITE_SCHEMA_VERSION = 2;
+export const LATEST_SQLITE_SCHEMA_VERSION = 3;
 
 export const SQLITE_MIGRATIONS: readonly SqliteMigration[] = [
   {
@@ -81,6 +81,13 @@ export const SQLITE_MIGRATIONS: readonly SqliteMigration[] = [
 
       CREATE INDEX IF NOT EXISTS idx_telemetry_events_type_time
         ON telemetry_events(event_type, created_at DESC);
+    `,
+  },
+  {
+    version: 3,
+    name: 'layer5_outbound_comms_logs',
+    sql: `
+      ALTER TABLE trip_workspaces ADD COLUMN comms_log_json TEXT NOT NULL DEFAULT '[]';
     `,
   },
 ];

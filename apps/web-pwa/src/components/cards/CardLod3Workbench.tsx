@@ -16,6 +16,9 @@ import {
   type MosaicItem,
   type VillaLayoutType,
 } from '@oasis/shared';
+import { useTripRegistryStore } from '../../runtime/tripRegistry';
+import { useLayer5Store } from '../../state/useLayer5Store';
+import { useSpatialStore } from '../../state/useSpatialStore';
 import { CardCommentsBridgePanel } from './CardCommentsBridgePanel';
 import {
   AboundVillaSchedulePanel,
@@ -26,6 +29,7 @@ import {
 } from './CardMicroWidgets';
 import { DecodedGlassImage } from './DecodedGlassImage';
 import { Lod3CheckoutPanel } from './Lod3CheckoutPanel';
+import { OnTripLod3TransitStrip } from './OnTripCardWidgets';
 
 export interface CardLod3WorkbenchProps {
   item: MosaicItem;
@@ -69,6 +73,9 @@ export const CardLod3Workbench = React.memo(function CardLod3Workbench({
   const [checkOut, setCheckOut] = useState('2026-07-17');
   const [refundable, setRefundable] = useState(item.specs.refundable);
   const [photoIdx, setPhotoIdx] = useState(0);
+  const viewMode = useTripRegistryStore((s) => s.viewMode);
+  const activeTripId = useSpatialStore((s) => s.activeTripId);
+  const convergence = useLayer5Store((s) => s.contexts[activeTripId]?.convergence);
 
   useEffect(() => {
     setSelectedTierIdx(0);
@@ -203,6 +210,17 @@ export const CardLod3Workbench = React.memo(function CardLod3Workbench({
                 <X className="h-4 w-4" />
               </button>
             </div>
+
+            {viewMode === 'on_trip' && <OnTripLod3TransitStrip item={item} />}
+
+            {convergence && convergence.legs.length > 1 && (
+              <div className="rounded-xl bg-sky-500/10 border border-sky-400/35 px-3 py-2 text-[11px] flex flex-wrap items-center justify-between gap-2">
+                <span className="font-semibold text-sky-200">Multi-Origin Sync: {convergence.lod2bBadgeLabel}</span>
+                <span className="font-mono-tabular text-zinc-300">
+                  {convergence.legs.map((l) => `${l.originIata}->${l.destIata}`).join(' · ')}
+                </span>
+              </div>
+            )}
 
             <AboundVillaSchedulePanel
               item={item}

@@ -2,7 +2,9 @@ import type {
   EnclaveSanitizedPolicy,
   MicroWidgetId,
   MosaicItem,
+  SubTriggerId,
   UserArchetypeId,
+  ViewMode,
 } from '../types';
 import { getArchetypeProfile } from '../archetypes/archetypeRegistry';
 import type { LodStage } from './lod';
@@ -28,7 +30,8 @@ interface WidgetCandidateSpec {
   minLod: 'LOD 2A' | 'LOD 2B';
   pixelHeightCost: number;
   minWidthPx: number;
-  computeSignal: (item: MosaicItem) => number;
+  onTripOnly?: boolean;
+  computeSignal: (item: MosaicItem, ctx?: { viewMode?: ViewMode; subTriggers?: readonly SubTriggerId[] }) => number;
 }
 
 const WIDGET_SPECS: readonly WidgetCandidateSpec[] = [
@@ -91,6 +94,44 @@ const WIDGET_SPECS: readonly WidgetCandidateSpec[] = [
     minWidthPx: 260,
     computeSignal: (item) => (item.miniMap ? 0.88 : 0),
   },
+  {
+    id: 'OnTripQrPass',
+    minLod: 'LOD 2A',
+    pixelHeightCost: 58,
+    minWidthPx: 210,
+    onTripOnly: true,
+    computeSignal: (_item, ctx) => (ctx?.viewMode === 'on_trip' ? 3.2 : 0),
+  },
+  {
+    id: 'LocalLanguageTaxiCard',
+    minLod: 'LOD 2B',
+    pixelHeightCost: 46,
+    minWidthPx: 220,
+    onTripOnly: true,
+    computeSignal: (_item, ctx) => (ctx?.viewMode === 'on_trip' ? 2.5 : 0),
+  },
+  {
+    id: 'MultilingualAllergyCard',
+    minLod: 'LOD 2B',
+    pixelHeightCost: 44,
+    minWidthPx: 220,
+    onTripOnly: true,
+    computeSignal: (_item, ctx) =>
+      ctx?.viewMode === 'on_trip'
+        ? ctx.subTriggers?.includes('severe_food_allergy')
+          ? 2.4
+          : 1.4
+        : 0,
+  },
+  {
+    id: 'MvcVillaUtilityNote',
+    minLod: 'LOD 2B',
+    pixelHeightCost: 34,
+    minWidthPx: 220,
+    onTripOnly: true,
+    computeSignal: (item, ctx) =>
+      ctx?.viewMode === 'on_trip' && (item.ring === 1 || Boolean(item.aboundVilla)) ? 2.0 : 0,
+  },
 ];
 
 /**
@@ -104,7 +145,7 @@ export function allocateCardWidgets(
   lodStage: LodStage,
   item: MosaicItem,
   policy: EnclaveSanitizedPolicy,
-  options?: { archetypeId?: UserArchetypeId },
+  options?: { archetypeId?: UserArchetypeId; viewMode?: ViewMode; subTriggers?: readonly SubTriggerId[] },
 ): WidgetAllocationResult {
   const horizontalChromePx = 20;
   // Reserve header badge bar + title/location + rating/price footer + card padding
@@ -131,9 +172,10 @@ export function allocateCardWidgets(
   const candidates: AllocatedWidget[] = [];
 
   for (const spec of WIDGET_SPECS) {
+    if (spec.onTripOnly && options?.viewMode !== 'on_trip') continue;
     if (spec.minLod === 'LOD 2B' && !allowLod2B) continue;
     if (usableWidthPx < spec.minWidthPx) continue;
-    const itemSignal = spec.computeSignal(item);
+    const itemSignal = spec.computeSignal(item, options);
     if (itemSignal <= 0) continue;
 
     const salience = (policy.widgetSalience[spec.id] ?? 0.5) + (archetypeBoosts?.[spec.id] ?? 0);

@@ -4,6 +4,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
+import { LATEST_SQLITE_SCHEMA_VERSION } from '../../apps/desktop-electron/src';
 
 const ROOT_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const APP_BINARY = path.join(ROOT_DIR, 'release/mac-arm64/Oasis.app/Contents/MacOS/Oasis');
@@ -64,7 +65,7 @@ describe('Day-1 macOS Oasis.app Packaging & 5s Smoke Boot (cwd: /tmp)', () => {
 
         expect(exitCode, `Non-zero exit.\nSTDOUT:\n${stdout}\nSTDERR:\n${stderr}`).toBe(0);
         expect(stdout).toContain('[OASIS_SMOKE] sqlite_ready=');
-        expect(stdout).toContain('user_version=2');
+        expect(stdout).toContain(`user_version=${LATEST_SQLITE_SCHEMA_VERSION}`);
         expect(stdout).toContain('journal_mode=wal');
         expect(stdout).toContain('[OASIS_SMOKE] skills_root=');
         expect(stdout).toContain('exists=true files=19');

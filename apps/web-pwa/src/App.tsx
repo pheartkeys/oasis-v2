@@ -17,6 +17,13 @@ import { LoyaltyWalletModal } from './components/layer4/LoyaltyWalletModal';
 import { SalienceAndGraphDrawer } from './components/layer4/SalienceAndGraphDrawer';
 import { ScoutBotPipMonitor } from './components/layer4/ScoutBotPipMonitor';
 import { Tier3ApprovalModal } from './components/layer4/Tier3ApprovalModal';
+import { ConciergeCommsDrawer } from './components/layer5/ConciergeCommsDrawer';
+import { ExportTripModal } from './components/layer5/ExportTripModal';
+import { GroupMediatorModal } from './components/layer5/GroupMediatorModal';
+import { VoiceHuddleBar } from './components/layer5/VoiceHuddleBar';
+import { AudibleAlertDrawer } from './components/modes/AudibleAlertDrawer';
+import { NowLockedBar } from './components/modes/NowLockedBar';
+import { OnTripTimeScrubberBar } from './components/modes/OnTripTimeScrubberBar';
 import { useTreemapLayout } from './hooks/useTreemapLayout';
 import { mountWindowMcpBridge } from './mcp/windowMcpBridge';
 import { useTripRegistryStore } from './runtime/tripRegistry';
@@ -70,6 +77,10 @@ export default function App() {
 
       <SpatialCanvas physics={physics} worldRef={worldRef} />
 
+      <OnTripTimeScrubberBar />
+      <NowLockedBar />
+      <AudibleAlertDrawer />
+
       <TripDock />
 
       {/* UNIFIED BOTTOM-CENTER OMNICOMPOSER, THREAD SHEET & OMNICHANNEL DROP OVERLAY */}
@@ -83,6 +94,10 @@ export default function App() {
       <SalienceAndGraphDrawer />
       <ScoutBotPipMonitor />
       <EliminationToast />
+      <GroupMediatorModal />
+      <VoiceHuddleBar />
+      <ConciergeCommsDrawer />
+      <ExportTripModal />
 
       <MobilePairingModal open={pairingOpen} onClose={() => setPairingOpen(false)} />
 

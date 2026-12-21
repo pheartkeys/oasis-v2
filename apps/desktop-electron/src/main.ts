@@ -15,6 +15,7 @@ import {
   type OasisSharePayload,
   type QuickShareTrayHandle,
 } from './share/macosShareBridge';
+import { registerCommsIpcHandlers } from './comms/commsIpcHandlers';
 import { registerScoutIpcHandlers } from './scout/scoutIpcHandlers';
 import { ScoutBotComputer } from './scout/scoutBotComputer';
 import { registerShareIpcHandlers } from './share/shareIpcHandlers';
@@ -172,6 +173,7 @@ if (process.argv.includes('--mcp-stdio')) {
     scoutComputer = new ScoutBotComputer({ userDataDir });
     registerScoutIpcHandlers(ipcMain, scoutComputer);
     registerTravelIpcHandlers(ipcMain, vault);
+    registerCommsIpcHandlers(ipcMain, sqliteStore, userDataDir);
 
     trayHandle = initMacosQuickShareTray({
       onSharePayload: sendShareToRenderer,

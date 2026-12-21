@@ -1,11 +1,13 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, Compass, Layers, Pin, ShieldCheck, X } from 'lucide-react';
 import type { MosaicItem } from '@oasis/shared';
+import { useTripRegistryStore } from '../../runtime/tripRegistry';
 import {
   FloorplanSvgTabView,
   Panorama360TabView,
   SpecPolicyDossierTabView,
 } from './InspectionDeckViews';
+import { OnTripLod4ExecutionDeckTabs } from './OnTripCardWidgets';
 
 export interface CardLod4DeckProps {
   item: MosaicItem;
@@ -28,6 +30,7 @@ export const CardLod4Deck = React.memo(function CardLod4Deck({
 }: CardLod4DeckProps) {
   const overlayRef = useRef<HTMLDivElement | null>(null);
   const [activeTab, setActiveTab] = useState<'tour360' | 'floorplan' | 'dossier'>('tour360');
+  const viewMode = useTripRegistryStore((s) => s.viewMode);
 
   useEffect(() => {
     const el = overlayRef.current;
@@ -121,9 +124,15 @@ export const CardLod4Deck = React.memo(function CardLod4Deck({
 
         {/* ACTIVE TAB CONTENT */}
         <div className="flex-1 overflow-y-auto oasis-scroll p-5">
-          {activeTab === 'tour360' && <Panorama360TabView item={item} />}
-          {activeTab === 'floorplan' && <FloorplanSvgTabView item={item} />}
-          {activeTab === 'dossier' && <SpecPolicyDossierTabView item={item} />}
+          {viewMode === 'on_trip' ? (
+            <OnTripLod4ExecutionDeckTabs item={item} onClose={onClose} />
+          ) : (
+            <>
+              {activeTab === 'tour360' && <Panorama360TabView item={item} />}
+              {activeTab === 'floorplan' && <FloorplanSvgTabView item={item} />}
+              {activeTab === 'dossier' && <SpecPolicyDossierTabView item={item} />}
+            </>
+          )}
         </div>
       </div>
     </div>
