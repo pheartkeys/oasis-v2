@@ -39,10 +39,19 @@ export interface ComposerSubmitResult {
 const AXIS_SYNONYMS: ReadonlyArray<[RegExp, AxisKey]> = [
   [/effective\s*cost|net\s*cost/i, 'effectiveCost'],
   [/price|retail|cost/i, 'price'],
-  [/rating|stars?|score/i, 'rating'],
-  [/duration|transit|flight\s*time|hours/i, 'durationHours'],
+  [/rating|stars?/i, 'rating'],
+  [/duration|flight\s*time|hours/i, 'durationHours'],
   [/temp|climate|weather|warm/i, 'avgTempF'],
   [/distance|proximity|center|walk/i, 'distanceToCenterMi'],
+  [/point\s*eff|pt\s*val|cpp|cents?\s*per\s*point/i, 'pointEfficiency'],
+  [/perk|benefit|credit\s*val/i, 'perkValue'],
+  [/salience|match\s*score|rank/i, 'salienceRank'],
+  [/wi-?fi|mbps|internet|bandwidth/i, 'wifiMbps'],
+  [/chronology|timeline|now\s*playhead/i, 'liveChronology'],
+  [/gps|transit\s*min|live\s*transit/i, 'liveGpsTransitMin'],
+  [/next\s*event|departure/i, 'nextEventHours'],
+  [/service\s*tier|vip\s*tier|client\s*tier/i, 'clientServiceTier'],
+  [/disruption|risk/i, 'disruptionRiskScore'],
 ];
 
 function matchAxis(seg?: string): AxisKey | null {

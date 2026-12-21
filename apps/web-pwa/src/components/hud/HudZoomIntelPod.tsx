@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import {
   ArrowLeftRight,
   Cpu,
+  Crosshair,
   Minus,
   Pin,
   Plus,
@@ -9,7 +10,7 @@ import {
   Wallet,
   WifiOff,
 } from 'lucide-react';
-import { cameraReturnStack, LOD_STAGE_META, type CameraState } from '@oasis/shared';
+import { cameraReturnStack, LOD_STAGE_META } from '@oasis/shared';
 import { directorChoreographer } from '../../demo/directorChoreographer';
 import { useTripRegistryStore } from '../../runtime/tripRegistry';
 import { useGestureStore } from '../../state/useGestureStore';
@@ -22,25 +23,21 @@ import { useSpatialStore } from '../../state/useSpatialStore';
 interface HudZoomIntelPodProps {
   onStepZoom: (direction: -1 | 1) => void;
   onResetCamera: () => void;
-  onGlideToWorld: (target: CameraState) => void;
   onOpenAnalytics: (tab: 'crdt' | 'wallet' | 'telemetry') => void;
 }
 
 /**
  * Top-Right HUD Pod:
- * Monotonic [- LOD Badge + Reset] stepper, live Density Minimap with collaborator
- * viewport ghosts, consolidated Intelligence menu, Wallet & Overlays, and TripDock toggle.
+ * Monotonic [- LOD Badge + Reset] stepper, Spatial MiniMap toggle,
+ * consolidated Intelligence menu, Wallet & Overlays, and TripDock toggle.
  */
 export const HudZoomIntelPod = React.memo(function HudZoomIntelPod({
   onStepZoom,
   onResetCamera,
-  onGlideToWorld,
   onOpenAnalytics,
 }: HudZoomIntelPodProps) {
   const lodStage = useSpatialStore((s) => s.lodStage);
   const camera = useSpatialStore((s) => s.camera);
-  const viewport = useSpatialStore((s) => s.viewport);
-  const layout = useSpatialStore((s) => s.layout);
   const compareTrayIds = useSpatialStore((s) => s.compareTrayIds);
   const tripSegmentsCount = useSpatialStore((s) => s.tripSegments.length);
   const tripDockOpen = useSpatialStore((s) => s.tripDockOpen);
@@ -50,33 +47,11 @@ export const HudZoomIntelPod = React.memo(function HudZoomIntelPod({
 
   const offlineSimMode = useTripRegistryStore((s) => s.offlineSimMode);
   const setOfflineSimMode = useTripRegistryStore((s) => s.setOfflineSimMode);
-  const registryRevision = useTripRegistryStore((s) => s.registryRevision);
-  const getActiveRuntime = useTripRegistryStore((s) => s.getActiveRuntime);
   const comparePillFlash = useGestureStore((s) => s.comparePillFlash);
+  const minimapOpen = useGestureStore((s) => s.minimapOpen);
+  const toggleMinimap = useGestureStore((s) => s.toggleMinimap);
 
-  void registryRevision;
-  const peers = getActiveRuntime().presence.listPeers();
   const [intelOpen, setIntelOpen] = useState(false);
-
-  const worldW = Math.max(1, layout.worldWidth);
-  const worldH = Math.max(1, layout.worldHeight);
-  const vpWorldX = -camera.x / Math.max(0.1, camera.scale);
-  const vpWorldY = -camera.y / Math.max(0.1, camera.scale);
-  const vpWorldW = viewport.width / Math.max(0.1, camera.scale);
-  const vpWorldH = viewport.height / Math.max(0.1, camera.scale);
-
-  const handleMinimapClick = (e: React.MouseEvent<SVGSVGElement>) => {
-    const r = e.currentTarget.getBoundingClientRect();
-    const normX = Math.max(0, Math.min(1, (e.clientX - r.left) / Math.max(1, r.width)));
-    const normY = Math.max(0, Math.min(1, (e.clientY - r.top) / Math.max(1, r.height)));
-    const targetWorldX = normX * worldW;
-    const targetWorldY = normY * worldH;
-    onGlideToWorld({
-      x: viewport.width * 0.5 - targetWorldX * camera.scale,
-      y: viewport.height * 0.5 - targetWorldY * camera.scale,
-      scale: camera.scale,
-    });
-  };
 
   return (
     <div className="pointer-events-auto relative flex items-center gap-1 shrink-0">
@@ -116,50 +91,21 @@ export const HudZoomIntelPod = React.memo(function HudZoomIntelPod({
           <RotateCcw className="h-3 w-3" />
         </button>
 
-        {/* Density Minimap with Collaborator Viewport Ghosts */}
-        <svg
-          viewBox={`0 0 ${worldW} ${worldH}`}
-          onClick={handleMinimapClick}
-          aria-label="Spatial density minimap"
-          className="hidden 2xl:block w-16 h-8 rounded-lg bg-[#090A0F] border border-white/12 cursor-crosshair shrink-0"
+        {/* Collapsible Spatial MiniMap Toggle (V1 Crosshair parity) */}
+        <button
+          type="button"
+          data-testid="toggle-minimap-btn"
+          aria-label="Toggle density minimap"
+          title="Spatial Density MiniMap"
+          onClick={toggleMinimap}
+          className={`rounded-lg p-1 cursor-pointer transition border ${
+            minimapOpen
+              ? 'bg-amber-400/20 text-amber-300 border-amber-400/40'
+              : 'bg-white/[0.06] hover:bg-white/15 text-zinc-300 border-transparent'
+          }`}
         >
-          {layout.tiles.map((tile) => (
-            <rect
-              key={tile.key}
-              x={tile.originX + 30}
-              y={tile.originY + 30}
-              width={Math.max(20, tile.width - 60)}
-              height={Math.max(20, tile.height - 60)}
-              fill="rgba(255,255,255,0.06)"
-              stroke="rgba(255,255,255,0.12)"
-              strokeWidth={30}
-            />
-          ))}
-          {peers.map((p) =>
-            p.viewportBounds ? (
-              <rect
-                key={`ghost-${p.peerId}`}
-                x={p.viewportBounds.x}
-                y={p.viewportBounds.y}
-                width={p.viewportBounds.width}
-                height={p.viewportBounds.height}
-                fill="none"
-                stroke={p.avatarColor}
-                strokeWidth={55}
-                strokeDasharray="110 70"
-              />
-            ) : null,
-          )}
-          <rect
-            x={vpWorldX}
-            y={vpWorldY}
-            width={vpWorldW}
-            height={vpWorldH}
-            fill="rgba(245,158,11,0.14)"
-            stroke="#F59E0B"
-            strokeWidth={65}
-          />
-        </svg>
+          <Crosshair className="h-3 w-3" />
+        </button>
 
         {/* Consolidated Intelligence Menu */}
         <button

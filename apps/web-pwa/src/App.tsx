@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { commandBus } from '@oasis/shared';
 import { SpatialCanvas } from './components/canvas/SpatialCanvas';
 import { useCameraPhysics } from './components/canvas/useCameraPhysics';
 import { OmniComposer } from './components/composer/OmniComposer';
@@ -16,6 +17,7 @@ import { HudWorkspacePod } from './components/hud/HudWorkspacePod';
 import { HudZoomIntelPod } from './components/hud/HudZoomIntelPod';
 import { MobilePairingModal } from './components/hud/MobilePairingModal';
 import { ShortlistDrawer } from './components/hud/ShortlistDrawer';
+import { SpatialMinimap } from './components/hud/SpatialMinimap';
 import { TripDock } from './components/hud/TripDock';
 import { useSpatialShortcuts } from './components/hud/useSpatialShortcuts';
 import { EliminationToast } from './components/layer4/EliminationToast';
@@ -98,12 +100,25 @@ export default function App() {
         <HudZoomIntelPod
           onStepZoom={physics.stepZoom}
           onResetCamera={physics.resetCamera}
-          onGlideToWorld={(cam) => physics.glideTo(cam, 260)}
           onOpenAnalytics={(tab) => setAnalyticsModal({ open: true, tab })}
         />
       </header>
 
       <SpatialCanvas physics={physics} worldRef={worldRef} />
+
+      <SpatialMinimap
+        onGlideToWorld={(cam) => {
+          commandBus.signalHumanInterrupt();
+          physics.glideTo(cam, 240);
+        }}
+        onImmediatePanToWorld={(cam) => {
+          commandBus.signalHumanInterrupt();
+          physics.cancelActiveMotion();
+          physics.cameraRef.current = cam;
+          physics.applyGpuTransform(cam);
+          physics.scheduleStoreSync();
+        }}
+      />
 
       <ArchetypeQuickStrip />
       <OnTripTimeScrubberBar />

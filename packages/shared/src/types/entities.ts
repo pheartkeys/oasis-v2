@@ -17,7 +17,18 @@ export type AxisKey =
   | 'rating'
   | 'durationHours'
   | 'avgTempF'
-  | 'distanceToCenterMi';
+  | 'distanceToCenterMi'
+  | 'pointEfficiency'
+  | 'perkValue'
+  | 'salienceRank'
+  | 'wifiMbps'
+  | 'liveChronology'
+  | 'liveGpsTransitMin'
+  | 'nextEventHours'
+  | 'clientServiceTier'
+  | 'disruptionRiskScore';
+
+export type AxisModeGroup = 'planning' | 'on_trip' | 'mission_control';
 
 export type SearchMode = 'reflow' | 'spotlight';
 export type ViewMode = 'planning' | 'on_trip' | 'advisor_pro';
@@ -364,6 +375,8 @@ export interface TreemapLayoutResult {
   gutter: number;
   xBreakpoints: AxisBreakpoint[];
   yBreakpoints: AxisBreakpoint[];
+  resolvedXAxis?: AxisKey;
+  yAxis?: AxisKey;
   totalItems: number;
   matchedCount: number;
   columnarEvalMs: number;

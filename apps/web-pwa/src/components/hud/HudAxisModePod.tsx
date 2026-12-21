@@ -10,19 +10,15 @@ import { useTripRegistryStore } from '../../runtime/tripRegistry';
 import { useLayer6Store } from '../../state/useLayer6Store';
 import { useSpatialStore } from '../../state/useSpatialStore';
 import { runViewTransition } from '../canvas/viewTransitions';
+import {
+  applyUnifiedAxisSelection,
+  resolveEffectiveXAxis,
+  UNIFIED_AXIS_GROUPS,
+} from './axisRulerMath';
 
 interface HudAxisModePodProps {
   searchInputRef: React.RefObject<HTMLInputElement | null>;
 }
-
-const AXIS_OPTIONS: AxisKey[] = [
-  'price',
-  'effectiveCost',
-  'rating',
-  'durationHours',
-  'avgTempF',
-  'distanceToCenterMi',
-];
 
 const LIFECYCLE_MODES: ReadonlyArray<{ id: ViewMode; label: string }> = [
   { id: 'planning', label: 'Plan' },
@@ -44,11 +40,10 @@ export const HudAxisModePod = React.memo(function HudAxisModePod({
   const effectiveCostMode = useSpatialStore((s) => s.effectiveCostMode);
   const filters = useSpatialStore((s) => s.filters);
   const historyRevision = useSpatialStore((s) => s.historyRevision);
-  const setAxes = useSpatialStore((s) => s.setAxes);
-  const toggleEffectiveCostMode = useSpatialStore((s) => s.toggleEffectiveCostMode);
   const updateFilters = useSpatialStore((s) => s.updateFilters);
   const undoActiveTrip = useSpatialStore((s) => s.undoActiveTrip);
   const redoActiveTrip = useSpatialStore((s) => s.redoActiveTrip);
+  const resolvedX = resolveEffectiveXAxis(xAxis, effectiveCostMode);
 
   const viewMode = useTripRegistryStore((s) => s.viewMode);
   const routeMapMode = useTripRegistryStore((s) => s.routeMapMode);
@@ -132,34 +127,45 @@ export const HudAxisModePod = React.memo(function HudAxisModePod({
       {/* X / Y Axis Selectors + Effective Cost */}
       <div className="flex items-center gap-1">
         <select
+          data-testid="hud-x-axis-select"
           aria-label="X Axis"
-          value={xAxis}
-          onChange={(e) => setAxes(e.target.value as AxisKey, yAxis)}
-          className="max-w-[92px] rounded-lg bg-[#090A0F] border border-white/12 px-1 py-0.5 text-[10px] text-white outline-none"
+          value={resolvedX}
+          onChange={(e) => applyUnifiedAxisSelection({ xAxis: e.target.value as AxisKey })}
+          className="max-w-[96px] rounded-lg bg-[#090A0F] border border-white/12 px-1 py-0.5 text-[10px] text-white outline-none"
         >
-          {AXIS_OPTIONS.map((k) => (
-            <option key={k} value={k}>
-              X: {AXIS_META[k].shortLabel}
-            </option>
+          {UNIFIED_AXIS_GROUPS.map((group) => (
+            <optgroup key={group.id} label={group.label}>
+              {group.keys.map((k) => (
+                <option key={k} value={k}>
+                  X: {AXIS_META[k].shortLabel}
+                </option>
+              ))}
+            </optgroup>
           ))}
         </select>
 
         <select
+          data-testid="hud-y-axis-select"
           aria-label="Y Axis"
           value={yAxis}
-          onChange={(e) => setAxes(xAxis, e.target.value as AxisKey)}
-          className="max-w-[92px] rounded-lg bg-[#090A0F] border border-white/12 px-1 py-0.5 text-[10px] text-white outline-none"
+          onChange={(e) => applyUnifiedAxisSelection({ yAxis: e.target.value as AxisKey })}
+          className="max-w-[96px] rounded-lg bg-[#090A0F] border border-white/12 px-1 py-0.5 text-[10px] text-white outline-none"
         >
-          {AXIS_OPTIONS.map((k) => (
-            <option key={k} value={k}>
-              Y: {AXIS_META[k].shortLabel}
-            </option>
+          {UNIFIED_AXIS_GROUPS.map((group) => (
+            <optgroup key={group.id} label={group.label}>
+              {group.keys.map((k) => (
+                <option key={k} value={k}>
+                  Y: {AXIS_META[k].shortLabel}
+                </option>
+              ))}
+            </optgroup>
           ))}
         </select>
 
         <button
           type="button"
-          onClick={() => toggleEffectiveCostMode()}
+          data-testid="hud-effective-cost-toggle"
+          onClick={() => applyUnifiedAxisSelection({ effectiveCostMode: !effectiveCostMode })}
           className={`rounded-full px-1.5 py-0.5 text-[10px] font-semibold border cursor-pointer whitespace-nowrap ${
             effectiveCostMode
               ? 'bg-emerald-500/20 text-emerald-300 border-emerald-400/45'

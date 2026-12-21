@@ -32,6 +32,7 @@ import { useCanvasLifecycleEffects } from './useCanvasLifecycleEffects';
 import { useCardHoldGesture } from './useCardHoldGesture';
 import { useTwoFingerCamera } from './useTwoFingerCamera';
 import { useZoomDetent } from './useZoomDetent';
+import { ViewportEdgeVignette } from './ViewportEdgeVignette';
 
 interface SpatialCanvasProps {
   physics: CameraPhysicsHandle;
@@ -295,6 +296,7 @@ export function SpatialCanvas({ physics, worldRef }: SpatialCanvasProps) {
         })}
       </div>
 
+      <ViewportEdgeVignette />
       <AxisRulers />
       <CollaboratorLayer onTeleportToPeer={(cam) => physics.glideTo(cam, 260)} />
       <CanvasOverlays />

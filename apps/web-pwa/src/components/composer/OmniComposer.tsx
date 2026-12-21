@@ -124,7 +124,7 @@ export const OmniComposer = React.memo(function OmniComposer() {
       }}
       onDragLeave={() => setDropActive(false)}
       onDrop={handleDropCard}
-      className="fixed bottom-10 left-1/2 -translate-x-1/2 z-30 w-[min(95vw,840px)] flex flex-col gap-1.5"
+      className="fixed bottom-[60px] left-1/2 -translate-x-1/2 z-30 w-[min(95vw,840px)] flex flex-col gap-1.5"
     >
       {/* Active Guide Spotlight Rationale Pill */}
       {guideHighlightedIds.length > 0 && (

@@ -1,3 +1,4 @@
+import { ALL_AXIS_KEYS } from '../spatial/axisUtils';
 import type { McpToolDefinition } from './mcpTypes';
 
 export const MCP_SPATIAL_AND_GUIDE_TOOLS: readonly McpToolDefinition[] = [
@@ -11,8 +12,8 @@ export const MCP_SPATIAL_AND_GUIDE_TOOLS: readonly McpToolDefinition[] = [
     inputSchema: {
       type: 'object',
       properties: {
-        xAxis: { type: 'string', enum: ['price', 'effectiveCost', 'rating', 'durationHours', 'avgTempF', 'distanceToCenterMi'] },
-        yAxis: { type: 'string', enum: ['price', 'effectiveCost', 'rating', 'durationHours', 'avgTempF', 'distanceToCenterMi'] },
+        xAxis: { type: 'string', enum: [...ALL_AXIS_KEYS] },
+        yAxis: { type: 'string', enum: [...ALL_AXIS_KEYS] },
         effectiveCostMode: { type: 'boolean' },
       },
       required: ['xAxis', 'yAxis'],
