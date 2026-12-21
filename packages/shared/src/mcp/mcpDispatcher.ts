@@ -1,4 +1,5 @@
 import { canArchetypeAccessDocScope } from '../archetypes/archetypeRegistry';
+import { evaluateFreeFallPolicy } from '../handsfree/freefallModes';
 import { MCP_TOOLS_BY_NAME } from './mcpToolCatalog';
 import type { McpCallResult, McpExecutionContext, McpToolDefinition, McpToolHandler } from './mcpTypes';
 
@@ -59,7 +60,7 @@ function requiresTier3HumanGate(tool: McpToolDefinition, args: Record<string, un
  *  1. Declarative JSON schema validation
  *  2. `advisor_backstage` archetype & role permission checks
  *  3. Un-bypassable Tier 3 Human Confirmation Gates (even in Drive Mode!)
- *  4. Non-mutating `Guide Mode` vs. reversible `Drive Mode` semantics
+ *  4. FreeFall 4-mode governance (`dry_run` | `background` | `guide` | `drive`)
  */
 export async function executeMcpToolCall(params: {
   toolName: string;
@@ -100,7 +101,7 @@ export async function executeMcpToolCall(params: {
     };
   }
 
-  // Un-bypassable Tier 3 human gate — NEVER bypassed by Drive Mode or Voice!
+  // Un-bypassable Tier 3 human gate — NEVER bypassed by Dry Run, Background, Guide, Drive, or Voice!
   const tier3 = requiresTier3HumanGate(tool, args);
   if (tier3.required) {
     return {
@@ -113,8 +114,53 @@ export async function executeMcpToolCall(params: {
     };
   }
 
+  // Always allow switching FreeFall execution mode and read-only inspection during dry_run.
+  if (
+    tool.name === 'set_agent_execution_mode' ||
+    (context.executionMode === 'dry_run' && !tool.mutatesState)
+  ) {
+    const data = await handler(toolName, args, context);
+    return {
+      ok: true,
+      toolName,
+      status: 'executed',
+      data,
+      message: `Executed "${toolName}" (${context.executionMode} mode)`,
+    };
+  }
+
+  const policy = evaluateFreeFallPolicy({
+    mode: context.executionMode,
+    toolName,
+    mutatesState: tool.mutatesState,
+    autonomyTier: tool.autonomyTier,
+    guideModeBehavior: tool.guideModeBehavior,
+    args,
+  });
+
+  if (policy.outcome === 'dry_run_preview') {
+    return {
+      ok: true,
+      toolName,
+      status: 'dry_run_preview',
+      ghostDiff: policy.ghostDiff,
+      data: { mutatedState: false, ghostDiff: policy.ghostDiff },
+      message: policy.reason,
+    };
+  }
+
+  if (policy.outcome === 'deferred_in_background_mode') {
+    return {
+      ok: true,
+      toolName,
+      status: 'deferred_in_background_mode',
+      data: { stagedArgs: args, mutatedState: false },
+      message: policy.reason,
+    };
+  }
+
   // Guide Mode etiquette: convert mutating spatial/dock calls into non-mutating guide_highlight spotlights
-  if (context.executionMode === 'guide' && tool.guideModeBehavior === 'convert_to_spotlight') {
+  if (policy.outcome === 'staged_in_guide_mode' && policy.convertToSpotlight) {
     const spotlightItemIds =
       typeof args.itemId === 'string'
         ? [args.itemId]
@@ -134,16 +180,16 @@ export async function executeMcpToolCall(params: {
       status: 'staged_in_guide_mode',
       spotlightItemIds,
       data: { stagedArgs: args, mutatedState: false },
-      message: `Guide Mode active: staged "${toolName}" non-destructively as spotlight suggestion`,
+      message: policy.reason,
     };
   }
 
-  if (context.executionMode === 'guide' && tool.guideModeBehavior === 'block') {
+  if (policy.outcome === 'staged_in_guide_mode' && policy.blocked) {
     return {
       ok: false,
       toolName,
       status: 'staged_in_guide_mode',
-      message: `Guide Mode blocked "${toolName}" until Drive Mode or human confirmation`,
+      message: policy.reason,
     };
   }
 
@@ -153,6 +199,6 @@ export async function executeMcpToolCall(params: {
     toolName,
     status: 'executed',
     data,
-    message: `Executed "${toolName}" (${context.executionMode} mode)`,
+    message: policy.reason,
   };
 }

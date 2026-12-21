@@ -8,13 +8,17 @@ import {
   X,
 } from 'lucide-react';
 import {
+  FREEFALL_MODE_META,
+  FREEFALL_MODES,
   PUBLIC_CHANNELS,
+  type AgentExecutionMode,
   type ComposerTargetId,
   type CrdtActor,
   type PublicChannelId,
 } from '@oasis/shared';
 import { useTripRegistryStore } from '../../runtime/tripRegistry';
 import { useGovernanceUiStore } from '../../state/useGovernanceUiStore';
+import { useLayer9Store } from '../../state/useLayer9Store';
 import { useSpatialStore } from '../../state/useSpatialStore';
 import { ChatCardToken } from './ChatCardToken';
 import {
@@ -45,6 +49,8 @@ export const OmniComposer = React.memo(function OmniComposer() {
   const activeArchetype = useTripRegistryStore((s) => s.activeArchetype);
   const rt = useTripRegistryStore((s) => s.getActiveRuntime)();
   const user = useTripRegistryStore((s) => s.getActiveUser)();
+  const dryRunGhostDiffs = useLayer9Store((s) => s.dryRunGhostDiffs);
+  const clearDryRunDiffs = useLayer9Store((s) => s.clearDryRunDiffs);
 
   const [input, setInput] = useState('');
   const [presetsOpen, setPresetsOpen] = useState(false);
@@ -136,6 +142,26 @@ export const OmniComposer = React.memo(function OmniComposer() {
           <button
             type="button"
             onClick={clearGuideHighlights}
+            className="rounded-full bg-white/10 hover:bg-white/20 px-2 py-0.5 text-[10px] text-zinc-200 cursor-pointer shrink-0"
+          >
+            Clear
+          </button>
+        </div>
+      )}
+
+      {/* FreeFall Dry-Run Ghost Diff Preview Pill */}
+      {agentExecutionMode === 'dry_run' && dryRunGhostDiffs.length > 0 && (
+        <div
+          data-testid="dryrun-ghost-diff-pill"
+          className="oasis-glass-subtle self-center rounded-full px-3.5 py-1 flex items-center gap-2 text-[11px] text-sky-200 border border-sky-400/40 max-w-full"
+        >
+          <span className="rounded-full bg-sky-400/20 px-1.5 py-0.5 font-mono-tabular text-[9.5px] font-bold text-sky-300 shrink-0">
+            DRY RUN ({dryRunGhostDiffs.length})
+          </span>
+          <span className="truncate">{dryRunGhostDiffs[0].summary}</span>
+          <button
+            type="button"
+            onClick={clearDryRunDiffs}
             className="rounded-full bg-white/10 hover:bg-white/20 px-2 py-0.5 text-[10px] text-zinc-200 cursor-pointer shrink-0"
           >
             Clear
@@ -262,19 +288,29 @@ export const OmniComposer = React.memo(function OmniComposer() {
             className="min-w-[180px] flex-1 bg-transparent px-2 py-1.5 text-[12.5px] text-white placeholder:text-zinc-400 outline-none"
           />
 
-          {/* Guide / Drive Toggle */}
-          <button
-            type="button"
-            onClick={() => setAgentExecutionMode(agentExecutionMode === 'guide' ? 'drive' : 'guide')}
-            title="Toggle non-mutating Guide Mode vs. reversible Drive Mode"
-            className={`rounded-xl px-2.5 py-1.5 text-[11px] font-semibold border cursor-pointer shrink-0 ${
+          {/* FreeFall 4-Mode Execution Selector */}
+          <select
+            data-testid="composer-freefall-mode-select"
+            aria-label="FreeFall execution mode"
+            value={agentExecutionMode}
+            onChange={(e) => setAgentExecutionMode(e.target.value as AgentExecutionMode)}
+            title={FREEFALL_MODE_META[agentExecutionMode].description}
+            className={`rounded-xl px-2 py-1.5 text-[11px] font-semibold border outline-none cursor-pointer shrink-0 ${
               agentExecutionMode === 'drive'
-                ? 'bg-amber-400/20 border-amber-400/50 text-amber-200'
-                : 'bg-white/[0.07] border-white/12 text-zinc-200'
+                ? 'bg-emerald-500/20 border-emerald-400/45 text-emerald-200'
+                : agentExecutionMode === 'guide'
+                  ? 'bg-amber-400/20 border-amber-400/50 text-amber-200'
+                  : agentExecutionMode === 'background'
+                    ? 'bg-sky-500/20 border-sky-400/45 text-sky-200'
+                    : 'bg-[#12141C] border-white/15 text-zinc-200'
             }`}
           >
-            {agentExecutionMode === 'drive' ? 'Drive' : 'Guide'}
-          </button>
+            {FREEFALL_MODES.map((m) => (
+              <option key={m} value={m} className="bg-[#12141C] text-white">
+                {FREEFALL_MODE_META[m].shortLabel}
+              </option>
+            ))}
+          </select>
 
           {/* Thread Drawer Toggle */}
           <button

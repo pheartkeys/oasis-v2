@@ -1,6 +1,7 @@
 import type { CrdtActor } from '../crdt/crdtTypes';
+import type { DryRunGhostDiff, FreeFallOperatingMode } from '../handsfree/handsfreeTypes';
 
-export type AgentExecutionMode = 'guide' | 'drive';
+export type AgentExecutionMode = FreeFallOperatingMode;
 
 export type McpToolCategory =
   | 'spatial'
@@ -49,6 +50,8 @@ export interface McpCallResult {
   toolName: string;
   status:
     | 'executed'
+    | 'dry_run_preview'
+    | 'deferred_in_background_mode'
     | 'staged_in_guide_mode'
     | 'tier3_human_gate_required'
     | 'forbidden_scope'
@@ -57,6 +60,7 @@ export interface McpCallResult {
   data?: Record<string, unknown>;
   spotlightItemIds?: string[];
   approvalRequestId?: string;
+  ghostDiff?: DryRunGhostDiff;
   message: string;
 }
 

@@ -4,7 +4,7 @@ export interface SqliteMigration {
   sql: string;
 }
 
-export const LATEST_SQLITE_SCHEMA_VERSION = 7;
+export const LATEST_SQLITE_SCHEMA_VERSION = 8;
 
 export const SQLITE_MIGRATIONS: readonly SqliteMigration[] = [
   {
@@ -198,6 +198,43 @@ export const SQLITE_MIGRATIONS: readonly SqliteMigration[] = [
 
       CREATE INDEX IF NOT EXISTS idx_stripe_escrow_intents_order_status
         ON stripe_escrow_intents(order_id, status);
+    `,
+  },
+  {
+    version: 8,
+    name: 'layer9_handsfree_digital_life_memories',
+    sql: `
+      CREATE TABLE IF NOT EXISTS gaze_calibration_profiles (
+        profile_id TEXT PRIMARY KEY,
+        display_key TEXT NOT NULL,
+        model_id TEXT NOT NULL,
+        calibration_json TEXT NOT NULL,
+        mean_error_px REAL NOT NULL DEFAULT 0,
+        updated_at INTEGER NOT NULL
+      );
+
+      CREATE INDEX IF NOT EXISTS idx_gaze_calibration_display_updated
+        ON gaze_calibration_profiles(display_key, updated_at DESC);
+
+      CREATE TABLE IF NOT EXISTS connected_inboxes_calendars (
+        connection_id TEXT PRIMARY KEY,
+        kind TEXT NOT NULL CHECK (kind IN ('inbox', 'calendar')),
+        provider TEXT NOT NULL,
+        account_label TEXT NOT NULL,
+        status TEXT NOT NULL DEFAULT 'sandbox',
+        config_json TEXT NOT NULL DEFAULT '{}',
+        updated_at INTEGER NOT NULL
+      );
+
+      CREATE INDEX IF NOT EXISTS idx_connected_inboxes_calendars_kind_updated
+        ON connected_inboxes_calendars(kind, updated_at DESC);
+
+      CREATE TABLE IF NOT EXISTS trip_memories_journals (
+        trip_id TEXT PRIMARY KEY,
+        journal_json TEXT NOT NULL,
+        profile_opt_in INTEGER NOT NULL DEFAULT 0,
+        updated_at INTEGER NOT NULL
+      );
     `,
   },
 ];

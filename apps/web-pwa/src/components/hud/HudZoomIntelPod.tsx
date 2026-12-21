@@ -12,7 +12,7 @@ import {
   Wallet,
   WifiOff,
 } from 'lucide-react';
-import { cameraReturnStack, LOD_STAGE_META } from '@oasis/shared';
+import { FREEFALL_MODE_META, FREEFALL_MODES, cameraReturnStack, LOD_STAGE_META } from '@oasis/shared';
 import { directorChoreographer } from '../../demo/directorChoreographer';
 import { useTripRegistryStore } from '../../runtime/tripRegistry';
 import { useAuthVaultStore } from '../../state/useAuthVaultStore';
@@ -22,6 +22,7 @@ import { useLayer4Store } from '../../state/useLayer4Store';
 import { useLayer5Store } from '../../state/useLayer5Store';
 import { useLayer6Store } from '../../state/useLayer6Store';
 import { useLayer8Store } from '../../state/useLayer8Store';
+import { useLayer9Store } from '../../state/useLayer9Store';
 import { useSpatialStore } from '../../state/useSpatialStore';
 
 interface HudZoomIntelPodProps {
@@ -57,6 +58,8 @@ export const HudZoomIntelPod = React.memo(function HudZoomIntelPod({
   const vaultUnlocked = useAuthVaultStore((s) => s.vaultUnlocked);
   const setVaultModalOpen = useAuthVaultStore((s) => s.setVaultModalOpen);
   const setAuthModalOpen = useAuthVaultStore((s) => s.setAuthModalOpen);
+  const agentExecutionMode = useGovernanceUiStore((s) => s.agentExecutionMode);
+  const setAgentExecutionMode = useGovernanceUiStore((s) => s.setAgentExecutionMode);
 
   const [intelOpen, setIntelOpen] = useState(false);
 
@@ -203,7 +206,53 @@ export const HudZoomIntelPod = React.memo(function HudZoomIntelPod({
           data-scroll-isolated="true"
           className="oasis-glass absolute top-12 right-0 z-50 w-56 max-h-[62vh] overflow-y-auto oasis-scroll rounded-2xl p-2 space-y-1 text-[11.5px]"
         >
+          <div className="px-1.5 pt-0.5 pb-1.5 border-b border-white/10 space-y-1">
+            <div className="text-[9.5px] uppercase tracking-wider text-zinc-400 font-semibold">FreeFall Mode</div>
+            <div className="grid grid-cols-4 gap-1">
+              {FREEFALL_MODES.map((m) => (
+                <button
+                  key={m}
+                  type="button"
+                  data-testid={`intel-freefall-${m}`}
+                  onClick={() => {
+                    setAgentExecutionMode(m);
+                    setToast(`FreeFall mode: ${FREEFALL_MODE_META[m].label}`);
+                  }}
+                  className={`rounded-lg py-1 text-[10px] font-semibold border cursor-pointer ${
+                    agentExecutionMode === m
+                      ? 'bg-amber-400 text-[#090A0F] border-amber-300'
+                      : 'bg-white/[0.06] text-zinc-300 border-white/12 hover:bg-white/15'
+                  }`}
+                >
+                  {FREEFALL_MODE_META[m].shortLabel}
+                </button>
+              ))}
+            </div>
+          </div>
           {[
+            {
+              label: 'Hands-Free Gaze & Calibration',
+              testId: 'intel-handsfree-gaze-btn',
+              action: () => useLayer9Store.getState().setCalibrationOpen(true),
+            },
+            {
+              label: 'Numbered Controls (Alt+N)',
+              testId: 'intel-numbered-overlay-btn',
+              action: () => useLayer9Store.getState().toggleNumberedOverlay(),
+            },
+            {
+              label: 'Digital Life Sync (Email / Cal / SIP)',
+              testId: 'intel-digital-life-btn',
+              action: () => useLayer9Store.getState().setDigitalLifeModalOpen(true),
+            },
+            {
+              label: 'Post-Trip Memories & IOU Mode',
+              testId: 'intel-memories-mode-btn',
+              action: () => {
+                useTripRegistryStore.getState().setViewMode('memories');
+                useLayer9Store.getState().refreshMemoriesJournal();
+              },
+            },
             { label: 'Zero-Knowledge Vault', action: () => setVaultModalOpen(true) },
             { label: 'Account & Trip Invites', action: () => setAuthModalOpen(true, 'signin') },
             {

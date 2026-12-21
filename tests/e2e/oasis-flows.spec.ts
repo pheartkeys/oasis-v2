@@ -234,7 +234,37 @@ test.describe('Oasis v2.0 — Desktop Web, Mobile PWA Offline & Electron E2E Flo
     await expect(page.getByTestId('scout-bot-pip')).toContainText(/Local/i);
     await page.getByRole('button', { name: 'Close Scout PIP' }).click();
 
-    // 9. Pan/zoom GPU frame-pacing assertion (24 RAF ticks)
+    // 9. Layer 9: Opensky numbered overlay (Alt+N), Simulated Gaze + Look+Speak shortlist, FreeFall dry_run & Memories Mode
+    await page.keyboard.press('Alt+n');
+    await expect(page.getByTestId('numbered-control-layer')).toBeVisible();
+    await expect(page.getByTestId('overlay-badge-1')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(page.getByTestId('numbered-control-layer')).toBeHidden();
+    const gazeShortlisted = await page.evaluate(() => {
+      const cards = Array.from(document.querySelectorAll('[data-testid="spatial-world"] > [data-item-id]')) as HTMLElement[];
+      const hf = (window as unknown as { __OASIS_HANDSFREE__?: { simulateGazeOnItem: (id: string | null, x?: number, y?: number, d?: number) => void; executeLookAndSpeak: (u: string) => unknown } }).__OASIS_HANDSFREE__;
+      const secondId = cards.map((c) => c.getAttribute('data-item-id') ?? '').find((id) => id && id !== cards[0]?.getAttribute('data-item-id')) ?? cards[0]?.getAttribute('data-item-id') ?? null;
+      if (!hf || !secondId) return false;
+      hf.simulateGazeOnItem(secondId, 640, 380, 500);
+      hf.executeLookAndSpeak('shortlist');
+      return true;
+    });
+    expect(gazeShortlisted).toBe(true);
+    await expect(page.getByTestId('handsfree-focus-ring')).toBeVisible();
+    await expect(page.getByTestId('hud-shortlist-pill')).toContainText(/Shortlist \([12]\)/);
+    await page.getByTestId('composer-freefall-mode-select').selectOption('dry_run');
+    const dryRunRes = await page.evaluate(async () => {
+      const mcp = (window as unknown as { __OASIS_MCP__?: { callTool: (n: string, a?: Record<string, unknown>) => Promise<{ status: string }> } }).__OASIS_MCP__;
+      return mcp ? mcp.callTool('set_spatial_axes', { xAxis: 'avgTempF', yAxis: 'wifiMbps' }) : null;
+    });
+    expect(dryRunRes?.status).toBe('dry_run_preview');
+    await expect(page.getByTestId('dryrun-ghost-diff-pill')).toBeVisible();
+    await page.getByRole('button', { name: 'Mem', exact: true }).click();
+    await expect(page.getByTestId('memories-journal-view')).toBeVisible();
+    await expect(page.getByTestId('memories-optin-toggle')).toBeVisible();
+    await page.getByRole('button', { name: 'Plan', exact: true }).click();
+
+    // 10. Pan/zoom GPU frame-pacing assertion (24 RAF ticks)
     const pacing = await page.evaluate(
       () =>
         new Promise<{ medianMs: number; frames: number }>((resolve) => {
@@ -310,7 +340,7 @@ test.describe('Oasis v2.0 — Desktop Web, Mobile PWA Offline & Electron E2E Flo
     await context.close();
   });
 
-  test('Electron Desktop (_electron.launch): preload bridge, SQLite v7 WAL, 19 packaged skills & 0 renderer errors', async () => {
+  test('Electron Desktop (_electron.launch): preload bridge, SQLite v8 WAL, 19 packaged skills & 0 renderer errors', async () => {
     const tmpUserData = fs.mkdtempSync(path.join(os.tmpdir(), 'oasis-e2e-electron-'));
     const errors: string[] = [];
     const mainEntry = path.join(ROOT_DIR, 'dist-electron/main.mjs');
@@ -350,7 +380,7 @@ test.describe('Oasis v2.0 — Desktop Web, Mobile PWA Offline & Electron E2E Flo
       });
 
       expect(desktopInfo?.isDesktop).toBe(true);
-      expect(desktopInfo?.dbMeta.userVersion).toBe(7);
+      expect(desktopInfo?.dbMeta.userVersion).toBe(8);
       expect(desktopInfo?.dbMeta.journalMode).toBe('wal');
       expect(desktopInfo?.skillsInfo.exists).toBe(true);
       expect(desktopInfo?.skillsInfo.fileCount).toBe(19);

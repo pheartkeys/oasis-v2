@@ -1,4 +1,5 @@
 import { commandBus, type ArbitrationDecision, type PriorityCommandBus } from '../core/commandBus';
+import { resolveNumberedVoiceCommand } from '../handsfree/numberedOverlay';
 
 export type ReflexActionKind =
   | 'zoom_step'
@@ -12,6 +13,11 @@ export type ReflexActionKind =
   | 'filter_toggle'
   | 'set_search_mode'
   | 'set_view_mode'
+  | 'set_execution_mode'
+  | 'show_numbers'
+  | 'hide_numbers'
+  | 'numbered_control'
+  | 'gaze_action'
   | 'toggle_vector_map'
   | 'set_now_locked'
   | 'send_card_to_chat'
@@ -37,12 +43,20 @@ interface ReflexRule {
   phrases: readonly string[];
   action: ReflexActionKind;
   params: Record<string, unknown>;
+  exactOnly?: boolean;
 }
 
 const REFLEX_RULES: readonly ReflexRule[] = [
   { phrases: ['on trip mode', 'live trip mode'], action: 'set_view_mode', params: { viewMode: 'on_trip', mode: 'on_trip' } },
   { phrases: ['planning mode'], action: 'set_view_mode', params: { viewMode: 'planning', mode: 'planning' } },
+  { phrases: ['memories mode'], action: 'set_view_mode', params: { viewMode: 'memories', mode: 'memories' } },
   { phrases: ['advisor mode', 'advisor pro', 'mission control'], action: 'set_view_mode', params: { viewMode: 'advisor_pro', mode: 'advisor_pro' } },
+  { phrases: ['dry run mode', 'dry run'], action: 'set_execution_mode', params: { mode: 'dry_run' } },
+  { phrases: ['background mode'], action: 'set_execution_mode', params: { mode: 'background' } },
+  { phrases: ['guide mode'], action: 'set_execution_mode', params: { mode: 'guide' } },
+  { phrases: ['drive mode'], action: 'set_execution_mode', params: { mode: 'drive' } },
+  { phrases: ['show numbers', 'display numbers'], action: 'show_numbers', params: { visible: true } },
+  { phrases: ['hide numbers', 'clear numbers'], action: 'hide_numbers', params: { visible: false } },
   { phrases: ['switch to map', 'show vector map', 'open vector map', 'vector map'], action: 'toggle_vector_map', params: { enabled: true, surface: 'vector_map' } },
   { phrases: ['switch to mosaic', 'show mosaic', 'back to mosaic'], action: 'toggle_vector_map', params: { enabled: false, surface: 'mosaic' } },
   { phrases: ['unlock timeline', 'now unlocked'], action: 'set_now_locked', params: { locked: false } },
@@ -82,6 +96,13 @@ const REFLEX_RULES: readonly ReflexRule[] = [
   { phrases: ['open export', 'export itinerary', 'export pdf'], action: 'open_export', params: {} },
   { phrases: ['redo'], action: 'redo', params: {} },
   { phrases: ['undo'], action: 'undo', params: {} },
+  { phrases: ['drop in general chat'], action: 'gaze_action', params: { gazeAction: 'drop_in_general_chat' } },
+  { phrases: ['pin to trip', 'pin card', 'pin this'], action: 'gaze_action', params: { gazeAction: 'pin_to_trip' } },
+  { phrases: ['throw away', 'discard card'], action: 'gaze_action', params: { gazeAction: 'throw_away' } },
+  { phrases: ['shortlist card', 'shortlist this', 'shortlist'], action: 'gaze_action', params: { gazeAction: 'shortlist' } },
+  { phrases: ['open card', 'open this'], action: 'gaze_action', params: { gazeAction: 'open' } },
+  { phrases: ['open'], action: 'gaze_action', params: { gazeAction: 'open' }, exactOnly: true },
+  { phrases: ['go back', 'back'], action: 'gaze_action', params: { gazeAction: 'back' }, exactOnly: true },
 ];
 
 function normalizeUtterance(raw: string): string {
@@ -114,9 +135,20 @@ export function matchReflexVoiceCommand(utterance: string): ReflexVoiceMatch | n
   const wordCount = normalized.split(' ').length;
   if (wordCount > 10) return null;
 
+  const numbered = resolveNumberedVoiceCommand(normalized);
+  if (numbered && numbered.kind === 'activate_number' && numbered.verb && numbered.index !== undefined) {
+    return {
+      action: 'numbered_control',
+      params: { verb: numbered.verb, index: numbered.index },
+      matchedPhrase: normalized,
+      latencyMs: Number((performance.now() - t0).toFixed(3)),
+    };
+  }
+
   for (const rule of REFLEX_RULES) {
     for (const phrase of rule.phrases) {
-      if (containsWholePhrase(normalized, phrase)) {
+      const matched = rule.exactOnly ? normalized === phrase : containsWholePhrase(normalized, phrase);
+      if (matched) {
         const displayPhrase = phrase === 'on trip mode' && /on-trip/i.test(utterance) ? 'on-trip mode' : phrase;
         return {
           action: rule.action,

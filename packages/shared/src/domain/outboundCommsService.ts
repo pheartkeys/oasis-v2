@@ -1,3 +1,4 @@
+import type { AgentExecutionMode } from '../mcp/mcpTypes';
 import type { SubTriggerId, TripDnaV2, TripSegment } from '../types';
 
 export const TWO_PARTY_CONSENT_JURISDICTIONS: ReadonlySet<string> = new Set([
@@ -180,7 +181,7 @@ export class OutboundCommsService {
 
   dispatchOrStage(
     input: OutboundCommInput,
-    _opts?: { executionMode?: 'guide' | 'drive'; source?: 'human' | 'voice' | 'mcp' },
+    _opts?: { executionMode?: AgentExecutionMode; source?: 'human' | 'voice' | 'mcp' },
   ): OutboundCommEntry {
     const requiresTier3 =
       (typeof input.financialCommitmentUsd === 'number' && input.financialCommitmentUsd > 0) ||

@@ -31,7 +31,7 @@ export type AxisKey =
 export type AxisModeGroup = 'planning' | 'on_trip' | 'mission_control';
 
 export type SearchMode = 'reflow' | 'spotlight';
-export type ViewMode = 'planning' | 'on_trip' | 'advisor_pro';
+export type ViewMode = 'planning' | 'on_trip' | 'advisor_pro' | 'memories';
 export type VillaLayoutType = 'Studio' | '1BR' | '2BR Lock-Off';
 
 export type AboundTierId =

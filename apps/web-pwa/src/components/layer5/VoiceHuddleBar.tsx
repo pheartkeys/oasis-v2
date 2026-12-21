@@ -1,7 +1,10 @@
 import React, { useEffect, useState } from 'react';
 import { Bot, Headphones, Mic, MicOff, Radio, Volume2, X, Zap } from 'lucide-react';
-import { commandBus } from '@oasis/shared';
+import { commandBus, matchReflexVoiceCommand, resolveNumberedVoiceCommand, type AgentExecutionMode } from '@oasis/shared';
+import { useTripRegistryStore } from '../../runtime/tripRegistry';
+import { useGovernanceUiStore } from '../../state/useGovernanceUiStore';
 import { useLayer5Store } from '../../state/useLayer5Store';
+import { useLayer9Store } from '../../state/useLayer9Store';
 import { useSpatialStore } from '../../state/useSpatialStore';
 
 const REFLEX_CHIPS = [
@@ -60,8 +63,48 @@ export const VoiceHuddleBar = React.memo(function VoiceHuddleBar() {
   const runReflex = (phrase: string) => {
     const trimmed = phrase.trim();
     if (!trimmed) return;
-    const match = executeReflexUtterance(trimmed);
-    setUnmatchedNote(match ? null : `No <50ms reflex match for "${trimmed}" — routed to Tier Y/Z.`);
+    const match = matchReflexVoiceCommand(trimmed);
+    if (match) {
+      const l9 = useLayer9Store.getState();
+      const handledLayer9 =
+        match.action === 'show_numbers'
+          ? (l9.openNumberedOverlay(), true)
+          : match.action === 'hide_numbers'
+            ? (l9.closeNumberedOverlay(), true)
+            : match.action === 'numbered_control'
+              ? (() => {
+                  const idx = Number(match.params.index);
+                  const verb = match.params.verb as 'click' | 'focus' | 'open' | 'shortlist' | 'compare' | 'pin' | 'throw_away';
+                  if (l9.numberedOverlayOpen && l9.numberedTargets.length > 0) l9.activateNumberedIndex(idx, verb);
+                  else {
+                    l9.openNumberedOverlay();
+                    window.setTimeout(() => useLayer9Store.getState().activateNumberedIndex(idx, verb), 40);
+                  }
+                  return true;
+                })()
+              : match.action === 'gaze_action'
+                ? (l9.executeLookAndSpeak(match.matchedPhrase), true)
+                : match.action === 'set_execution_mode'
+                  ? (useGovernanceUiStore.getState().setAgentExecutionMode(match.params.mode as AgentExecutionMode), true)
+                  : match.action === 'set_view_mode' && match.params.mode === 'memories'
+                    ? (useTripRegistryStore.getState().setViewMode('memories'), l9.refreshMemoriesJournal(), true)
+                    : false;
+      if (handledLayer9) {
+        setHuddleState({ lastReflexCommand: match });
+        setToast(`Reflex Voice (${match.latencyMs.toFixed(1)}ms): ${match.matchedPhrase}`);
+        setUnmatchedNote(null);
+        setUtterance('');
+        return;
+      }
+    }
+    const numbered = resolveNumberedVoiceCommand(trimmed);
+    if (numbered && useLayer9Store.getState().runNumberedVoiceUtterance(trimmed)) {
+      setUnmatchedNote(null);
+      setUtterance('');
+      return;
+    }
+    const legacyMatch = executeReflexUtterance(trimmed);
+    setUnmatchedNote(legacyMatch ? null : `No <50ms reflex match for "${trimmed}" — routed to Tier Y/Z.`);
     setUtterance('');
   };
 

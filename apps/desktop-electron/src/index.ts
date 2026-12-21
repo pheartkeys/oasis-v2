@@ -17,3 +17,5 @@ export * from './sqliteStore';
 export * from './authVaultStore';
 export * from './connectorsFleetStore';
 export * from './connectors/connectorsIpcHandlers';
+export * from './digitalLifeStore';
+export * from './telecom/telecomIpcHandlers';

@@ -15,6 +15,9 @@ import { ArchetypeQuickStrip } from './components/consoles/ArchetypeQuickStrip';
 import { ComputerFleetPanel } from './components/consoles/ComputerFleetPanel';
 import { ConnectorsHubModal } from './components/connectors/ConnectorsHubModal';
 import { ProviderHubModal } from './components/governance/ProviderHubModal';
+import { GazeCalibrationOverlay } from './components/handsfree/GazeCalibrationOverlay';
+import { HandsFreeFocusRing } from './components/handsfree/HandsFreeFocusRing';
+import { NumberedControlLayer } from './components/handsfree/NumberedControlLayer';
 import { AnalyticsInspectorModal } from './components/hud/AnalyticsInspectorModal';
 import { HudAxisModePod } from './components/hud/HudAxisModePod';
 import { HudWorkspacePod } from './components/hud/HudWorkspacePod';
@@ -34,6 +37,8 @@ import { ExportTripModal } from './components/layer5/ExportTripModal';
 import { GroupMediatorModal } from './components/layer5/GroupMediatorModal';
 import { VoiceHuddleBar } from './components/layer5/VoiceHuddleBar';
 import { AudibleAlertDrawer } from './components/modes/AudibleAlertDrawer';
+import { DigitalLifeSyncModal } from './components/modes/DigitalLifeSyncModal';
+import { MemoriesJournalView } from './components/modes/MemoriesJournalView';
 import { NowLockedBar } from './components/modes/NowLockedBar';
 import { OnTripTimeScrubberBar } from './components/modes/OnTripTimeScrubberBar';
 import { VaultModal } from './components/vault/VaultModal';
@@ -122,6 +127,7 @@ export default function App() {
       </header>
 
       <SpatialCanvas physics={physics} worldRef={worldRef} />
+      <MemoriesJournalView />
 
       <SpatialMinimap
         onGlideToWorld={(cam) => {
@@ -171,6 +177,10 @@ export default function App() {
       <VoiceHuddleBar />
       <ConciergeCommsDrawer />
       <ExportTripModal />
+      <HandsFreeFocusRing />
+      <NumberedControlLayer />
+      <GazeCalibrationOverlay />
+      <DigitalLifeSyncModal />
 
       <MobilePairingModal open={pairingOpen} onClose={() => setPairingOpen(false)} />
 

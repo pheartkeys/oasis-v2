@@ -3,6 +3,7 @@ import { commandBus } from '@oasis/shared';
 import { directorChoreographer } from '../../demo/directorChoreographer';
 import { useTripRegistryStore } from '../../runtime/tripRegistry';
 import { useLayer6Store } from '../../state/useLayer6Store';
+import { useLayer9Store } from '../../state/useLayer9Store';
 import { useSpatialStore } from '../../state/useSpatialStore';
 
 interface SpatialShortcutsOptions {
@@ -56,6 +57,12 @@ export function useSpatialShortcuts({
       if (!mod && !inInput && e.key === '/') {
         e.preventDefault();
         searchInputRef.current?.focus();
+        return;
+      }
+
+      if (e.altKey && !mod && e.key.toLowerCase() === 'n') {
+        e.preventDefault();
+        useLayer9Store.getState().toggleNumberedOverlay();
         return;
       }
 

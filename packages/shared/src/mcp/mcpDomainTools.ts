@@ -56,13 +56,13 @@ export const MCP_COLLAB_AND_DOMAIN_TOOLS: readonly McpToolDefinition[] = [
   {
     name: 'set_agent_execution_mode',
     category: 'collaboration',
-    description: 'Switch AI/MCP execution posture between non-mutating Guide Mode and reversible Drive Mode.',
+    description: 'Switch AI/MCP FreeFall execution posture across dry_run, background, guide, and drive modes.',
     mutatesState: true,
     autonomyTier: 1,
     guideModeBehavior: 'allow',
     inputSchema: {
       type: 'object',
-      properties: { mode: { type: 'string', enum: ['guide', 'drive'] } },
+      properties: { mode: { type: 'string', enum: ['dry_run', 'background', 'guide', 'drive'] } },
       required: ['mode'],
     },
   },
@@ -115,13 +115,13 @@ export const MCP_COLLAB_AND_DOMAIN_TOOLS: readonly McpToolDefinition[] = [
   {
     name: 'set_view_mode',
     category: 'lifecycle_ontrip',
-    description: 'Switch console lifecycle mode across planning, on_trip, and advisor_pro.',
+    description: 'Switch console lifecycle mode across planning, on_trip, advisor_pro, and memories.',
     mutatesState: true,
     autonomyTier: 1,
     guideModeBehavior: 'allow',
     inputSchema: {
       type: 'object',
-      properties: { mode: { type: 'string', enum: ['planning', 'on_trip', 'advisor_pro'] } },
+      properties: { mode: { type: 'string', enum: ['planning', 'on_trip', 'advisor_pro', 'memories'] } },
       required: ['mode'],
     },
   },

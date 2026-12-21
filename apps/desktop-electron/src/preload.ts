@@ -119,6 +119,29 @@ export interface OasisDesktopBridge {
     updateIntentStatus: (req: { intentId: string; status: string }) => Promise<unknown>;
     hasLiveKey: () => Promise<boolean>;
   };
+  gaze: {
+    saveCalibration: (record: unknown) => Promise<unknown>;
+    loadCalibration: (req?: string | { displayKey?: string }) => Promise<unknown>;
+  };
+  digitalLife: {
+    listConnections: (req?: 'inbox' | 'calendar' | { kind?: 'inbox' | 'calendar' }) => Promise<unknown[]>;
+    saveConnection: (record: unknown) => Promise<unknown>;
+    deleteConnection: (req: string | { connectionId: string }) => Promise<unknown>;
+  };
+  telecom: {
+    hasLiveCredentials: () => Promise<{
+      twilio: boolean;
+      livekitSip: boolean;
+      resend: boolean;
+      postmark: boolean;
+    }>;
+    dispatchVoice: (req: unknown) => Promise<unknown>;
+    dispatchEmail: (req: unknown) => Promise<unknown>;
+  };
+  memories: {
+    saveJournal: (record: unknown) => Promise<unknown>;
+    loadJournal: (req: string | { tripId: string }) => Promise<unknown>;
+  };
   onDeepLink: (handler: (url: string) => void) => () => void;
 }
 
@@ -223,6 +246,24 @@ const bridge: OasisDesktopBridge = {
     listIntents: (req) => ipcRenderer.invoke('oasis:stripe:listIntents', req),
     updateIntentStatus: (req) => ipcRenderer.invoke('oasis:stripe:updateIntentStatus', req),
     hasLiveKey: () => ipcRenderer.invoke('oasis:stripe:hasLiveKey'),
+  },
+  gaze: {
+    saveCalibration: (record) => ipcRenderer.invoke('oasis:gaze:saveCalibration', record),
+    loadCalibration: (req) => ipcRenderer.invoke('oasis:gaze:loadCalibration', req),
+  },
+  digitalLife: {
+    listConnections: (req) => ipcRenderer.invoke('oasis:digitalLife:listConnections', req),
+    saveConnection: (record) => ipcRenderer.invoke('oasis:digitalLife:saveConnection', record),
+    deleteConnection: (req) => ipcRenderer.invoke('oasis:digitalLife:deleteConnection', req),
+  },
+  telecom: {
+    hasLiveCredentials: () => ipcRenderer.invoke('oasis:telecom:hasLiveCredentials'),
+    dispatchVoice: (req) => ipcRenderer.invoke('oasis:telecom:dispatchVoice', req),
+    dispatchEmail: (req) => ipcRenderer.invoke('oasis:telecom:dispatchEmail', req),
+  },
+  memories: {
+    saveJournal: (record) => ipcRenderer.invoke('oasis:memories:saveJournal', record),
+    loadJournal: (req) => ipcRenderer.invoke('oasis:memories:loadJournal', req),
   },
   onDeepLink: (handler) => {
     const listener = (_ev: Electron.IpcRendererEvent, url: string) => handler(url);

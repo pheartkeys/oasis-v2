@@ -230,7 +230,7 @@ describe('Layer 8 — Live Reality Engine: MapLibre/PMTiles, Telemetry Feeds, St
     tempDirs.push(dir);
     const db = new OasisSqliteStore(path.join(dir, 'oasis-v2.sqlite'));
     expect(db.getUserVersion()).toBe(LATEST_SQLITE_SCHEMA_VERSION);
-    expect(db.getUserVersion()).toBe(7);
+    expect(db.getUserVersion()).toBeGreaterThanOrEqual(7);
 
     const fleetStore = new ConnectorsFleetSqliteStore(db);
     fleetStore.upsertConnectorConfig({

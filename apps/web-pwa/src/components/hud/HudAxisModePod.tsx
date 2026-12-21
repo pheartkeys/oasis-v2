@@ -24,6 +24,7 @@ const LIFECYCLE_MODES: ReadonlyArray<{ id: ViewMode; label: string }> = [
   { id: 'planning', label: 'Plan' },
   { id: 'on_trip', label: 'On-Trip' },
   { id: 'advisor_pro', label: 'Pro' },
+  { id: 'memories', label: 'Mem' },
 ];
 
 /**
@@ -131,7 +132,7 @@ export const HudAxisModePod = React.memo(function HudAxisModePod({
           aria-label="X Axis"
           value={resolvedX}
           onChange={(e) => applyUnifiedAxisSelection({ xAxis: e.target.value as AxisKey })}
-          className="max-w-[96px] rounded-lg bg-[#090A0F] border border-white/12 px-1 py-0.5 text-[10px] text-white outline-none"
+          className="max-w-[82px] rounded-lg bg-[#090A0F] border border-white/12 px-1 py-0.5 text-[10px] text-white outline-none"
         >
           {UNIFIED_AXIS_GROUPS.map((group) => (
             <optgroup key={group.id} label={group.label}>
@@ -149,7 +150,7 @@ export const HudAxisModePod = React.memo(function HudAxisModePod({
           aria-label="Y Axis"
           value={yAxis}
           onChange={(e) => applyUnifiedAxisSelection({ yAxis: e.target.value as AxisKey })}
-          className="max-w-[96px] rounded-lg bg-[#090A0F] border border-white/12 px-1 py-0.5 text-[10px] text-white outline-none"
+          className="max-w-[82px] rounded-lg bg-[#090A0F] border border-white/12 px-1 py-0.5 text-[10px] text-white outline-none"
         >
           {UNIFIED_AXIS_GROUPS.map((group) => (
             <optgroup key={group.id} label={group.label}>

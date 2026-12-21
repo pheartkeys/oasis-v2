@@ -15,6 +15,7 @@ import { useGovernanceUiStore } from '../state/useGovernanceUiStore';
 import { useLayer4Store } from '../state/useLayer4Store';
 import { useLayer5Store } from '../state/useLayer5Store';
 import { useLayer6Store } from '../state/useLayer6Store';
+import { useLayer9Store } from '../state/useLayer9Store';
 import { useSpatialStore } from '../state/useSpatialStore';
 
 export interface WindowMcpApi {
@@ -292,6 +293,9 @@ export function createWindowMcpApi(): WindowMcpApi {
         targetSurface: reg.viewMode === 'advisor_pro' ? 'advisor_backstage' : 'client_frontstage',
       };
       const result = await executeMcpToolCall({ toolName: name, args, context, handler: mcpHandler });
+      if (result.status === 'dry_run_preview' && result.ghostDiff) {
+        useLayer9Store.getState().recordDryRunDiff(result.ghostDiff);
+      }
       if (result.status === 'tier3_human_gate_required') {
         gov.recordTier3Gate({ id: result.approvalRequestId ?? `tier3-${Date.now()}`, toolName: name, reason: result.message });
       }
