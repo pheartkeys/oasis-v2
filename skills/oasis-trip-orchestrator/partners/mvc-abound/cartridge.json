@@ -1,0 +1,246 @@
+{
+  "$schema": "../../references/partner-cartridge-schema.json",
+  "schemaVersion": "2.0.0",
+  "overlayId": "partner:mvc_abound",
+  "brandName": "Marriott Vacation Club \u2014 Abound",
+  "ecosystemBrands": [
+    "Marriott Vacation Club",
+    "Sheraton Vacation Club",
+    "Westin Vacation Club (Vistana Signature Network)",
+    "Ritz-Carlton Club (Abound Eligible)"
+  ],
+  "linkedLoyaltyProgram": "Marriott Bonvoy",
+  "exchangeNetworks": [
+    "Interval International"
+  ],
+  "effectiveYear": "2026-2027",
+  "rolloutVerificationNote": "Abound expanded from 5 to 7 tiers (adding Reserve and Pinnacle) with phased rollouts across Summer/Fall 2026 through Q1 2027; verify active member effective dates and developer-qualifying vs. resale point status.",
+  "valuationBaselines": {
+    "currency": "USD",
+    "maintenanceFeePerPoint": 0.8148,
+    "annualClubDuesRange": {
+      "min": 230,
+      "max": 295
+    },
+    "bonvoyPointBaselineUsd": 0.008,
+    "dilutionWarningMaxRatio": 75,
+    "marginalTaxEstimatePerNightUsd": {
+      "min": 18,
+      "max": 55
+    }
+  },
+  "fifoBurnOrder": [
+    "holdingAccount",
+    "bankedExpiring",
+    "currentUseYearPastBanking",
+    "currentUseYearBankable",
+    "ownerCashDiscountOrBorrow"
+  ],
+  "tiers": [
+    {
+      "tierId": "Owner",
+      "minAnnualPoints": 0,
+      "maxAnnualPoints": 3999,
+      "requiresDeveloperQualifying": false,
+      "linkedHotelTier": "Bonvoy_Gold",
+      "advanceBookingWindows": {
+        "mvc13MoMinNights": 5,
+        "vistana12MoMinNights": 5,
+        "singleNightClubWindowMonths": 10
+      },
+      "preferredWaitlistPriority": null,
+      "bankingDeadlineDaysBeforeUseYearEnd": 180,
+      "bankedPointsValidityMonths": 12,
+      "autoBankOptInPercent": 0,
+      "holdingAccountWindowDays": 60,
+      "lastMinuteDiscountPercent": 0,
+      "lastMinuteDiscountWindowDays": 0,
+      "ownerCashRentalDiscountPercent": {
+        "min": 25,
+        "max": 25
+      },
+      "bonvoyConversionMaxPercent": 50,
+      "bonvoyConversionRatio": 45,
+      "enrolledWeekElectionDeadline": "09-30"
+    },
+    {
+      "tierId": "Select",
+      "minAnnualPoints": 4000,
+      "maxAnnualPoints": 6999,
+      "requiresDeveloperQualifying": false,
+      "linkedHotelTier": "Bonvoy_Platinum",
+      "advanceBookingWindows": {
+        "mvc13MoMinNights": 3,
+        "vistana12MoMinNights": 3,
+        "singleNightClubWindowMonths": 10
+      },
+      "preferredWaitlistPriority": null,
+      "bankingDeadlineDaysBeforeUseYearEnd": 180,
+      "bankedPointsValidityMonths": 12,
+      "autoBankOptInPercent": 0,
+      "holdingAccountWindowDays": 60,
+      "lastMinuteDiscountPercent": 25,
+      "lastMinuteDiscountWindowDays": 30,
+      "ownerCashRentalDiscountPercent": {
+        "min": 25,
+        "max": 25
+      },
+      "bonvoyConversionMaxPercent": 50,
+      "bonvoyConversionRatio": 45,
+      "enrolledWeekElectionDeadline": "09-30"
+    },
+    {
+      "tierId": "Executive",
+      "minAnnualPoints": 7000,
+      "maxAnnualPoints": 9999,
+      "requiresDeveloperQualifying": false,
+      "linkedHotelTier": "Bonvoy_Platinum",
+      "advanceBookingWindows": {
+        "mvc13MoMinNights": 1,
+        "vistana12MoMinNights": 1,
+        "singleNightClubWindowMonths": 13,
+        "luxuryAccess13Mo": true
+      },
+      "preferredWaitlistPriority": null,
+      "bankingDeadlineDaysBeforeUseYearEnd": 120,
+      "bankedPointsValidityMonths": 12,
+      "autoBankOptInPercent": 0,
+      "holdingAccountWindowDays": 60,
+      "lastMinuteDiscountPercent": 30,
+      "lastMinuteDiscountWindowDays": 30,
+      "ownerCashRentalDiscountPercent": {
+        "min": 30,
+        "max": 30
+      },
+      "bonvoyConversionMaxPercent": 65,
+      "bonvoyConversionRatio": 50,
+      "enrolledWeekElectionDeadline": "10-31"
+    },
+    {
+      "tierId": "Presidential",
+      "minAnnualPoints": 10000,
+      "maxAnnualPoints": 14999,
+      "requiresDeveloperQualifying": false,
+      "linkedHotelTier": "Bonvoy_Titanium",
+      "advanceBookingWindows": {
+        "mvc13MoMinNights": 1,
+        "vistana12MoMinNights": 1,
+        "singleNightClubWindowMonths": 13,
+        "luxuryAccess13Mo": true
+      },
+      "preferredWaitlistPriority": null,
+      "bankingDeadlineDaysBeforeUseYearEnd": 120,
+      "bankedPointsValidityMonths": 18,
+      "autoBankOptInPercent": 0,
+      "holdingAccountWindowDays": 60,
+      "lastMinuteDiscountPercent": 35,
+      "lastMinuteDiscountWindowDays": 60,
+      "ownerCashRentalDiscountPercent": {
+        "min": 35,
+        "max": 35
+      },
+      "bonvoyConversionMaxPercent": 65,
+      "bonvoyConversionRatio": 55,
+      "enrolledWeekElectionDeadline": "10-31"
+    },
+    {
+      "tierId": "Chairmans_Club",
+      "minAnnualPoints": 15000,
+      "maxAnnualPoints": 29999,
+      "requiresDeveloperQualifying": false,
+      "linkedHotelTier": "Bonvoy_Titanium",
+      "advanceBookingWindows": {
+        "mvc13MoMinNights": 1,
+        "vistana12MoMinNights": 1,
+        "singleNightClubWindowMonths": 13,
+        "luxuryAccess13Mo": true
+      },
+      "preferredWaitlistPriority": 3,
+      "bankingDeadlineDaysBeforeUseYearEnd": 60,
+      "bankedPointsValidityMonths": 24,
+      "autoBankOptInPercent": 0,
+      "holdingAccountWindowDays": 60,
+      "lastMinuteDiscountPercent": 40,
+      "lastMinuteDiscountWindowDays": 60,
+      "ownerCashRentalDiscountPercent": {
+        "min": 35,
+        "max": 40
+      },
+      "bonvoyConversionMaxPercent": 75,
+      "bonvoyConversionRatio": 55,
+      "enrolledWeekElectionDeadline": "11-30"
+    },
+    {
+      "tierId": "Reserve",
+      "minAnnualPoints": 30000,
+      "maxAnnualPoints": 49999,
+      "requiresDeveloperQualifying": true,
+      "linkedHotelTier": "Bonvoy_Titanium",
+      "advanceBookingWindows": {
+        "mvc13MoMinNights": 1,
+        "vistana12MoMinNights": 1,
+        "singleNightClubWindowMonths": 13,
+        "luxuryAccess13Mo": true
+      },
+      "preferredWaitlistPriority": 2,
+      "bankingDeadlineDaysBeforeUseYearEnd": 30,
+      "bankedPointsValidityMonths": 24,
+      "autoBankOptInPercent": 75,
+      "holdingAccountWindowDays": 60,
+      "lastMinuteDiscountPercent": 45,
+      "lastMinuteDiscountWindowDays": 60,
+      "ownerCashRentalDiscountPercent": {
+        "min": 35,
+        "max": 45
+      },
+      "bonvoyConversionMaxPercent": 85,
+      "bonvoyConversionRatio": 65,
+      "enrolledWeekElectionDeadline": "11-30"
+    },
+    {
+      "tierId": "Pinnacle",
+      "minAnnualPoints": 50000,
+      "maxAnnualPoints": null,
+      "requiresDeveloperQualifying": true,
+      "linkedHotelTier": "Bonvoy_Titanium",
+      "advanceBookingWindows": {
+        "mvc13MoMinNights": 1,
+        "vistana12MoMinNights": 1,
+        "singleNightClubWindowMonths": 13,
+        "luxuryAccess13Mo": true
+      },
+      "preferredWaitlistPriority": 1,
+      "bankingDeadlineDaysBeforeUseYearEnd": 14,
+      "bankedPointsValidityMonths": 24,
+      "autoBankOptInPercent": 100,
+      "holdingAccountWindowDays": 120,
+      "lastMinuteDiscountPercent": 50,
+      "lastMinuteDiscountWindowDays": 60,
+      "ownerCashRentalDiscountPercent": {
+        "min": 35,
+        "max": 50
+      },
+      "bonvoyConversionMaxPercent": 100,
+      "bonvoyConversionRatio": 75,
+      "enrolledWeekElectionDeadline": "11-30"
+    }
+  ],
+  "watcherTriggers": {
+    "bankingCliffAlertDays": [
+      30,
+      7
+    ],
+    "cancellationChurnWindowDays": 61,
+    "lastMinuteRepriceCheckDays": [
+      60,
+      30
+    ],
+    "holdingAccountRescueEnabled": true
+  },
+  "uiTokens": {
+    "ring1Badge": "Abound Villa",
+    "ring2Badge": "Bonvoy Bridge",
+    "ring3Badge": "Open Market",
+    "accentHex": "#D97706"
+  }
+}

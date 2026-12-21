@@ -1,0 +1,210 @@
+import React, { useMemo, useState } from 'react';
+import { ArrowLeftRight, MapPin, Pin, Star, X } from 'lucide-react';
+import {
+  allocateCardWidgets,
+  VERTICAL_LABELS,
+  type EnclaveSanitizedPolicy,
+  type LayoutRect,
+  type LodStage,
+  type MosaicItem,
+  type SalienceDimensionKey,
+} from '@oasis/shared';
+import {
+  AttributionSteeringRow,
+  DualValuationLedgerRow,
+  Interactive14DaySparkline,
+  ScrubbablePhotoFilmstrip,
+  TraitPhysicsSpecRow,
+  WalkTransitDriveMiniMap,
+} from './CardMicroWidgets';
+import { DecodedGlassImage } from './DecodedGlassImage';
+
+export interface CardLod2KnapsackProps {
+  item: MosaicItem;
+  rect: LayoutRect;
+  cardStage: LodStage;
+  widthPx: number;
+  heightPx: number;
+  effectiveCostMode: boolean;
+  saliencePolicy: EnclaveSanitizedPolicy;
+  isPinned: boolean;
+  isInCompareTray: boolean;
+  onToggleCompare: (itemId: string) => void;
+  onEliminate: (itemId: string) => void;
+  onNudgeSalience: (dim: SalienceDimensionKey, delta: number) => void;
+  onQuickPin: (item: MosaicItem) => void;
+}
+
+/**
+ * Memoized LOD 2A / LOD 2B Pixel-Knapsack Card Shell.
+ * Dynamically packs micro-widgets strictly inside `usableHeightPx` (zero vertical overflow).
+ */
+export const CardLod2Knapsack = React.memo(function CardLod2Knapsack({
+  item,
+  rect,
+  cardStage,
+  widthPx,
+  heightPx,
+  effectiveCostMode,
+  saliencePolicy,
+  isPinned,
+  isInCompareTray,
+  onToggleCompare,
+  onEliminate,
+  onNudgeSalience,
+  onQuickPin,
+}: CardLod2KnapsackProps) {
+  const [photoIdx, setPhotoIdx] = useState(0);
+  const activePhoto = item.galleryUrls[photoIdx % item.galleryUrls.length] ?? item.imageUrl;
+
+  const allocation = useMemo(
+    () => allocateCardWidgets(widthPx, heightPx, cardStage, item, saliencePolicy),
+    [widthPx, heightPx, cardStage, item, saliencePolicy],
+  );
+
+  const displayPrice = effectiveCostMode ? item.effectiveCost : item.price;
+  const ringLabel =
+    item.ring === 1 ? 'Ring 1 · Abound Villa' : item.ring === 2 ? 'Ring 2 · Bonvoy Bridge' : 'Ring 3 · Open Market';
+
+  return (
+    <div className="relative h-full w-full overflow-hidden">
+      <DecodedGlassImage
+        src={activePhoto}
+        alt={item.title}
+        fallbackGradient={item.fallbackGradient}
+      />
+
+      <div className="relative z-10 flex h-full w-full flex-col justify-between p-2.5 gap-1.5 overflow-hidden">
+        {/* TOP BADGES & ACTIONS */}
+        <div className="flex items-start justify-between gap-1.5 shrink-0">
+          <div className="flex flex-wrap items-center gap-1 min-w-0">
+            <span className="rounded-full bg-[#12141C]/85 px-2 py-0.5 text-[10px] font-medium text-zinc-200 border border-white/12">
+              {VERTICAL_LABELS[item.vertical]}
+            </span>
+            <span
+              className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+                item.ring === 1
+                  ? 'bg-amber-400 text-[#090A0F]'
+                  : item.ring === 2
+                    ? 'bg-sky-400 text-[#090A0F]'
+                    : 'bg-white/12 text-zinc-200 border border-white/12'
+              }`}
+            >
+              {ringLabel}
+            </span>
+          </div>
+
+          <div className="flex items-center gap-1 shrink-0">
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                onToggleCompare(item.id);
+              }}
+              className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold border cursor-pointer ${
+                isInCompareTray
+                  ? 'bg-sky-400 text-[#090A0F] border-sky-300'
+                  : 'bg-[#12141C]/80 text-zinc-200 border-white/15 hover:border-sky-400/70'
+              }`}
+            >
+              <ArrowLeftRight className="h-2.5 w-2.5" />
+              {isInCompareTray ? 'Comparing' : '+ Compare'}
+            </button>
+            <button
+              type="button"
+              aria-label={`Dismiss ${item.title}`}
+              onClick={(e) => {
+                e.stopPropagation();
+                onEliminate(item.id);
+              }}
+              className="rounded-full bg-[#12141C]/80 p-1 text-zinc-300 border border-white/12 hover:text-rose-300 cursor-pointer"
+            >
+              <X className="h-3 w-3" />
+            </button>
+          </div>
+        </div>
+
+        {/* KNAPSACK MICRO-WIDGET STACK (strictly bounded within usableHeightPx) */}
+        <div
+          data-testid="knapsack-widget-stack"
+          data-used-height={allocation.usedHeightPx}
+          data-usable-height={allocation.usableHeightPx}
+          className="flex flex-col gap-1.5 overflow-hidden min-h-0"
+        >
+          {allocation.widgetIds.has('ScrubbablePhotoStrip') && (
+            <ScrubbablePhotoFilmstrip
+              galleryUrls={item.galleryUrls}
+              activeIdx={photoIdx}
+              onSelectIdx={setPhotoIdx}
+            />
+          )}
+          {allocation.widgetIds.has('AttributionSteeringBar') && (
+            <AttributionSteeringRow
+              attributions={rect.attributions}
+              onNudge={onNudgeSalience}
+            />
+          )}
+          {allocation.widgetIds.has('MvcSplitStayPill') && item.aboundVilla && (
+            <div className="rounded-lg bg-amber-400/15 border border-amber-400/35 px-2 py-1 text-[10px] text-amber-200 flex items-center justify-between">
+              <span className="truncate font-semibold">
+                Sun–Thu {item.aboundVilla.sunThuPtsPerNight}pts · Lock-Off Ready
+              </span>
+              <span className="font-mono-tabular text-amber-300 shrink-0 ml-1">
+                {item.aboundVilla.villaLayouts.length} layouts
+              </span>
+            </div>
+          )}
+          {allocation.widgetIds.has('DateFlexSparkline') && (
+            <Interactive14DaySparkline curve={item.dateFlexCurve} basePrice={item.price} />
+          )}
+          {allocation.widgetIds.has('DualValuationLedger') && (
+            <DualValuationLedgerRow item={item} />
+          )}
+          {allocation.widgetIds.has('TraitPhysicsRow') && (
+            <TraitPhysicsSpecRow item={item} />
+          )}
+          {allocation.widgetIds.has('MiniNeighborhoodMap') && (
+            <WalkTransitDriveMiniMap map={item.miniMap} />
+          )}
+        </div>
+
+        {/* FOOTER TITLE, RATING, PRICE & PIN CTA */}
+        <div className="shrink-0 space-y-1 pt-0.5">
+          <div className="flex items-baseline justify-between gap-2">
+            <h3 className="truncate text-[14px] font-semibold text-white leading-tight">
+              {item.title}
+            </h3>
+            <span className="inline-flex items-center gap-0.5 text-[11px] font-mono-tabular font-semibold text-amber-300 shrink-0">
+              <Star className="h-3 w-3 fill-amber-300" />
+              {item.rating.toFixed(2)}
+            </span>
+          </div>
+          <div className="flex items-center justify-between gap-2">
+            <span className="inline-flex items-center gap-1 truncate text-[11px] text-zinc-300">
+              <MapPin className="h-3 w-3 text-amber-300 shrink-0" />
+              <span className="truncate">{item.location}</span>
+            </span>
+            <div className="flex items-center gap-1.5 shrink-0">
+              <span className="font-mono-tabular text-[14px] font-bold text-white">
+                ${displayPrice.toLocaleString()}
+              </span>
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onQuickPin(item);
+                }}
+                className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold cursor-pointer ${
+                  isPinned ? 'bg-emerald-400 text-[#090A0F]' : 'oasis-amber-btn'
+                }`}
+              >
+                <Pin className="h-2.5 w-2.5" />
+                {isPinned ? 'Pinned' : 'Pin'}
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+});

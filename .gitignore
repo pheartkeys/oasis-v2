@@ -1,0 +1,17 @@
+node_modules/
+dist/
+dist-electron/
+release/
+out/
+.DS_Store
+*.zip
+*.sqlite
+*.sqlite-*
+secret-storage.key
+oasis-provider-credentials-*.json
+provider-accounts/
+scout-workspace/
+playwright-report/
+test-results/
+.env
+.env.*

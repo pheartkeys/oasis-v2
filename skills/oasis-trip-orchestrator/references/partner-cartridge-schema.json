@@ -1,0 +1,278 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://oasis.travel/schemas/partner-cartridge-v2.json",
+  "title": "OasisPartnerCartridgeV2",
+  "description": "CI validation schema for machine-readable partner overlay cartridges (partners/<slug>/cartridge.json).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "overlayId",
+    "brandName",
+    "effectiveYear",
+    "valuationBaselines",
+    "fifoBurnOrder",
+    "tiers",
+    "watcherTriggers",
+    "uiTokens"
+  ],
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "schemaVersion": {
+      "const": "2.0.0"
+    },
+    "overlayId": {
+      "type": "string",
+      "pattern": "^partner:[a-z0-9_]+$"
+    },
+    "brandName": {
+      "type": "string"
+    },
+    "ecosystemBrands": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "linkedLoyaltyProgram": {
+      "type": "string"
+    },
+    "exchangeNetworks": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "effectiveYear": {
+      "type": "string"
+    },
+    "rolloutVerificationNote": {
+      "type": "string"
+    },
+    "valuationBaselines": {
+      "type": "object",
+      "required": [
+        "currency",
+        "maintenanceFeePerPoint"
+      ],
+      "properties": {
+        "currency": {
+          "type": "string",
+          "pattern": "^[A-Z]{3}$"
+        },
+        "maintenanceFeePerPoint": {
+          "type": "number",
+          "minimum": 0
+        },
+        "annualClubDuesRange": {
+          "type": "object",
+          "required": [
+            "min",
+            "max"
+          ],
+          "properties": {
+            "min": {
+              "type": "number",
+              "minimum": 0
+            },
+            "max": {
+              "type": "number",
+              "minimum": 0
+            }
+          }
+        },
+        "bonvoyPointBaselineUsd": {
+          "type": "number",
+          "minimum": 0
+        },
+        "dilutionWarningMaxRatio": {
+          "type": "number",
+          "minimum": 1
+        },
+        "marginalTaxEstimatePerNightUsd": {
+          "type": "object",
+          "required": [
+            "min",
+            "max"
+          ],
+          "properties": {
+            "min": {
+              "type": "number",
+              "minimum": 0
+            },
+            "max": {
+              "type": "number",
+              "minimum": 0
+            }
+          }
+        }
+      }
+    },
+    "fifoBurnOrder": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "minItems": 1
+    },
+    "tiers": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "tierId",
+          "minAnnualPoints",
+          "linkedHotelTier",
+          "bankingDeadlineDaysBeforeUseYearEnd",
+          "lastMinuteDiscountPercent",
+          "ownerCashRentalDiscountPercent"
+        ],
+        "properties": {
+          "tierId": {
+            "type": "string"
+          },
+          "minAnnualPoints": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "maxAnnualPoints": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "requiresDeveloperQualifying": {
+            "type": "boolean"
+          },
+          "linkedHotelTier": {
+            "type": "string"
+          },
+          "advanceBookingWindows": {
+            "type": "object"
+          },
+          "preferredWaitlistPriority": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "bankingDeadlineDaysBeforeUseYearEnd": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "bankedPointsValidityMonths": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "autoBankOptInPercent": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "holdingAccountWindowDays": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "lastMinuteDiscountPercent": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "lastMinuteDiscountWindowDays": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "ownerCashRentalDiscountPercent": {
+            "type": "object",
+            "required": [
+              "min",
+              "max"
+            ],
+            "properties": {
+              "min": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 100
+              },
+              "max": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 100
+              }
+            }
+          },
+          "bonvoyConversionMaxPercent": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "bonvoyConversionRatio": {
+            "type": "number",
+            "minimum": 1
+          },
+          "enrolledWeekElectionDeadline": {
+            "type": "string",
+            "pattern": "^[0-1][0-9]-[0-3][0-9]$"
+          }
+        }
+      }
+    },
+    "watcherTriggers": {
+      "type": "object",
+      "required": [
+        "bankingCliffAlertDays",
+        "cancellationChurnWindowDays"
+      ],
+      "properties": {
+        "bankingCliffAlertDays": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "cancellationChurnWindowDays": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "lastMinuteRepriceCheckDays": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "holdingAccountRescueEnabled": {
+          "type": "boolean"
+        }
+      }
+    },
+    "uiTokens": {
+      "type": "object",
+      "required": [
+        "ring1Badge",
+        "ring2Badge",
+        "ring3Badge",
+        "accentHex"
+      ],
+      "properties": {
+        "ring1Badge": {
+          "type": "string"
+        },
+        "ring2Badge": {
+          "type": "string"
+        },
+        "ring3Badge": {
+          "type": "string"
+        },
+        "accentHex": {
+          "type": "string",
+          "pattern": "^#[0-9A-Fa-f]{6}$"
+        }
+      }
+    }
+  }
+}

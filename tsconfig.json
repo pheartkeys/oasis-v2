@@ -1,0 +1,16 @@
+{
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "noEmit": true
+  },
+  "include": [
+    "packages/shared/src/**/*",
+    "apps/web-pwa/src/**/*",
+    "apps/web-pwa/vite.config.ts",
+    "apps/desktop-electron/src/**/*",
+    "apps/companion-relay/src/**/*",
+    "tests/**/*",
+    "vitest.config.ts"
+  ],
+  "exclude": ["node_modules", "dist", "dist-electron", "release", "out"]
+}

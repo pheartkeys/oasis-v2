@@ -1,0 +1,336 @@
+import React, { useEffect, useMemo, useRef } from 'react';
+import {
+  findLateralNeighbor,
+  resolveCardLodStage,
+  type LayoutRect,
+  type MosaicItem,
+} from '@oasis/shared';
+import { useSpatialStore } from '../../state/useSpatialStore';
+import { CardLod01Compact } from '../cards/CardLod01Compact';
+import { CardLod2Knapsack } from '../cards/CardLod2Knapsack';
+import { CardLod3Workbench } from '../cards/CardLod3Workbench';
+import { CardLod4Deck } from '../cards/CardLod4Deck';
+import { CompareWorkbenchOverlay } from '../cards/CompareWorkbenchOverlay';
+import { StickyAxisRulers } from '../chrome/StickyAxisRulers';
+import {
+  animateFlipReflow,
+  animateStaggeredEntrance,
+  captureCardRects,
+  type FlipRectSnapshot,
+} from './flipAnimator';
+import { type CameraPhysicsHandle } from './useCameraPhysics';
+import { useZoomDetent } from './useZoomDetent';
+import { runViewTransition } from './viewTransitions';
+
+interface SpatialCanvasProps {
+  physics: CameraPhysicsHandle;
+  worldRef: React.RefObject<HTMLDivElement | null>;
+}
+
+const OVERSCAN_PX = 280;
+
+export function SpatialCanvas({ physics, worldRef }: SpatialCanvasProps) {
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const prevFlipRectsRef = useRef<Map<string, FlipRectSnapshot>>(new Map());
+  const prevLayoutReqRef = useRef<number>(0);
+  const didInitialWaveRef = useRef<boolean>(false);
+
+  const layout = useSpatialStore((s) => s.layout);
+  const items = useSpatialStore((s) => s.items);
+  const camera = useSpatialStore((s) => s.camera);
+  const committedScale = useSpatialStore((s) => s.committedScale);
+  const maxGridScale = useSpatialStore((s) => s.maxGridScale);
+  const lodStage = useSpatialStore((s) => s.lodStage);
+  const viewport = useSpatialStore((s) => s.viewport);
+  const effectiveCostMode = useSpatialStore((s) => s.effectiveCostMode);
+  const searchMode = useSpatialStore((s) => s.searchMode);
+  const saliencePolicy = useSpatialStore((s) => s.saliencePolicy);
+  const compareTrayIds = useSpatialStore((s) => s.compareTrayIds);
+  const compareOverlayOpen = useSpatialStore((s) => s.compareOverlayOpen);
+  const focusedItemId = useSpatialStore((s) => s.focusedItemId);
+  const focusedLod = useSpatialStore((s) => s.focusedLod);
+  const zoomDetent = useSpatialStore((s) => s.zoomDetent);
+  const tripSegments = useSpatialStore((s) => s.tripSegments);
+  const setViewport = useSpatialStore((s) => s.setViewport);
+  const toggleCompareTrayItem = useSpatialStore((s) => s.toggleCompareTrayItem);
+  const eliminateItem = useSpatialStore((s) => s.eliminateItem);
+  const nudgeSalienceDimension = useSpatialStore((s) => s.nudgeSalienceDimension);
+  const pinTripSegment = useSpatialStore((s) => s.pinTripSegment);
+  const setFocusedItem = useSpatialStore((s) => s.setFocusedItem);
+
+  const detentActions = useZoomDetent(containerRef, physics);
+
+  // Sync viewport size cleanly
+  useEffect(() => {
+    const updateSize = () => {
+      if (containerRef.current) {
+        setViewport({
+          width: containerRef.current.clientWidth || window.innerWidth,
+          height: containerRef.current.clientHeight || window.innerHeight,
+        });
+      }
+    };
+    updateSize();
+    window.addEventListener('resize', updateSize);
+    return () => window.removeEventListener('resize', updateSize);
+  }, [setViewport]);
+
+  // GPU FLIP reflow & initial staggered entrance wave
+  useEffect(() => {
+    if (!didInitialWaveRef.current && layout.totalItems > 0) {
+      didInitialWaveRef.current = true;
+      prevLayoutReqRef.current = layout.requestId;
+      animateStaggeredEntrance(worldRef.current);
+      return;
+    }
+    if (prevLayoutReqRef.current !== layout.requestId) {
+      prevLayoutReqRef.current = layout.requestId;
+      if (prevFlipRectsRef.current.size > 0) {
+        animateFlipReflow(worldRef.current, prevFlipRectsRef.current, { durationMs: 280 });
+        prevFlipRectsRef.current = new Map();
+      }
+    }
+  }, [layout.requestId, layout.totalItems, worldRef]);
+
+  const itemsById = useMemo(() => {
+    const map = new Map<string, MosaicItem>();
+    for (const it of items) map.set(it.id, it);
+    return map;
+  }, [items]);
+
+  const pinnedIds = useMemo(() => new Set(tripSegments.map((s) => s.itemId)), [tripSegments]);
+  const compareTraySet = useMemo(() => new Set(compareTrayIds), [compareTrayIds]);
+
+  // Viewport culling against committed world bounds
+  const visibleEntries = useMemo(() => {
+    const s = Math.max(0.1, camera.scale);
+    const minWorldX = (-camera.x - OVERSCAN_PX) / s;
+    const maxWorldX = (viewport.width - camera.x + OVERSCAN_PX) / s;
+    const minWorldY = (-camera.y - OVERSCAN_PX) / s;
+    const maxWorldY = (viewport.height - camera.y + OVERSCAN_PX) / s;
+
+    const list: Array<{ rect: LayoutRect; item: MosaicItem }> = [];
+    for (const tile of layout.tiles) {
+      if (
+        tile.originX + tile.width < minWorldX ||
+        tile.originX > maxWorldX ||
+        tile.originY + tile.height < minWorldY ||
+        tile.originY > maxWorldY
+      ) {
+        continue;
+      }
+      for (const rect of tile.items) {
+        if (
+          rect.x + rect.width < minWorldX ||
+          rect.x > maxWorldX ||
+          rect.y + rect.height < minWorldY ||
+          rect.y > maxWorldY
+        ) {
+          continue;
+        }
+        const item = itemsById.get(rect.id);
+        if (item) list.push({ rect, item });
+      }
+    }
+    return list;
+  }, [camera.scale, camera.x, camera.y, itemsById, layout.tiles, viewport.height, viewport.width]);
+
+  const atGridCap = camera.scale >= maxGridScale * 0.92;
+  const focusedItem = focusedItemId ? itemsById.get(focusedItemId) ?? null : null;
+  const focusedRect = focusedItemId ? layout.rectsById[focusedItemId] ?? null : null;
+
+  const prevNeighbor = useMemo(() => {
+    if (!focusedItemId) return null;
+    const r = findLateralNeighbor(focusedItemId, 'left', layout.rectsById);
+    return r ? itemsById.get(r.id) ?? null : null;
+  }, [focusedItemId, itemsById, layout.rectsById]);
+
+  const nextNeighbor = useMemo(() => {
+    if (!focusedItemId) return null;
+    const r = findLateralNeighbor(focusedItemId, 'right', layout.rectsById);
+    return r ? itemsById.get(r.id) ?? null : null;
+  }, [focusedItemId, itemsById, layout.rectsById]);
+
+  const swapCandidates = useMemo(
+    () => visibleEntries.slice(0, 12).map((e) => e.item),
+    [visibleEntries],
+  );
+
+  const handleEliminateWithFlip = (itemId: string) => {
+    prevFlipRectsRef.current = captureCardRects(worldRef.current);
+    eliminateItem(itemId);
+  };
+
+  const handleNudgeWithFlip = (dim: Parameters<typeof nudgeSalienceDimension>[0], delta: number) => {
+    prevFlipRectsRef.current = captureCardRects(worldRef.current);
+    nudgeSalienceDimension(dim, delta);
+  };
+
+  const deltaScale = camera.scale / Math.max(0.01, committedScale);
+  const ringCircumference = 2 * Math.PI * 22;
+
+  return (
+    <div
+      ref={containerRef}
+      onPointerDown={physics.onPointerDown}
+      onPointerMove={physics.onPointerMove}
+      onPointerUp={physics.onPointerUp}
+      onPointerCancel={physics.onPointerUp}
+      className="relative h-full w-full overflow-hidden bg-[#090A0F] select-none cursor-grab active:cursor-grabbing"
+    >
+      {/* Subtle radial depth backdrop */}
+      <div
+        className="pointer-events-none absolute inset-0 opacity-60"
+        style={{
+          background:
+            'radial-gradient(circle at 50% 35%, rgba(245,158,11,0.06) 0%, rgba(9,10,15,0) 58%)',
+        }}
+      />
+
+      {/* Counter-Scaled GPU World Layer */}
+      <div
+        ref={worldRef}
+        data-testid="spatial-world"
+        style={{
+          transformOrigin: '0 0',
+          transform: `translate3d(${camera.x.toFixed(2)}px, ${camera.y.toFixed(2)}px, 0) scale(${deltaScale.toFixed(4)})`,
+          willChange: 'transform',
+        }}
+        className="absolute top-0 left-0"
+      >
+        {visibleEntries.map(({ rect, item }) => {
+          const leftPx = rect.x * committedScale;
+          const topPx = rect.y * committedScale;
+          const widthPx = Math.max(24, rect.width * committedScale);
+          const heightPx = Math.max(24, rect.height * committedScale);
+          const cardStage = resolveCardLodStage({
+            cameraStage: lodStage,
+            scale: committedScale,
+            rectWidth: rect.width,
+            rectHeight: rect.height,
+            atGridCap,
+          });
+          const dimmed = searchMode === 'spotlight' && !rect.matchesSearch;
+
+          return (
+            <div
+              key={item.id}
+              data-item-id={item.id}
+              data-lod-stage={cardStage}
+              onClick={() => runViewTransition(() => setFocusedItem(item.id, 3))}
+              style={{
+                position: 'absolute',
+                left: `${leftPx.toFixed(1)}px`,
+                top: `${topPx.toFixed(1)}px`,
+                width: `${widthPx.toFixed(1)}px`,
+                height: `${heightPx.toFixed(1)}px`,
+                opacity: dimmed ? 0.34 : 1,
+              }}
+              className="group overflow-hidden rounded-[14px] border border-white/12 bg-[#12141C]/80 shadow-[0_12px_32px_rgba(0,0,0,0.48)] transition-[border-color,opacity] duration-200 hover:border-amber-400/55 cursor-pointer"
+            >
+              {cardStage === 'LOD 0' || cardStage === 'LOD 1' ? (
+                <CardLod01Compact
+                  item={item}
+                  rect={rect}
+                  showLod1={cardStage === 'LOD 1'}
+                  effectiveCostMode={effectiveCostMode}
+                  isPinned={pinnedIds.has(item.id)}
+                  isInCompareTray={compareTraySet.has(item.id)}
+                  onToggleCompare={toggleCompareTrayItem}
+                  onEliminate={handleEliminateWithFlip}
+                />
+              ) : (
+                <CardLod2Knapsack
+                  item={item}
+                  rect={rect}
+                  cardStage={cardStage}
+                  widthPx={widthPx}
+                  heightPx={heightPx}
+                  effectiveCostMode={effectiveCostMode}
+                  saliencePolicy={saliencePolicy}
+                  isPinned={pinnedIds.has(item.id)}
+                  isInCompareTray={compareTraySet.has(item.id)}
+                  onToggleCompare={toggleCompareTrayItem}
+                  onEliminate={handleEliminateWithFlip}
+                  onNudgeSalience={handleNudgeWithFlip}
+                  onQuickPin={(it) => pinTripSegment(it)}
+                />
+              )}
+            </div>
+          );
+        })}
+      </div>
+
+      {/* Sticky X & Y Live-Interpolated Axis Rulers */}
+      <StickyAxisRulers />
+
+      {/* Elastic Overscroll Detent Radial SVG Cursor Progress Ring */}
+      {zoomDetent.progress > 0.02 && (
+        <div
+          data-testid="zoom-detent-ring"
+          style={{
+            left: `${zoomDetent.cursorX}px`,
+            top: `${zoomDetent.cursorY}px`,
+          }}
+          className="pointer-events-none fixed z-50 -translate-x-1/2 -translate-y-1/2 flex flex-col items-center gap-1.5"
+        >
+          <svg width="56" height="56" viewBox="0 0 56 56" className="drop-shadow-[0_0_16px_rgba(245,158,11,0.45)]">
+            <circle cx="28" cy="28" r="22" fill="rgba(9,10,15,0.75)" stroke="rgba(255,255,255,0.16)" strokeWidth="3" />
+            <circle
+              cx="28"
+              cy="28"
+              r="22"
+              fill="none"
+              stroke="#F59E0B"
+              strokeWidth="3.5"
+              strokeLinecap="round"
+              strokeDasharray={ringCircumference}
+              strokeDashoffset={ringCircumference * (1 - zoomDetent.progress)}
+              transform="rotate(-90 28 28)"
+            />
+          </svg>
+          {zoomDetent.label && (
+            <span className="rounded-full bg-[#12141C]/90 border border-amber-400/45 px-2.5 py-0.5 text-[11px] font-semibold text-amber-200 backdrop-blur-xl whitespace-nowrap">
+              {zoomDetent.label}
+            </span>
+          )}
+        </div>
+      )}
+
+      {/* LOD 3-Focus Reservation Workbench */}
+      {focusedItem && focusedLod === 3 && (
+        <CardLod3Workbench
+          item={focusedItem}
+          rect={focusedRect}
+          effectiveCostMode={effectiveCostMode}
+          prevNeighbor={prevNeighbor}
+          nextNeighbor={nextNeighbor}
+          onShiftNeighbor={(id) => runViewTransition(() => setFocusedItem(id, 3))}
+          onOpenLod4={() => runViewTransition(() => setFocusedItem(focusedItem.id, 4))}
+          onPinSegment={(opts) => pinTripSegment(focusedItem, opts)}
+          onClose={detentActions.exitOverlayToGrid}
+        />
+      )}
+
+      {/* LOD 4 3-Tab Spatial Inspection Deck */}
+      {focusedItem && focusedLod === 4 && (
+        <CardLod4Deck
+          item={focusedItem}
+          onBackToLod3={() => runViewTransition(() => setFocusedItem(focusedItem.id, 3))}
+          onClose={detentActions.exitOverlayToGrid}
+          onPinSegment={() => pinTripSegment(focusedItem)}
+        />
+      )}
+
+      {/* LOD 3-Compare 2-3 Item Matrix */}
+      {compareOverlayOpen && (
+        <CompareWorkbenchOverlay
+          swapCandidates={swapCandidates}
+          onExitToGrid={detentActions.exitOverlayToGrid}
+          onInspect360={(id) => runViewTransition(() => setFocusedItem(id, 4))}
+          onPinWinner={(it) => pinTripSegment(it)}
+        />
+      )}
+    </div>
+  );
+}

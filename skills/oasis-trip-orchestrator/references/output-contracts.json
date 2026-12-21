@@ -1,0 +1,274 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://oasis.travel/schemas/output-contracts-v2.json",
+  "title": "OasisGovernanceOutputContractsV2",
+  "description": "Strict structured output schemas for Tier X, Tier Y, and Tier Z model invocations supporting confidence-cascade escalation.",
+  "$defs": {
+    "TierXExtractionResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "sourceKind",
+        "items",
+        "confidence",
+        "hasConstraintConflict",
+        "injectionDetected"
+      ],
+      "properties": {
+        "sourceKind": {
+          "type": "string",
+          "enum": [
+            "dom_html",
+            "social_url",
+            "video_keyframes",
+            "ai_chat_paste",
+            "gds_pnr",
+            "ics_calendar",
+            "vendor_message"
+          ]
+        },
+        "items": {
+          "type": "array",
+          "maxItems": 12,
+          "items": {
+            "type": "object",
+            "required": [
+              "title",
+              "vertical",
+              "location"
+            ],
+            "properties": {
+              "title": {
+                "type": "string"
+              },
+              "vertical": {
+                "type": "string",
+                "enum": [
+                  "resort",
+                  "hotel",
+                  "cruise",
+                  "private_jet",
+                  "airbnb_cabin",
+                  "experience",
+                  "flight",
+                  "dining"
+                ]
+              },
+              "location": {
+                "type": "string"
+              },
+              "currency": {
+                "type": "string",
+                "pattern": "^[A-Z]{3}$"
+              },
+              "basePrice": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "mandatoryLocalFee": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "pnrLocator": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "verifiedSpecs": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "confidence": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "hasConstraintConflict": {
+          "type": "boolean"
+        },
+        "injectionDetected": {
+          "type": "boolean"
+        },
+        "conflictSummary": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "TierYSpatialSteerResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "intentMode",
+        "velocityMode",
+        "scarcityAnchor",
+        "activeTraits",
+        "subTriggers",
+        "needsFrontierEscalation",
+        "confidence",
+        "hasConstraintConflict"
+      ],
+      "properties": {
+        "intentMode": {
+          "type": "string",
+          "enum": [
+            "spatial_steer",
+            "ai_guide",
+            "group_message",
+            "compound_dag"
+          ]
+        },
+        "velocityMode": {
+          "type": "string",
+          "enum": [
+            "crisis_triage",
+            "express",
+            "campaign"
+          ]
+        },
+        "scarcityAnchor": {
+          "type": "string"
+        },
+        "activeTraits": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "subTriggers": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "filters": {
+          "type": "object"
+        },
+        "spatialSteer": {
+          "type": "object",
+          "properties": {
+            "xAxis": {
+              "type": "string"
+            },
+            "yAxis": {
+              "type": "string"
+            },
+            "effectiveCostMode": {
+              "type": "boolean"
+            },
+            "searchMode": {
+              "type": "string",
+              "enum": [
+                "reflow",
+                "spotlight"
+              ]
+            },
+            "locationAnchorQuery": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          }
+        },
+        "salienceNudges": {
+          "type": "object"
+        },
+        "needsFrontierEscalation": {
+          "type": "boolean"
+        },
+        "escalationReason": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "shortReply": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 160
+        },
+        "confidence": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "hasConstraintConflict": {
+          "type": "boolean"
+        }
+      }
+    },
+    "TierZDecisionResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "decisionKind",
+        "summary",
+        "confidence",
+        "hasConstraintConflict",
+        "tier3GateRequired"
+      ],
+      "properties": {
+        "decisionKind": {
+          "type": "string",
+          "enum": [
+            "arbitrage_synthesis",
+            "scenario_branch_compare",
+            "group_mediation",
+            "disruption_audibles",
+            "supervised_autopilot"
+          ]
+        },
+        "summary": {
+          "type": "string"
+        },
+        "recommendations": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        },
+        "mcpActions": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        },
+        "stagedCommsDrafts": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        },
+        "tier3GateRequired": {
+          "type": "boolean"
+        },
+        "tier3Reason": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "confidence": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "hasConstraintConflict": {
+          "type": "boolean"
+        }
+      }
+    }
+  }
+}

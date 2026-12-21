@@ -1,0 +1,232 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://oasis.travel/schemas/trait-dna-v2.json",
+  "title": "OasisTripDnaV2",
+  "description": "Canonical Trip DNA, orthogonal UserArchetype, granular sub-triggers, and Partner Overlay state persisted in Oasis v2.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "userArchetype",
+    "velocityMode",
+    "scarcityAnchor",
+    "activeTraits",
+    "subTriggers",
+    "tripConstitution"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": "2.0.0"
+    },
+    "userArchetype": {
+      "type": "string",
+      "enum": [
+        "solo_traveler",
+        "solo_in_group",
+        "travel_agent",
+        "travel_coordinator",
+        "vo_ts_vc_member",
+        "vo_ts_vc_company_member",
+        "oasis_company_member"
+      ]
+    },
+    "velocityMode": {
+      "type": "string",
+      "enum": [
+        "crisis_triage",
+        "express",
+        "campaign"
+      ]
+    },
+    "scarcityAnchor": {
+      "type": "string",
+      "enum": [
+        "club_or_villa_window",
+        "award_flight_or_pet_quota",
+        "hard_event_or_permit",
+        "multi_origin_convergence",
+        "standard_balanced"
+      ]
+    },
+    "homeTimezone": {
+      "type": "string",
+      "default": "America/Chicago"
+    },
+    "displayCurrency": {
+      "type": "string",
+      "pattern": "^[A-Z]{3}$",
+      "default": "USD"
+    },
+    "originAirports": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[A-Z]{3}$"
+      },
+      "uniqueItems": true
+    },
+    "activeTraits": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "vacation_ownership",
+          "points_loyalty",
+          "group_mediation",
+          "bleisure_corporate",
+          "accessibility_care_family",
+          "pets_cargo_gear",
+          "hard_anchor_crisis"
+        ]
+      },
+      "uniqueItems": true
+    },
+    "subTriggers": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "club_points_active",
+          "deeded_week_enrolled",
+          "holding_account_points",
+          "banking_cliff_imminent",
+          "lock_off_unit_available",
+          "exchange_ii_or_rci",
+          "transferable_bank_points",
+          "airline_miles",
+          "hotel_points_fna",
+          "elite_status_perks",
+          "statement_credits_expiring",
+          "multi_origin_airports",
+          "asymmetric_budget_whisper",
+          "divergent_pace_or_vibe",
+          "villa_bedroom_equity",
+          "surprise_element",
+          "split_pay_escrow",
+          "remote_work_calls",
+          "home_timezone_overlap",
+          "corporate_policy_cap",
+          "split_folio_bleisure",
+          "ea_delegated",
+          "client_meeting_anchor",
+          "powered_mobility_aid",
+          "manual_wheelchair_or_step_free",
+          "chronic_fatigue_pacing",
+          "sensory_calm_routing",
+          "severe_food_allergy",
+          "pregnancy_travel",
+          "infant_car_seat_or_nap",
+          "frail_senior_support",
+          "in_cabin_pet",
+          "service_animal",
+          "island_or_intl_pet_quarantine",
+          "oversized_sports_gear",
+          "fragile_instrument_cbbg",
+          "commercial_film_carnet",
+          "cruise_embarkation_anchor",
+          "wedding_or_keynote_anchor",
+          "medical_or_exam_anchor",
+          "emergency_departure_24h",
+          "active_flight_disruption",
+          "severe_weather_washout",
+          "venue_closure_or_pace_slip"
+        ]
+      },
+      "uniqueItems": true
+    },
+    "partnerOverlays": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "overlayId",
+          "memberTier",
+          "canvasScope"
+        ],
+        "properties": {
+          "overlayId": {
+            "type": "string",
+            "pattern": "^partner:[a-z0-9_]+$"
+          },
+          "memberTier": {
+            "type": "string"
+          },
+          "linkedHotelTier": {
+            "type": "string"
+          },
+          "useYearEnd": {
+            "type": "string",
+            "format": "date"
+          },
+          "developerQualifying": {
+            "type": "boolean",
+            "default": true
+          },
+          "pointBuckets": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "holdingAccount": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "bankedExpiring": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "currentUseYear": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "borrowableNextYear": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "enrolledWeeksAvailable": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "hotelLoyaltyPoints": {
+                "type": "integer",
+                "minimum": 0
+              }
+            }
+          },
+          "canvasScope": {
+            "type": "string",
+            "enum": [
+              "open_market_plus_member",
+              "member_portfolio_only"
+            ],
+            "default": "open_market_plus_member"
+          }
+        }
+      }
+    },
+    "tripConstitution": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "goals",
+        "pace"
+      ],
+      "properties": {
+        "goals": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "maxItems": 3
+        },
+        "pace": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        }
+      }
+    }
+  }
+}
