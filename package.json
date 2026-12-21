@@ -1,8 +1,11 @@
 {
   "name": "oasis-v2",
+  "description": "Oasis v2 — 4D Spatial Travel OS",
+  "author": "Oasis Travel OS",
   "private": true,
   "version": "2.0.0",
   "type": "module",
+  "main": "dist-electron/main.mjs",
   "workspaces": [
     "packages/*",
     "apps/*"
@@ -11,6 +14,11 @@
     "dev": "npm run dev --workspace=@oasis/web-pwa",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "build": "npm run typecheck && npm run build --workspace=@oasis/web-pwa",
+    "build:electron": "node scripts/build-electron.mjs",
+    "build:desktop": "npm run build && npm run build:electron",
+    "pack:mac": "npm run build:desktop && CSC_IDENTITY_AUTO_DISCOVERY=false npx electron-builder --mac --dir",
+    "dist:mac": "npm run build:desktop && CSC_IDENTITY_AUTO_DISCOVERY=false npx electron-builder --mac dmg",
+    "start:relay": "node --experimental-strip-types apps/companion-relay/src/cli.ts",
     "preview": "npm run preview --workspace=@oasis/web-pwa",
     "test": "vitest run",
     "test:watch": "vitest"
@@ -19,6 +27,8 @@
     "lucide-react": "^0.511.0",
     "react": "^19.1.0",
     "react-dom": "^19.1.0",
+    "ws": "^8.23.4",
+    "yjs": "^13.6.33",
     "zustand": "^5.0.5"
   },
   "devDependencies": {
@@ -26,9 +36,12 @@
     "@types/node": "^22.15.0",
     "@types/react": "^19.1.4",
     "@types/react-dom": "^19.1.5",
+    "@types/ws": "^8.18.2",
     "@vitejs/plugin-react": "^4.5.0",
     "ajv": "^8.17.1",
     "ajv-formats": "^3.0.1",
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0",
     "jsdom": "^26.1.0",
     "tailwindcss": "^4.1.7",
     "typescript": "^5.8.3",

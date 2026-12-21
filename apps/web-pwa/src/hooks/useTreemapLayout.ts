@@ -7,13 +7,15 @@ import type {
   TreemapWorkerInbound,
   TreemapWorkerOutbound,
 } from '@oasis/shared/spatial/treemap.worker';
+import { tripLayoutLruCache } from '../runtime/lruLayoutCache';
 import { useSpatialStore } from '../state/useSpatialStore';
 
 /**
- * Bridges the spatial store to the dedicated `Float32Array` columnar Web Worker
- * (`treemap.worker.ts`) with synchronous fallback in non-Worker environments.
+ * Bridges the active spatial view to the dedicated `Float32Array` columnar Web Worker
+ * (`treemap.worker.ts`) with safe `file://` error suppression and LRU layout caching.
  */
 export function useTreemapLayout(): void {
+  const activeTripId = useSpatialStore((s) => s.activeTripId);
   const items = useSpatialStore((s) => s.items);
   const xAxis = useSpatialStore((s) => s.xAxis);
   const yAxis = useSpatialStore((s) => s.yAxis);
@@ -31,6 +33,10 @@ export function useTreemapLayout(): void {
 
   useEffect(() => {
     if (typeof Worker === 'undefined') return;
+    // Skip module Worker over file:// in packaged Electron (falls back cleanly to fast synchronous engine)
+    if (typeof window !== 'undefined' && window.location?.protocol === 'file:') {
+      return;
+    }
     try {
       const worker = new Worker(
         new URL('../../../../packages/shared/src/spatial/treemap.worker.ts', import.meta.url),
@@ -39,8 +45,14 @@ export function useTreemapLayout(): void {
       worker.onmessage = (ev: MessageEvent<TreemapWorkerOutbound>) => {
         const msg = ev.data;
         if (msg.type === 'LAYOUT_RESULT' && msg.result.requestId >= latestReqIdRef.current) {
+          tripLayoutLruCache.set(useSpatialStore.getState().activeTripId, msg.result);
           setLayout(msg.result);
         }
+      };
+      worker.onerror = (ev) => {
+        ev.preventDefault();
+        workerRef.current = null;
+        initializedRef.current = false;
       };
       workerRef.current = worker;
       const initMsg: TreemapWorkerInbound = { type: 'INIT_CATALOG', items: [...items] };
@@ -79,8 +91,10 @@ export function useTreemapLayout(): void {
     }
 
     const syncResult = buildMicroQuantileTreemap({ ...req, items });
+    tripLayoutLruCache.set(activeTripId, syncResult);
     setLayout(syncResult);
   }, [
+    activeTripId,
     items,
     xAxis,
     yAxis,

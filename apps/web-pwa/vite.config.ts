@@ -12,13 +12,18 @@ export default defineConfig({
   resolve: {
     alias: {
       '@oasis/shared': path.resolve(appDir, '../../packages/shared/src'),
+      '@oasis/companion-relay': path.resolve(appDir, '../companion-relay/src'),
     },
   },
   worker: {
     format: 'es',
   },
+  build: {
+    outDir: path.resolve(appDir, '../../dist'),
+    emptyOutDir: true,
+  },
   server: {
     port: 5173,
-    strictPort: true,
+    strictPort: false,
   },
 });

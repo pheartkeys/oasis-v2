@@ -116,8 +116,16 @@ export function resolveCardLodStage(params: {
   return 'LOD 0';
 }
 
+const rectValuesCache = new WeakMap<Record<string, LayoutRect>, LayoutRect[]>();
+
 export function normalizeRectList(rects: readonly LayoutRect[] | Record<string, LayoutRect>): LayoutRect[] {
-  return Array.isArray(rects) ? (rects as LayoutRect[]) : Object.values(rects);
+  if (Array.isArray(rects)) return rects as LayoutRect[];
+  let cached = rectValuesCache.get(rects as Record<string, LayoutRect>);
+  if (!cached) {
+    cached = Object.values(rects);
+    rectValuesCache.set(rects as Record<string, LayoutRect>, cached);
+  }
+  return cached;
 }
 
 export function countSubstantiallyVisibleCards(params: {
@@ -198,17 +206,37 @@ export function computeMaxGridScale(
   const boundedTarget = Math.max(4, Math.min(6, targetMinCards ?? defaultTarget));
   const minCards = Math.max(1, Math.min(boundedTarget, rects.length));
 
+  const vpArea = Math.max(1, viewportWidth * viewportHeight);
+  const maxHeroArea = vpArea * 0.44;
+  const maxHeroW = viewportWidth * 0.78;
+  const maxHeroH = viewportHeight * 0.82;
+  const fx = focalWorldPoint.x;
+  const fy = focalWorldPoint.y;
+
   const fits = (s: number): boolean => {
-    if (hasOversizedHero(viewportWidth, viewportHeight, focalWorldPoint, s, rects)) return false;
-    return (
-      countSubstantiallyVisibleCards({
-        viewportWidth,
-        viewportHeight,
-        focalWorldPoint,
-        scale: s,
-        laidOutRects: rects,
-      }) >= minCards
-    );
+    const halfW = viewportWidth / (2 * s);
+    const halfH = viewportHeight / (2 * s);
+    const minX = fx - halfW;
+    const maxX = fx + halfW;
+    const minY = fy - halfH;
+    const maxY = fy + halfH;
+    let count = 0;
+
+    for (let i = 0; i < rects.length; i++) {
+      const r = rects[i];
+      if (r.x + r.width <= minX || r.x >= maxX || r.y + r.height <= minY || r.y >= maxY) continue;
+      const sw = r.width * s;
+      const sh = r.height * s;
+      if (sw * sh > maxHeroArea || sw > maxHeroW || sh > maxHeroH) return false;
+      const iw = (r.x + r.width < maxX ? r.x + r.width : maxX) - (r.x > minX ? r.x : minX);
+      const ih = (r.y + r.height < maxY ? r.y + r.height : maxY) - (r.y > minY ? r.y : minY);
+      if (iw <= 0 || ih <= 0) continue;
+      const areaRatio = (iw * ih) / Math.max(1, r.width * r.height);
+      if (areaRatio >= 0.55 || (areaRatio >= 0.35 && iw * s >= 210 && ih * s >= 160)) {
+        count += 1;
+      }
+    }
+    return count >= minCards;
   };
 
   let lo = GRID_CAP_MIN_SCALE;

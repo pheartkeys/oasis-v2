@@ -5,13 +5,15 @@ import {
   type LayoutRect,
   type MosaicItem,
 } from '@oasis/shared';
+import { useTripRegistryStore } from '../../runtime/tripRegistry';
 import { useSpatialStore } from '../../state/useSpatialStore';
 import { CardLod01Compact } from '../cards/CardLod01Compact';
 import { CardLod2Knapsack } from '../cards/CardLod2Knapsack';
 import { CardLod3Workbench } from '../cards/CardLod3Workbench';
 import { CardLod4Deck } from '../cards/CardLod4Deck';
 import { CompareWorkbenchOverlay } from '../cards/CompareWorkbenchOverlay';
-import { StickyAxisRulers } from '../chrome/StickyAxisRulers';
+import { AxisRulers } from '../hud/AxisRulers';
+import { CollaboratorLayer } from '../hud/CollaboratorLayer';
 import {
   animateFlipReflow,
   animateStaggeredEntrance,
@@ -57,6 +59,7 @@ export function SpatialCanvas({ physics, worldRef }: SpatialCanvasProps) {
   const nudgeSalienceDimension = useSpatialStore((s) => s.nudgeSalienceDimension);
   const pinTripSegment = useSpatialStore((s) => s.pinTripSegment);
   const setFocusedItem = useSpatialStore((s) => s.setFocusedItem);
+  const activeArchetype = useTripRegistryStore((s) => s.activeArchetype);
 
   const detentActions = useZoomDetent(containerRef, physics);
 
@@ -248,6 +251,7 @@ export function SpatialCanvas({ physics, worldRef }: SpatialCanvasProps) {
                   heightPx={heightPx}
                   effectiveCostMode={effectiveCostMode}
                   saliencePolicy={saliencePolicy}
+                  archetypeId={activeArchetype}
                   isPinned={pinnedIds.has(item.id)}
                   isInCompareTray={compareTraySet.has(item.id)}
                   onToggleCompare={toggleCompareTrayItem}
@@ -261,8 +265,9 @@ export function SpatialCanvas({ physics, worldRef }: SpatialCanvasProps) {
         })}
       </div>
 
-      {/* Sticky X & Y Live-Interpolated Axis Rulers */}
-      <StickyAxisRulers />
+      {/* Sticky X & Y Live-Interpolated Axis Rulers + Collaborator Layer */}
+      <AxisRulers />
+      <CollaboratorLayer onTeleportToPeer={(cam) => physics.glideTo(cam, 260)} />
 
       {/* Elastic Overscroll Detent Radial SVG Cursor Progress Ring */}
       {zoomDetent.progress > 0.02 && (

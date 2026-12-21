@@ -8,6 +8,7 @@ import {
   type LodStage,
   type MosaicItem,
   type SalienceDimensionKey,
+  type UserArchetypeId,
 } from '@oasis/shared';
 import {
   AttributionSteeringRow,
@@ -27,6 +28,7 @@ export interface CardLod2KnapsackProps {
   heightPx: number;
   effectiveCostMode: boolean;
   saliencePolicy: EnclaveSanitizedPolicy;
+  archetypeId?: UserArchetypeId;
   isPinned: boolean;
   isInCompareTray: boolean;
   onToggleCompare: (itemId: string) => void;
@@ -47,6 +49,7 @@ export const CardLod2Knapsack = React.memo(function CardLod2Knapsack({
   heightPx,
   effectiveCostMode,
   saliencePolicy,
+  archetypeId,
   isPinned,
   isInCompareTray,
   onToggleCompare,
@@ -58,8 +61,8 @@ export const CardLod2Knapsack = React.memo(function CardLod2Knapsack({
   const activePhoto = item.galleryUrls[photoIdx % item.galleryUrls.length] ?? item.imageUrl;
 
   const allocation = useMemo(
-    () => allocateCardWidgets(widthPx, heightPx, cardStage, item, saliencePolicy),
-    [widthPx, heightPx, cardStage, item, saliencePolicy],
+    () => allocateCardWidgets(widthPx, heightPx, cardStage, item, saliencePolicy, { archetypeId }),
+    [widthPx, heightPx, cardStage, item, saliencePolicy, archetypeId],
   );
 
   const displayPrice = effectiveCostMode ? item.effectiveCost : item.price;

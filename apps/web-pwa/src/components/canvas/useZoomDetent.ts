@@ -195,12 +195,12 @@ export function useZoomDetent(
         return;
       }
 
-      if (e.key === ']' || e.key === '+' || e.key === '=') {
+      if (e.key === '+' || e.key === '=') {
         e.preventDefault();
         physics.stepZoom(1);
         return;
       }
-      if (e.key === '[' || e.key === '-') {
+      if (e.key === '-') {
         e.preventDefault();
         physics.stepZoom(-1);
         return;

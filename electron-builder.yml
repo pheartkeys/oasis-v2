@@ -1,0 +1,36 @@
+appId: travel.oasis.v2.desktop
+productName: Oasis
+copyright: Copyright © 2026 Oasis Travel OS
+npmRebuild: false
+directories:
+  output: release
+  buildResources: build
+files:
+  - dist/**/*
+  - dist-electron/**/*
+  - package.json
+  - "!node_modules/**/*"
+extraResources:
+  - from: skills/oasis-trip-orchestrator
+    to: skills/oasis-trip-orchestrator
+    filter:
+      - "**/*"
+protocols:
+  - name: Oasis Spatial Share
+    schemes:
+      - oasis
+mac:
+  category: public.app-category.travel
+  target:
+    - dmg
+    - dir
+  hardenedRuntime: false
+  gatekeeperAssess: false
+  entitlements: build/entitlements.mac.plist
+  entitlementsInherit: build/entitlements.mac.plist
+  extendInfo:
+    NSMicrophoneUsageDescription: Oasis uses your microphone for <50ms reflex voice controls and spatial WebRTC planning huddles.
+    NSCameraUsageDescription: Oasis uses your camera optionally for AR On-Trip wayfinding previews.
+dmg:
+  title: Oasis — 4D Spatial Travel OS
+  internetEnabled: false

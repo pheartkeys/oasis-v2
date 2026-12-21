@@ -1,7 +1,3 @@
-/**
- * Oasis v2 Desktop Electron Shell Metadata (Layer 1 Workspace Scaffold).
- * Full Electron main/preload runtime, node:sqlite store, and .app packaging arrive in Layer 2.
- */
 export interface DesktopShellDescriptor {
   readonly appId: string;
   readonly productName: string;
@@ -15,3 +11,6 @@ export const DESKTOP_SHELL_DESCRIPTOR: DesktopShellDescriptor = {
   protocolScheme: 'oasis',
   schemaVersion: '2.0.0',
 };
+
+export * from './sqliteMigrations';
+export * from './sqliteStore';

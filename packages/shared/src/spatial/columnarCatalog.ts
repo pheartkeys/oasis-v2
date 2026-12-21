@@ -228,6 +228,7 @@ const DIMS: readonly SalienceDimensionKey[] = [
   'effectiveCost', 'rating', 'durationHours', 'avgTempF', 'distanceToCenterMi',
   'perkValue', 'pointEfficiency', 'wifiMbps', 'refundability', 'groupConsensus',
 ];
+const DIM_KEYS: readonly string[] = DIMS.map((d) => `attr-${d}`);
 const DIM_LABELS: readonly string[] = [
   'Net Value Fit', 'Top Guest Rating', 'Fast Transit', 'Ideal Climate', 'Central Access',
   'Loyalty Offset', 'Point Arbitrage', 'Fast Work Wi-Fi', 'Refundable Flex', 'Consensus Fit',
@@ -308,17 +309,14 @@ export function evaluateColumnarCatalog(
         else if (v > v3) { v3 = v; i3 = k; }
       }
       const invSum = 1 / Math.max(0.01, posSum);
-      const top = [i1, i2, i3];
-      for (let t = 0; t < 3; t++) {
-        const k = top[t];
-        if (k >= 0 && contrib[k] > 0.01) {
-          attributions.push({
-            key: `attr-${DIMS[k]}`,
-            label: DIM_LABELS[k],
-            dimension: DIMS[k],
-            weightShare: Math.round(contrib[k] * invSum * 1000) * 0.001,
-          });
-        }
+      if (i1 >= 0 && contrib[i1] > 0.01) {
+        attributions.push({ key: DIM_KEYS[i1], label: DIM_LABELS[i1], dimension: DIMS[i1], weightShare: Math.round(contrib[i1] * invSum * 1000) * 0.001 });
+      }
+      if (i2 >= 0 && contrib[i2] > 0.01) {
+        attributions.push({ key: DIM_KEYS[i2], label: DIM_LABELS[i2], dimension: DIMS[i2], weightShare: Math.round(contrib[i2] * invSum * 1000) * 0.001 });
+      }
+      if (i3 >= 0 && contrib[i3] > 0.01) {
+        attributions.push({ key: DIM_KEYS[i3], label: DIM_LABELS[i3], dimension: DIMS[i3], weightShare: Math.round(contrib[i3] * invSum * 1000) * 0.001 });
       }
     }
 

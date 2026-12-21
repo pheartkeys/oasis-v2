@@ -16,7 +16,9 @@
     "baseUrl": ".",
     "paths": {
       "@oasis/shared": ["./packages/shared/src/index.ts"],
-      "@oasis/shared/*": ["./packages/shared/src/*"]
+      "@oasis/shared/*": ["./packages/shared/src/*"],
+      "@oasis/companion-relay": ["./apps/companion-relay/src/index.ts"],
+      "@oasis/companion-relay/*": ["./apps/companion-relay/src/*"]
     }
   }
 }

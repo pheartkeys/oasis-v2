@@ -2,7 +2,9 @@ import type {
   EnclaveSanitizedPolicy,
   MicroWidgetId,
   MosaicItem,
+  UserArchetypeId,
 } from '../types';
+import { getArchetypeProfile } from '../archetypes/archetypeRegistry';
 import type { LodStage } from './lod';
 
 export interface AllocatedWidget {
@@ -102,6 +104,7 @@ export function allocateCardWidgets(
   lodStage: LodStage,
   item: MosaicItem,
   policy: EnclaveSanitizedPolicy,
+  options?: { archetypeId?: UserArchetypeId },
 ): WidgetAllocationResult {
   const horizontalChromePx = 20;
   // Reserve header badge bar + title/location + rating/price footer + card padding
@@ -122,6 +125,9 @@ export function allocateCardWidgets(
   }
 
   const allowLod2B = lodStage === 'LOD 2B' || lodStage === 'LOD 3' || lodStage === 'LOD 4';
+  const archetypeBoosts = options?.archetypeId
+    ? getArchetypeProfile(options.archetypeId).knapsackBoosts
+    : undefined;
   const candidates: AllocatedWidget[] = [];
 
   for (const spec of WIDGET_SPECS) {
@@ -130,7 +136,7 @@ export function allocateCardWidgets(
     const itemSignal = spec.computeSignal(item);
     if (itemSignal <= 0) continue;
 
-    const salience = policy.widgetSalience[spec.id] ?? 0.5;
+    const salience = (policy.widgetSalience[spec.id] ?? 0.5) + (archetypeBoosts?.[spec.id] ?? 0);
     if (salience <= 0.1) continue;
 
     const utility = Number((salience * itemSignal).toFixed(4));

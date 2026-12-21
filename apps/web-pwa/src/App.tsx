@@ -1,41 +1,86 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { SpatialCanvas } from './components/canvas/SpatialCanvas';
 import { useCameraPhysics } from './components/canvas/useCameraPhysics';
-import { CompactTripDockDrawer } from './components/chrome/CompactTripDockDrawer';
-import { Layer1TopBar } from './components/chrome/Layer1TopBar';
+import { AnalyticsInspectorModal } from './components/hud/AnalyticsInspectorModal';
+import { HudAxisModePod } from './components/hud/HudAxisModePod';
+import { HudWorkspacePod } from './components/hud/HudWorkspacePod';
+import { HudZoomIntelPod } from './components/hud/HudZoomIntelPod';
+import { MobilePairingModal } from './components/hud/MobilePairingModal';
+import { TripDock } from './components/hud/TripDock';
+import { useSpatialShortcuts } from './components/hud/useSpatialShortcuts';
 import { useTreemapLayout } from './hooks/useTreemapLayout';
+import { useTripRegistryStore } from './runtime/tripRegistry';
 import { useSpatialStore } from './state/useSpatialStore';
 
 export default function App() {
   useTreemapLayout();
   const worldRef = useRef<HTMLDivElement | null>(null);
+  const searchInputRef = useRef<HTMLInputElement | null>(null);
   const physics = useCameraPhysics(worldRef);
+
+  const [pairingOpen, setPairingOpen] = useState(false);
+  const [analyticsModal, setAnalyticsModal] = useState<{
+    open: boolean;
+    tab: 'crdt' | 'wallet' | 'telemetry';
+  }>({ open: false, tab: 'crdt' });
+
   const lastToast = useSpatialStore((s) => s.lastToast);
   const setToast = useSpatialStore((s) => s.setToast);
+  const deletedTripUndo = useTripRegistryStore((s) => s.deletedTripUndo);
+  const undoDeleteTrip = useTripRegistryStore((s) => s.undoDeleteTrip);
+
+  useSpatialShortcuts({
+    searchInputRef,
+    onStepZoom: physics.stepZoom,
+  });
 
   useEffect(() => {
     if (!lastToast) return;
-    const t = window.setTimeout(() => setToast(null), 2600);
+    const t = window.setTimeout(() => setToast(null), 3600);
     return () => window.clearTimeout(t);
   }, [lastToast, setToast]);
 
   return (
     <main className="relative h-screen w-screen overflow-hidden bg-[#090A0F] text-zinc-100">
-      <Layer1TopBar
-        onStepZoom={physics.stepZoom}
-        onResetCamera={physics.resetCamera}
-      />
+      {/* MODULAR 4-POD OASIS-UI SPATIAL HUD */}
+      <header className="pointer-events-none fixed top-2.5 left-2.5 right-2.5 z-30 flex flex-wrap lg:flex-nowrap items-center justify-between gap-1.5">
+        <HudWorkspacePod onOpenPairing={() => setPairingOpen(true)} />
+        <HudAxisModePod searchInputRef={searchInputRef} />
+        <HudZoomIntelPod
+          onStepZoom={physics.stepZoom}
+          onResetCamera={physics.resetCamera}
+          onGlideToWorld={(cam) => physics.glideTo(cam, 260)}
+          onOpenAnalytics={(tab) => setAnalyticsModal({ open: true, tab })}
+        />
+      </header>
 
       <SpatialCanvas physics={physics} worldRef={worldRef} />
 
-      <CompactTripDockDrawer />
+      <TripDock />
+
+      <MobilePairingModal open={pairingOpen} onClose={() => setPairingOpen(false)} />
+
+      <AnalyticsInspectorModal
+        open={analyticsModal.open}
+        initialTab={analyticsModal.tab}
+        onClose={() => setAnalyticsModal((m) => ({ ...m, open: false }))}
+      />
 
       {lastToast && (
         <div
           role="status"
-          className="oasis-glass fixed bottom-12 left-1/2 -translate-x-1/2 z-40 rounded-full px-4 py-1.5 text-[12px] font-medium text-amber-200 border border-amber-400/35"
+          className="oasis-glass fixed bottom-12 left-1/2 -translate-x-1/2 z-40 rounded-full px-4 py-1.5 flex items-center gap-2.5 text-[12px] font-medium text-amber-200 border border-amber-400/35"
         >
-          {lastToast}
+          <span>{lastToast}</span>
+          {deletedTripUndo && (
+            <button
+              type="button"
+              onClick={() => undoDeleteTrip()}
+              className="rounded-full bg-amber-400 px-2.5 py-0.5 text-[11px] font-bold text-[#090A0F] cursor-pointer"
+            >
+              Undo
+            </button>
+          )}
         </div>
       )}
     </main>
