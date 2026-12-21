@@ -1,11 +1,13 @@
 import type {
   AdvisorFinancials,
   BackstageOnly,
+  InventoryRing,
   OpaquePaymentToken,
   PartnerOverlayConfig,
   TripConstitution,
   TripSegment,
   UserArchetypeId,
+  Vertical,
 } from '../types';
 import type { LodStage } from '../spatial/lod';
 
@@ -60,11 +62,67 @@ export interface CardPollRecord {
   createdAt: number;
 }
 
+export const PUBLIC_CHANNELS = [
+  '#trip-general',
+  '#flights-and-stays',
+  '#dawn-hike-crew',
+  '#spa-brunch-crew',
+] as const;
+
+export type PublicChannelId = (typeof PUBLIC_CHANNELS)[number];
+
+export type ComposerTargetId = 'grid:@oasis' | PublicChannelId | `dm:${string}`;
+
+export interface RoomParticipant {
+  id: string;
+  name: string;
+  handle: string;
+  kind: 'human' | 'bot';
+  roleLabel: string;
+  avatarColor: string;
+}
+
+export interface EmbeddedCardTokenPayload {
+  itemId: string;
+  title: string;
+  vertical: Vertical;
+  price: number;
+  effectiveCost: number;
+  rating: number;
+  location: string;
+  ring: InventoryRing;
+}
+
+export interface GovernanceMessageBadge {
+  tier: 'Tier 0' | 'Tier X' | 'Tier Y' | 'Tier Z';
+  model: string;
+  mode: string;
+}
+
+export interface RoomThreadMessage {
+  id: string;
+  tripId: string;
+  channelId: PublicChannelId;
+  authorId: string;
+  authorName: string;
+  authorKind: 'human' | 'bot';
+  body: string;
+  cardTokens?: EmbeddedCardTokenPayload[];
+  bridgedCommentId?: string;
+  bridgedItemId?: string;
+  replyToMessageId?: string;
+  governanceBadge?: GovernanceMessageBadge;
+  createdAt: number;
+}
+
 export interface DirectMessageRecord {
   id: string;
   senderId: string;
+  authorName?: string;
   recipientId: string;
   body: string;
+  cardTokens?: EmbeddedCardTokenPayload[];
+  governanceBadge?: GovernanceMessageBadge;
   isSurpriseElement?: boolean;
   hiddenFromUserIds?: string[];
   whisperCapUsd?: number;
@@ -84,6 +142,7 @@ export interface PublicRoomSnapshot {
   votes: Record<string, CardVoteRecord>;
   comments: Record<string, CardCommentRecord[]>;
   polls: Record<string, CardPollRecord>;
+  channels: Record<PublicChannelId, RoomThreadMessage[]>;
 }
 
 export interface LocalEnclaveData {

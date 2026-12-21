@@ -31,6 +31,25 @@ export interface OasisDesktopBridge {
   relay: {
     getLocalInfo: () => Promise<{ wsUrl: string; httpUrl: string } | null>;
   };
+  ai: {
+    listAccounts: () => Promise<unknown>;
+    createAccount: (input: unknown) => Promise<unknown>;
+    removeAccount: (accountId: string) => Promise<unknown>;
+    setSecret: (secretId: string, value: string) => Promise<unknown>;
+    runHealthCheck: () => Promise<unknown>;
+    invokeGovernance: (req: unknown) => Promise<unknown>;
+    startSignInRelay: () => Promise<unknown>;
+  };
+  mcp: {
+    listTools: () => Promise<unknown[]>;
+    callTool: (req: { toolName: string; args?: Record<string, unknown>; context?: unknown }) => Promise<unknown>;
+    getServerInfo: () => Promise<unknown>;
+  };
+  share: {
+    parseLink: (input: string | { url: string; forward?: boolean }) => Promise<unknown>;
+    submitClipboard: (req?: { text?: string; title?: string; kind?: string }) => Promise<unknown>;
+    onIncomingShare: (handler: (payload: unknown) => void) => () => void;
+  };
   onDeepLink: (handler: (url: string) => void) => () => void;
 }
 
@@ -55,6 +74,29 @@ const bridge: OasisDesktopBridge = {
   },
   relay: {
     getLocalInfo: () => ipcRenderer.invoke('oasis:relay:getLocalInfo'),
+  },
+  ai: {
+    listAccounts: () => ipcRenderer.invoke('oasis:ai:listAccounts'),
+    createAccount: (input) => ipcRenderer.invoke('oasis:ai:createAccount', input),
+    removeAccount: (accountId) => ipcRenderer.invoke('oasis:ai:removeAccount', accountId),
+    setSecret: (secretId, value) => ipcRenderer.invoke('oasis:ai:setSecret', { secretId, value }),
+    runHealthCheck: () => ipcRenderer.invoke('oasis:ai:runHealthCheck'),
+    invokeGovernance: (req) => ipcRenderer.invoke('oasis:ai:invokeGovernance', req),
+    startSignInRelay: () => ipcRenderer.invoke('oasis:ai:startSignInRelay'),
+  },
+  mcp: {
+    listTools: () => ipcRenderer.invoke('oasis:mcp:listTools'),
+    callTool: (req) => ipcRenderer.invoke('oasis:mcp:callTool', req),
+    getServerInfo: () => ipcRenderer.invoke('oasis:mcp:getServerInfo'),
+  },
+  share: {
+    parseLink: (input) => ipcRenderer.invoke('oasis:share:parseLink', input),
+    submitClipboard: (req) => ipcRenderer.invoke('oasis:share:submitClipboard', req),
+    onIncomingShare: (handler) => {
+      const listener = (_ev: Electron.IpcRendererEvent, payload: unknown) => handler(payload);
+      ipcRenderer.on('oasis:share:incoming', listener);
+      return () => ipcRenderer.removeListener('oasis:share:incoming', listener);
+    },
   },
   onDeepLink: (handler) => {
     const listener = (_ev: Electron.IpcRendererEvent, url: string) => handler(url);

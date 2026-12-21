@@ -11,9 +11,12 @@ import {
   type TripSegment,
 } from '../types';
 import {
+  applyAnonymousShuttleDiplomacyCap,
   assertBackstageAccess,
   assertCanMutatePublic,
   assertPairwiseDmAccess,
+  cloneLocalEnclaveData,
+  compactYDocState,
   CrdtPrivacyError,
   readPublicRoomSnapshot,
 } from './crdtSnapshotHelpers';
@@ -26,8 +29,12 @@ import {
   type CrdtActor,
   type CrdtDocScope,
   type DirectMessageRecord,
+  type EmbeddedCardTokenPayload,
+  type GovernanceMessageBadge,
   type LocalEnclaveData,
+  type PublicChannelId,
   type PublicRoomSnapshot,
+  type RoomThreadMessage,
   type ScenarioBranchRecord,
 } from './crdtTypes';
 
@@ -129,11 +136,9 @@ export class MultiDocTripRoom {
     assertCanMutatePublic(actor);
     this.publicDoc.transact(() => {
       const meta = this.publicDoc.getMap('meta');
-      if (patch.title !== undefined) meta.set('title', patch.title);
-      if (patch.destination !== undefined) meta.set('destination', patch.destination);
-      if (patch.dates !== undefined) meta.set('dates', patch.dates);
-      if (patch.constitution !== undefined) meta.set('constitution', patch.constitution);
-      if (patch.activeBranchId !== undefined) meta.set('activeBranchId', patch.activeBranchId);
+      for (const [k, v] of Object.entries(patch)) {
+        if (v !== undefined) meta.set(k, v);
+      }
     }, actor.peerId);
   }
 
@@ -169,10 +174,50 @@ export class MultiDocTripRoom {
     };
     this.publicDoc.transact(() => {
       const map = this.publicDoc.getMap<CardCommentRecord[]>('comments');
-      const existing = map.get(itemId) ?? [];
-      map.set(itemId, [...existing, entry]);
+      map.set(itemId, [...(map.get(itemId) ?? []), entry]);
     }, actor.peerId);
     return entry;
+  }
+
+  public appendChannelMessage(
+    actor: CrdtActor,
+    channelId: PublicChannelId,
+    input: {
+      body: string;
+      authorKind?: 'human' | 'bot';
+      authorName?: string;
+      cardTokens?: EmbeddedCardTokenPayload[];
+      bridgedCommentId?: string;
+      bridgedItemId?: string;
+      replyToMessageId?: string;
+      governanceBadge?: GovernanceMessageBadge;
+    },
+  ): RoomThreadMessage {
+    assertCanMutatePublic(actor);
+    const msg: RoomThreadMessage = {
+      id: `msg-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      tripId: this.tripId,
+      channelId,
+      authorId: actor.peerId,
+      authorName: input.authorName ?? actor.displayName ?? actor.peerId,
+      authorKind: input.authorKind ?? (actor.peerId.startsWith('@') ? 'bot' : 'human'),
+      body: input.body,
+      cardTokens: input.cardTokens,
+      bridgedCommentId: input.bridgedCommentId,
+      bridgedItemId: input.bridgedItemId,
+      replyToMessageId: input.replyToMessageId,
+      governanceBadge: input.governanceBadge,
+      createdAt: Date.now(),
+    };
+    this.publicDoc.transact(() => {
+      const map = this.publicDoc.getMap<RoomThreadMessage[]>('channels');
+      map.set(channelId, [...(map.get(channelId) ?? []), msg]);
+    }, actor.peerId);
+    return msg;
+  }
+
+  public listChannelMessages(channelId: PublicChannelId): RoomThreadMessage[] {
+    return this.publicDoc.getMap<RoomThreadMessage[]>('channels').get(channelId) ?? [];
   }
 
   // ---- Scope 2: advisorBackstageDoc (travel_agent + Organizer ONLY) ----
@@ -216,15 +261,25 @@ export class MultiDocTripRoom {
   public sendDirectMessage(
     actor: CrdtActor,
     recipientId: string,
-    input: { body: string; isSurpriseElement?: boolean; hiddenFromUserIds?: string[]; whisperCapUsd?: number },
+    input: {
+      body: string;
+      cardTokens?: EmbeddedCardTokenPayload[];
+      governanceBadge?: GovernanceMessageBadge;
+      isSurpriseElement?: boolean;
+      hiddenFromUserIds?: string[];
+      whisperCapUsd?: number;
+    },
   ): { docId: string; message: DirectMessageRecord } {
     assertPairwiseDmAccess(actor, actor.peerId, recipientId);
     const { docId, doc } = this.ensureDmEntry(actor.peerId, recipientId);
     const message: DirectMessageRecord = {
       id: `dm-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
       senderId: actor.peerId,
+      authorName: actor.displayName ?? actor.peerId,
       recipientId,
       body: input.body,
+      cardTokens: input.cardTokens,
+      governanceBadge: input.governanceBadge,
       isSurpriseElement: input.isSurpriseElement,
       hiddenFromUserIds: input.hiddenFromUserIds,
       whisperCapUsd: input.whisperCapUsd,
@@ -237,17 +292,8 @@ export class MultiDocTripRoom {
 
     // Shuttle Diplomacy: private @oasis comfort whisper compiles ONLY derived anonymous scalar into publicRoomDoc
     if (recipientId === '@oasis' && typeof input.whisperCapUsd === 'number' && input.whisperCapUsd > 0) {
-      this.publicDoc.transact(() => {
-        const meta = this.publicDoc.getMap('meta');
-        const current = meta.get('anonymousComfortCap') as number | null | undefined;
-        const nextCap =
-          typeof current === 'number' && current > 0
-            ? Math.min(current, input.whisperCapUsd!)
-            : input.whisperCapUsd!;
-        meta.set('anonymousComfortCap', nextCap);
-      }, 'shuttle_diplomacy_anonymous');
+      applyAnonymousShuttleDiplomacyCap(this.publicDoc, input.whisperCapUsd);
     }
-
     return { docId, message };
   }
 
@@ -265,27 +311,14 @@ export class MultiDocTripRoom {
 
   // ---- Scope 4: localEnclaveStore (never synced over CRDT) ----
 
-  public setLocalEnclaveLoyalty(overlays: PartnerOverlayConfig[]): void {
-    this.localEnclave.loyaltyOverlays = [...overlays];
-  }
-
-  public addLocalEnclaveNote(note: string): void {
-    this.localEnclave.privateMobilityMedicalNotes.push(note);
-  }
-
+  public addLocalEnclaveNote(note: string): void { this.localEnclave.privateMobilityMedicalNotes.push(note); }
+  public setLocalEnclaveLoyalty(overlays: PartnerOverlayConfig[]): void { this.localEnclave.loyaltyOverlays = [...overlays]; }
   public addLocalPaymentToken(rawTokenOrSuffix: string): OpaquePaymentToken {
     const tok = mintOpaquePaymentToken(rawTokenOrSuffix);
     this.localEnclave.paymentTokens.push(tok);
     return tok;
   }
-
-  public getLocalEnclaveSnapshot(): Readonly<LocalEnclaveData> {
-    return {
-      loyaltyOverlays: [...this.localEnclave.loyaltyOverlays],
-      privateMobilityMedicalNotes: [...this.localEnclave.privateMobilityMedicalNotes],
-      paymentTokens: [...this.localEnclave.paymentTokens],
-    };
-  }
+  public getLocalEnclaveSnapshot(): Readonly<LocalEnclaveData> { return cloneLocalEnclaveData(this.localEnclave); }
 
   // ---- Replication & Compaction ----
 
@@ -331,25 +364,16 @@ export class MultiDocTripRoom {
   }
 
   public compactPublicDoc(): { beforeBytes: number; afterBytes: number } {
-    const before = Y.encodeStateAsUpdate(this.publicDoc);
-    const fresh = new Y.Doc({ guid: publicRoomDocId(this.tripId) });
-    Y.applyUpdate(fresh, before, 'compaction');
-    const after = Y.encodeStateAsUpdate(fresh);
-    this.publicDoc.destroy();
-    this.publicDoc = fresh;
+    const { freshDoc, beforeBytes, afterBytes } = compactYDocState(
+      this.publicDoc,
+      publicRoomDocId(this.tripId),
+    );
+    this.publicDoc = freshDoc;
     this.attachDocListener(this.publicDoc, 'public_room', publicRoomDocId(this.tripId));
-    return { beforeBytes: before.byteLength, afterBytes: after.byteLength };
+    return { beforeBytes, afterBytes };
   }
 
-  public getScopeDiagnostics(): {
-    publicDocId: string;
-    publicBytes: number;
-    publicUpdates: number;
-    backstageDocId: string;
-    backstageBytes: number;
-    dmChannelCount: number;
-    localEnclaveTokenCount: number;
-  } {
+  public getScopeDiagnostics() {
     return {
       publicDocId: publicRoomDocId(this.tripId),
       publicBytes: Y.encodeStateAsUpdate(this.publicDoc).byteLength,

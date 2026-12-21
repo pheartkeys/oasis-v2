@@ -1,0 +1,222 @@
+import {
+  executeMcpToolCall, MCP_TOOL_CATALOG, runZeroToolExtractionSandbox,
+  type AgentExecutionMode, type AxisKey, type ComposerTargetId, type CrdtActor,
+  type McpCallResult, type McpExecutionContext, type McpToolDefinition, type McpToolHandler,
+  type SalienceDimensionKey, type SubTriggerId, type TierXExtractionResult, type TraitId,
+  type VelocityMode, type ViewMode,
+} from '@oasis/shared';
+import { postBridgedCardComment, shareCardToTarget, toCardTokenPayload } from '../components/composer/cardChatBridge';
+import { ingestOmnichannelPayload } from '../components/composer/omnichannelIntake';
+import { telemetryQueue } from '../runtime/telemetryQueue';
+import { useTripRegistryStore } from '../runtime/tripRegistry';
+import { useGovernanceUiStore } from '../state/useGovernanceUiStore';
+import { useSpatialStore } from '../state/useSpatialStore';
+
+export interface WindowMcpApi {
+  listTools: () => readonly McpToolDefinition[];
+  callTool: (name: string, args?: Record<string, unknown>) => Promise<McpCallResult>;
+  getExecutionMode: () => AgentExecutionMode;
+  setExecutionMode: (mode: AgentExecutionMode) => void;
+}
+
+declare global {
+  interface Window { __OASIS_MCP__?: WindowMcpApi; }
+}
+
+const mcpHandler: McpToolHandler = async (toolName, args, ctx) => {
+  const sp = useSpatialStore.getState();
+  const reg = useTripRegistryStore.getState();
+  const gov = useGovernanceUiStore.getState();
+  const rt = reg.getActiveRuntime();
+
+  switch (toolName) {
+    case 'set_spatial_axes':
+      sp.setAxes(args.xAxis as AxisKey, args.yAxis as AxisKey, 'ai_mcp');
+      if (typeof args.effectiveCostMode === 'boolean' && args.effectiveCostMode !== sp.effectiveCostMode) {
+        sp.toggleEffectiveCostMode('ai_mcp');
+      }
+      return { xAxis: args.xAxis, yAxis: args.yAxis };
+    case 'pan_camera':
+      sp.setCamera({ ...sp.camera, x: Number(args.worldX), y: Number(args.worldY) });
+      return { camera: useSpatialStore.getState().camera };
+    case 'zoom_camera': {
+      const raw = typeof args.scale === 'number' ? args.scale : sp.camera.scale + Number(args.stepDirection ?? 1) * 0.22;
+      const scale = Math.max(0.35, Math.min(3.2, raw));
+      sp.setCamera({ ...sp.camera, scale });
+      sp.setCommittedScale(scale);
+      return { scale };
+    }
+    case 'search_catalog':
+      sp.updateFilters({
+        query: String(args.query ?? ''),
+        ...(typeof args.maxPrice === 'number' ? { maxPrice: args.maxPrice } : {}),
+        ...(typeof args.onlyStepFree === 'boolean' ? { onlyStepFree: args.onlyStepFree } : {}),
+        ...(typeof args.onlyCabinPetOk === 'boolean' ? { onlyCabinPetOk: args.onlyCabinPetOk } : {}),
+      }, 'ai_mcp');
+      if (args.searchMode === 'reflow' || args.searchMode === 'spotlight') sp.setSearchMode(args.searchMode, 'ai_mcp');
+      return { matchedCount: useSpatialStore.getState().layout.matchedCount };
+    case 'compare_items':
+      sp.openCompareOverlay((args.itemIds as unknown[]).map(String));
+      return { compareItemIds: args.itemIds };
+    case 'clear_compare':
+      sp.closeCompareOverlay();
+      useSpatialStore.setState({ compareTrayIds: [] });
+      return { cleared: true };
+    case 'get_salience_policy':
+      return { saliencePolicy: sp.saliencePolicy };
+    case 'nudge_salience_weight': {
+      const delta = Math.max(-0.25, Math.min(0.25, Number(args.delta)));
+      sp.nudgeSalienceDimension(args.dimension as SalienceDimensionKey, delta, 'ai_mcp');
+      return { dimension: args.dimension, delta };
+    }
+    case 'explain_tile_salience': {
+      const itemId = String(args.itemId);
+      const item = sp.items.find((i) => i.id === itemId);
+      return { itemId, found: Boolean(item), attributions: sp.layout.rectsById[itemId]?.attributions ?? [], effectiveCost: item?.effectiveCost ?? null };
+    }
+    case 'set_trip_dna': {
+      const nextDna = {
+        ...rt.tripDna,
+        ...(typeof args.velocityMode === 'string' ? { velocityMode: args.velocityMode as VelocityMode } : {}),
+        ...(Array.isArray(args.activeTraits) ? { activeTraits: args.activeTraits.map(String) as TraitId[] } : {}),
+        ...(Array.isArray(args.subTriggers) ? { subTriggers: args.subTriggers.map(String) as SubTriggerId[] } : {}),
+        tripConstitution: { ...rt.tripDna.tripConstitution, ...(Array.isArray(args.goals) ? { goals: args.goals.map(String) } : {}) },
+      };
+      rt.tripDna = nextDna;
+      useSpatialStore.setState({ tripDna: nextDna });
+      return { tripDna: nextDna };
+    }
+    case 'pin_to_trip': {
+      const item = sp.items.find((i) => i.id === String(args.itemId));
+      if (!item) return { pinned: false };
+      sp.pinTripSegment(
+        item,
+        {
+          checkIn: typeof args.checkIn === 'string' ? args.checkIn : undefined,
+          checkOut: typeof args.checkOut === 'string' ? args.checkOut : undefined,
+          guests: typeof args.guests === 'number' ? args.guests : undefined,
+        },
+        'ai_mcp',
+      );
+      return { pinned: true, itemId: item.id };
+    }
+    case 'guide_highlight': {
+      const ids = (args.itemIds as unknown[]).map(String).slice(0, 6);
+      gov.setGuideHighlights(ids, typeof args.rationale === 'string' ? args.rationale : 'MCP Spotlight');
+      return { highlightedIds: ids };
+    }
+    case 'clear_guide':
+      gov.clearGuideHighlights();
+      return { cleared: true };
+    case 'get_visible_tiles': {
+      const limit = Math.max(1, Math.min(50, Number(args.limit ?? 12)));
+      return { lodStage: sp.lodStage, tiles: sp.items.slice(0, limit).map((i) => ({ id: i.id, title: i.title, effectiveCost: i.effectiveCost })) };
+    }
+    case 'cast_vote':
+      rt.multiDoc.castVote(ctx.actor, String(args.itemId), args.vote as 'upvote' | 'veto' | 'clear');
+      gov.bumpThreadRevision();
+      return { itemId: args.itemId, vote: args.vote };
+    case 'add_card_comment': {
+      const item = sp.items.find((i) => i.id === String(args.itemId));
+      if (item) return { commentId: postBridgedCardComment(rt, ctx.actor, item, String(args.body)).comment.id };
+      const cmt = rt.multiDoc.addCardComment(ctx.actor, String(args.itemId), String(args.body));
+      gov.bumpThreadRevision();
+      return { commentId: cmt.id };
+    }
+    case 'submit_private_constraint': {
+      const cap = Number(args.maxNightlyUsd);
+      rt.multiDoc.sendDirectMessage(ctx.actor, '@oasis', { body: String(args.privateNote ?? 'Comfort cap'), whisperCapUsd: cap });
+      const derived = rt.multiDoc.getPublicSnapshot().anonymousComfortCap ?? cap;
+      const oasisBot: CrdtActor = { peerId: '@oasis', displayName: '@oasis', role: 'Organizer', archetype: ctx.actor.archetype };
+      rt.multiDoc.appendChannelMessage(oasisBot, '#trip-general', {
+        body: `Group comfort envelope calibrated to $${derived}/night via confidential Shuttle Diplomacy.`,
+        authorKind: 'bot',
+        authorName: '@oasis',
+      });
+      gov.bumpThreadRevision();
+      return { anonymousComfortCap: derived };
+    }
+    case 'mediate_group_split':
+      return { campA: args.campA, campB: args.campB, proposal: 'Split-and-Rejoin cohort schedule (#dawn-hike-crew + #spa-brunch-crew)' };
+    case 'set_agent_execution_mode':
+      gov.setAgentExecutionMode(args.mode as AgentExecutionMode);
+      return { mode: args.mode };
+    case 'send_room_message': {
+      const target = String(args.target) as ComposerTargetId;
+      const item = typeof args.itemId === 'string' ? sp.items.find((i) => i.id === args.itemId) : undefined;
+      if (item) shareCardToTarget(rt, ctx.actor, item, target, String(args.body));
+      else if (target.startsWith('dm:')) rt.multiDoc.sendDirectMessage(ctx.actor, target.slice(3), { body: String(args.body) });
+      else rt.multiDoc.appendChannelMessage(ctx.actor, '#trip-general', { body: String(args.body) });
+      gov.bumpThreadRevision();
+      return { target, delivered: true };
+    }
+    case 'ingest_shared_media': {
+      const res = ingestOmnichannelPayload({
+        sourceKind: args.sourceKind as TierXExtractionResult['sourceKind'],
+        rawText: String(args.rawText),
+        sourceUrl: typeof args.sourceUrl === 'string' ? args.sourceUrl : undefined,
+      });
+      return { createdCount: res.createdItems.length, itemIds: res.createdItems.map((i) => i.id), tokens: res.createdItems.map(toCardTokenPayload) };
+    }
+    case 'trigger_scout_audit': {
+      const ids = (args.itemIds as unknown[]).map(String);
+      const scoutBot: CrdtActor = { peerId: '@scout', displayName: '@scout', role: 'Organizer', archetype: ctx.actor.archetype };
+      rt.multiDoc.appendChannelMessage(scoutBot, '#trip-general', { body: `@scout audited ${ids.length} tile(s).`, authorKind: 'bot', authorName: '@scout' });
+      gov.bumpThreadRevision();
+      return { auditedItemIds: ids };
+    }
+    case 'set_view_mode':
+      reg.setViewMode(args.mode as ViewMode);
+      return { viewMode: args.mode };
+    case 'toggle_vector_map':
+      if (typeof args.enabled !== 'boolean' || args.enabled !== reg.routeMapMode) reg.toggleRouteMapMode();
+      return { routeMapMode: useTripRegistryStore.getState().routeMapMode };
+    case 'set_now_locked':
+      if (args.enabled) reg.setViewMode('on_trip');
+      return { nowLocked: Boolean(args.enabled) };
+    case 'simulate_disruption':
+      reg.pushBackgroundWatcherAlert(rt.tripId, { kind: 'churn_match', message: `Disruption (${String(args.kind)}): Audibles A & B staged` });
+      return { kind: args.kind, audibles: ['audible_a', 'audible_b'] };
+    case 'toggle_advisor_backstage':
+      reg.setViewMode(args.visible ? 'advisor_pro' : 'planning');
+      return { backstageVisible: Boolean(args.visible) };
+    case 'decode_gds_pnr':
+      return { decoded: runZeroToolExtractionSandbox({ sourceKind: 'gds_pnr', rawText: String(args.pnrText) }) };
+    case 'get_mission_control_alerts':
+      return { tripId: rt.tripId, alerts: rt.watcherAlerts };
+    default:
+      return {};
+  }
+};
+
+export function createWindowMcpApi(): WindowMcpApi {
+  return {
+    listTools: () => MCP_TOOL_CATALOG,
+    getExecutionMode: () => useGovernanceUiStore.getState().agentExecutionMode,
+    setExecutionMode: (mode) => useGovernanceUiStore.getState().setAgentExecutionMode(mode),
+    callTool: async (name, args = {}) => {
+      const reg = useTripRegistryStore.getState();
+      const user = reg.getActiveUser();
+      const rt = reg.getActiveRuntime();
+      const gov = useGovernanceUiStore.getState();
+      const context: McpExecutionContext = {
+        tripId: rt.tripId,
+        actor: { peerId: user.id, displayName: user.name, role: user.role, archetype: reg.activeArchetype },
+        executionMode: gov.agentExecutionMode,
+        targetSurface: reg.viewMode === 'advisor_pro' ? 'advisor_backstage' : 'client_frontstage',
+      };
+      const result = await executeMcpToolCall({ toolName: name, args, context, handler: mcpHandler });
+      if (result.status === 'tier3_human_gate_required') {
+        gov.recordTier3Gate({ id: result.approvalRequestId ?? `tier3-${Date.now()}`, toolName: name, reason: result.message });
+      }
+      telemetryQueue.record('mcp_tool_called', { toolName: name, status: result.status, mode: context.executionMode });
+      return result;
+    },
+  };
+}
+
+export function mountWindowMcpBridge(): WindowMcpApi {
+  const api = createWindowMcpApi();
+  if (typeof window !== 'undefined') window.__OASIS_MCP__ = api;
+  return api;
+}

@@ -267,3 +267,56 @@ export function AttributionSteeringRow({
     </div>
   );
 }
+
+export function AboundVillaSchedulePanel({
+  item,
+  villaLayout,
+  onSelectLayout,
+}: {
+  item: MosaicItem;
+  villaLayout: 'Studio' | '1BR' | '2BR Lock-Off';
+  onSelectLayout: (layout: 'Studio' | '1BR' | '2BR Lock-Off') => void;
+}) {
+  const villaSchedule = item.aboundVilla?.unitSchedules[villaLayout];
+  if (!item.aboundVilla || !villaSchedule) return null;
+  return (
+    <div className="rounded-xl bg-amber-500/10 border border-amber-400/30 p-3 space-y-2.5">
+      <div className="flex items-center justify-between text-[11px]">
+        <span className="font-semibold text-amber-200">
+          MVC Abound Club Point Schedule ({item.aboundVilla.homeResortBrand})
+        </span>
+        <span className="font-mono-tabular text-amber-300">$0.8148/pt baseline</span>
+      </div>
+      <div className="grid grid-cols-3 gap-1.5">
+        {item.aboundVilla.villaLayouts.map((layoutName) => (
+          <button
+            key={layoutName}
+            type="button"
+            onClick={() => onSelectLayout(layoutName)}
+            className={`rounded-lg px-2 py-1.5 text-[11px] font-semibold border cursor-pointer ${
+              villaLayout === layoutName
+                ? 'bg-amber-400 text-[#090A0F] border-amber-300'
+                : 'bg-black/45 text-zinc-200 border-white/12'
+            }`}
+          >
+            {layoutName}
+          </button>
+        ))}
+      </div>
+      <div className="grid grid-cols-2 gap-2 text-[11px] font-mono-tabular">
+        <div className="rounded-lg bg-black/50 p-2 border border-white/10">
+          <div className="text-zinc-400 text-[10px]">Sun–Thu / night</div>
+          <div className="text-emerald-300 font-bold">
+            {villaSchedule.sunThuPts} pts (~${Math.round(villaSchedule.sunThuPts * ABOUND_MAINTENANCE_COST_PER_PT)})
+          </div>
+        </div>
+        <div className="rounded-lg bg-black/50 p-2 border border-white/10">
+          <div className="text-zinc-400 text-[10px]">Fri–Sat / night</div>
+          <div className="text-amber-300 font-bold">
+            {villaSchedule.friSatPts} pts (~${Math.round(villaSchedule.friSatPts * ABOUND_MAINTENANCE_COST_PER_PT)})
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

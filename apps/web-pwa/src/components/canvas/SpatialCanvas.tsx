@@ -6,7 +6,13 @@ import {
   type MosaicItem,
 } from '@oasis/shared';
 import { useTripRegistryStore } from '../../runtime/tripRegistry';
+import { useGovernanceUiStore } from '../../state/useGovernanceUiStore';
 import { useSpatialStore } from '../../state/useSpatialStore';
+import {
+  OASIS_CARD_MIME,
+  OASIS_TOKEN_MIME,
+  pullTokenToSpatialGrid,
+} from '../composer/cardChatBridge';
 import { CardLod01Compact } from '../cards/CardLod01Compact';
 import { CardLod2Knapsack } from '../cards/CardLod2Knapsack';
 import { CardLod3Workbench } from '../cards/CardLod3Workbench';
@@ -60,6 +66,8 @@ export function SpatialCanvas({ physics, worldRef }: SpatialCanvasProps) {
   const pinTripSegment = useSpatialStore((s) => s.pinTripSegment);
   const setFocusedItem = useSpatialStore((s) => s.setFocusedItem);
   const activeArchetype = useTripRegistryStore((s) => s.activeArchetype);
+  const guideHighlightedIds = useGovernanceUiStore((s) => s.guideHighlightedIds);
+  const guideHighlightSet = useMemo(() => new Set(guideHighlightedIds), [guideHighlightedIds]);
 
   const detentActions = useZoomDetent(containerRef, physics);
 
@@ -179,6 +187,20 @@ export function SpatialCanvas({ physics, worldRef }: SpatialCanvasProps) {
       onPointerMove={physics.onPointerMove}
       onPointerUp={physics.onPointerUp}
       onPointerCancel={physics.onPointerUp}
+      onDragOver={(e) => {
+        if (e.dataTransfer.types.includes(OASIS_TOKEN_MIME)) e.preventDefault();
+      }}
+      onDrop={(e) => {
+        const raw = e.dataTransfer.getData(OASIS_TOKEN_MIME);
+        if (!raw) return;
+        e.preventDefault();
+        try {
+          const parsed = JSON.parse(raw) as { itemId?: string };
+          if (parsed.itemId) pullTokenToSpatialGrid(parsed.itemId);
+        } catch {
+          // Ignore invalid token drop
+        }
+      }}
       className="relative h-full w-full overflow-hidden bg-[#090A0F] select-none cursor-grab active:cursor-grabbing"
     >
       {/* Subtle radial depth backdrop */}
@@ -214,12 +236,19 @@ export function SpatialCanvas({ physics, worldRef }: SpatialCanvasProps) {
             atGridCap,
           });
           const dimmed = searchMode === 'spotlight' && !rect.matchesSearch;
+          const isGuided = guideHighlightSet.has(item.id);
 
           return (
             <div
               key={item.id}
               data-item-id={item.id}
               data-lod-stage={cardStage}
+              data-guide-highlighted={isGuided ? 'true' : undefined}
+              draggable
+              onDragStart={(e) => {
+                e.dataTransfer.setData(OASIS_CARD_MIME, JSON.stringify({ itemId: item.id }));
+                e.dataTransfer.effectAllowed = 'copy';
+              }}
               onClick={() => runViewTransition(() => setFocusedItem(item.id, 3))}
               style={{
                 position: 'absolute',
@@ -229,7 +258,11 @@ export function SpatialCanvas({ physics, worldRef }: SpatialCanvasProps) {
                 height: `${heightPx.toFixed(1)}px`,
                 opacity: dimmed ? 0.34 : 1,
               }}
-              className="group overflow-hidden rounded-[14px] border border-white/12 bg-[#12141C]/80 shadow-[0_12px_32px_rgba(0,0,0,0.48)] transition-[border-color,opacity] duration-200 hover:border-amber-400/55 cursor-pointer"
+              className={`group overflow-hidden rounded-[14px] bg-[#12141C]/80 transition-[border-color,opacity,box-shadow] duration-200 hover:border-amber-400/55 cursor-pointer ${
+                isGuided
+                  ? 'border-2 border-amber-400 shadow-[0_0_28px_rgba(245,158,11,0.42)]'
+                  : 'border border-white/12 shadow-[0_12px_32px_rgba(0,0,0,0.48)]'
+              }`}
             >
               {cardStage === 'LOD 0' || cardStage === 'LOD 1' ? (
                 <CardLod01Compact

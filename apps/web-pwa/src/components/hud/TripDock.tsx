@@ -3,6 +3,11 @@ import { GitBranch, GitMerge, Pin, Trash2, X } from 'lucide-react';
 import { VERTICAL_LABELS } from '@oasis/shared';
 import { useTripRegistryStore } from '../../runtime/tripRegistry';
 import { useSpatialStore } from '../../state/useSpatialStore';
+import {
+  dropTokenToTripDock,
+  OASIS_CARD_MIME,
+  OASIS_TOKEN_MIME,
+} from '../composer/cardChatBridge';
 
 /**
  * Right-edge collapsible TripDock strictly scoped to active `tripId` and `activeBranchId`,
@@ -38,6 +43,22 @@ export const TripDock = React.memo(function TripDock() {
     <aside
       data-scroll-isolated="true"
       aria-label="TripDock pinned segments"
+      onDragOver={(e) => {
+        if (e.dataTransfer.types.includes(OASIS_TOKEN_MIME) || e.dataTransfer.types.includes(OASIS_CARD_MIME)) {
+          e.preventDefault();
+        }
+      }}
+      onDrop={(e) => {
+        const raw = e.dataTransfer.getData(OASIS_TOKEN_MIME) || e.dataTransfer.getData(OASIS_CARD_MIME);
+        if (!raw) return;
+        e.preventDefault();
+        try {
+          const parsed = JSON.parse(raw) as { itemId?: string };
+          if (parsed.itemId) dropTokenToTripDock(parsed.itemId);
+        } catch {
+          // Ignore malformed drop
+        }
+      }}
       className="oasis-glass fixed top-16 right-3 bottom-14 z-30 w-80 rounded-2xl flex flex-col overflow-hidden"
     >
       <div className="flex items-center justify-between border-b border-white/12 px-4 py-3">

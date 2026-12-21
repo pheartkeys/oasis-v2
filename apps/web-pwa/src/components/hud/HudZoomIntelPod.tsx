@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { LOD_STAGE_META, type CameraState } from '@oasis/shared';
 import { useTripRegistryStore } from '../../runtime/tripRegistry';
+import { useGovernanceUiStore } from '../../state/useGovernanceUiStore';
 import { useSpatialStore } from '../../state/useSpatialStore';
 
 interface HudZoomIntelPodProps {
@@ -209,7 +210,7 @@ export const HudZoomIntelPod = React.memo(function HudZoomIntelPod({
           className="oasis-glass absolute top-12 right-0 z-50 w-56 rounded-2xl p-2 space-y-1 text-[11.5px]"
         >
           {[
-            { label: 'Model Governance (Layer 3)', action: () => setToast('4-Stage BYOS Governance arrives in Layer 3') },
+            { label: 'Model Governance & BYOS Hub', action: () => useGovernanceUiStore.getState().setProviderHubOpen(true) },
             { label: 'Salience Mix & Policy', action: () => onOpenAnalytics('crdt') },
             { label: 'Scout Bot PIP (Layer 4)', action: () => setToast('Sandboxed Scout PIP arrives in Layer 4') },
             { label: 'Analytics & CRDT Inspector', action: () => onOpenAnalytics('telemetry') },

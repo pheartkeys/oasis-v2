@@ -1,13 +1,17 @@
-import type * as Y from 'yjs';
+import * as Y from 'yjs';
 import type { TripConstitution } from '../types';
 import { canArchetypeAccessDocScope } from '../archetypes/archetypeRegistry';
-import type {
-  CardCommentRecord,
-  CardPollRecord,
-  CardVoteRecord,
-  CrdtActor,
-  PublicRoomSnapshot,
-  ScenarioBranchRecord,
+import {
+  PUBLIC_CHANNELS,
+  type CardCommentRecord,
+  type CardPollRecord,
+  type CardVoteRecord,
+  type CrdtActor,
+  type LocalEnclaveData,
+  type PublicChannelId,
+  type PublicRoomSnapshot,
+  type RoomThreadMessage,
+  type ScenarioBranchRecord,
 } from './crdtTypes';
 
 export class CrdtPrivacyError extends Error {
@@ -57,6 +61,17 @@ export function readPublicRoomSnapshot(tripId: string, publicDoc: Y.Doc): Public
   publicDoc.getMap<CardPollRecord>('polls').forEach((v, k) => {
     pollsObj[k] = v;
   });
+  const channelsObj = {
+    '#trip-general': [],
+    '#flights-and-stays': [],
+    '#dawn-hike-crew': [],
+    '#spa-brunch-crew': [],
+  } as Record<PublicChannelId, RoomThreadMessage[]>;
+  const chanMap = publicDoc.getMap<RoomThreadMessage[]>('channels');
+  for (const ch of PUBLIC_CHANNELS) {
+    const existing = chanMap.get(ch);
+    if (Array.isArray(existing)) channelsObj[ch] = existing;
+  }
 
   return {
     tripId,
@@ -70,5 +85,39 @@ export function readPublicRoomSnapshot(tripId: string, publicDoc: Y.Doc): Public
     votes: votesObj,
     comments: commentsObj,
     polls: pollsObj,
+    channels: channelsObj,
   };
+}
+
+export function cloneLocalEnclaveData(enclave: LocalEnclaveData): Readonly<LocalEnclaveData> {
+  return {
+    loyaltyOverlays: [...enclave.loyaltyOverlays],
+    privateMobilityMedicalNotes: [...enclave.privateMobilityMedicalNotes],
+    paymentTokens: [...enclave.paymentTokens],
+  };
+}
+
+export function compactYDocState(oldDoc: Y.Doc, guid: string): {
+  freshDoc: Y.Doc;
+  beforeBytes: number;
+  afterBytes: number;
+} {
+  const before = Y.encodeStateAsUpdate(oldDoc);
+  const freshDoc = new Y.Doc({ guid });
+  Y.applyUpdate(freshDoc, before, 'compaction');
+  const after = Y.encodeStateAsUpdate(freshDoc);
+  oldDoc.destroy();
+  return { freshDoc, beforeBytes: before.byteLength, afterBytes: after.byteLength };
+}
+
+export function applyAnonymousShuttleDiplomacyCap(publicDoc: Y.Doc, whisperCapUsd: number): void {
+  publicDoc.transact(() => {
+    const meta = publicDoc.getMap('meta');
+    const current = meta.get('anonymousComfortCap') as number | null | undefined;
+    const nextCap =
+      typeof current === 'number' && current > 0
+        ? Math.min(current, whisperCapUsd)
+        : whisperCapUsd;
+    meta.set('anonymousComfortCap', nextCap);
+  }, 'shuttle_diplomacy_anonymous');
 }

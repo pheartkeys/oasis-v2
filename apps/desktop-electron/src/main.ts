@@ -1,9 +1,21 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { app, BrowserWindow, Menu } from 'electron';
+import { app, BrowserWindow, Menu, safeStorage } from 'electron';
 import { CompanionRelayServer } from '@oasis/companion-relay';
+import { AccountHomeManager } from './ai/accountHomeManager';
+import { registerAiIpcHandlers } from './ai/aiIpcHandlers';
+import { SecretStorageVault } from './ai/secretStorage';
 import { listFilesRecursive, registerDesktopIpcHandlers } from './ipcHandlers';
+import { registerMcpIpcHandlers } from './mcp/mcpIpcHandlers';
+import { OasisMcpServer } from './mcp/oasisMcpServer';
+import {
+  initMacosQuickShareTray,
+  parseOasisShareDeepLink,
+  type OasisSharePayload,
+  type QuickShareTrayHandle,
+} from './share/macosShareBridge';
+import { registerShareIpcHandlers } from './share/shareIpcHandlers';
 import { OasisSqliteStore } from './sqliteStore';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -13,6 +25,9 @@ let mainWindow: BrowserWindow | null = null;
 let sqliteStore: OasisSqliteStore | null = null;
 let embeddedRelay: CompanionRelayServer | null = null;
 let relayInfo: { wsUrl: string; httpUrl: string } | null = null;
+let mcpServer: OasisMcpServer | null = null;
+let aiDispose: (() => Promise<void>) | null = null;
+let trayHandle: QuickShareTrayHandle | null = null;
 
 function resolvePackagedSkillsRoot(): string {
   const candidates = [
@@ -26,13 +41,14 @@ function resolvePackagedSkillsRoot(): string {
   return candidates[0];
 }
 
+function sendShareToRenderer(payload: OasisSharePayload): void {
+  mainWindow?.webContents.send('oasis:share:incoming', payload);
+}
+
 function buildNativeMenu(): void {
   if (process.platform !== 'darwin') return;
   const menu = Menu.buildFromTemplate([
-    {
-      label: 'Oasis',
-      submenu: [{ role: 'about' }, { type: 'separator' }, { role: 'hide' }, { role: 'quit' }],
-    },
+    { label: 'Oasis', submenu: [{ role: 'about' }, { type: 'separator' }, { role: 'hide' }, { role: 'quit' }] },
     { role: 'editMenu' },
     { role: 'viewMenu' },
     {
@@ -74,83 +90,102 @@ function createMainWindow(): void {
       console.error(`[OASIS_RENDERER_ERROR] ${ev.message}`);
     }
   });
-
   mainWindow.webContents.on('did-fail-load', (_ev, code, desc, url) => {
     console.error(`[OASIS_RENDERER_ERROR] did-fail-load (${code}): ${desc} [${url}]`);
   });
-
   mainWindow.webContents.on('did-finish-load', () => {
     if (isSmoke) {
       console.log('[OASIS_SMOKE] did-finish-load');
-      setTimeout(() => {
-        app.exit(0);
-      }, 300);
+      setTimeout(() => app.exit(0), 300);
     }
   });
 
   const devUrl = process.env.ELECTRON_START_URL;
-  if (devUrl) {
-    void mainWindow.loadURL(devUrl);
-  } else {
-    void mainWindow.loadFile(path.resolve(__dirname, '../dist/index.html'));
-  }
+  if (devUrl) void mainWindow.loadURL(devUrl);
+  else void mainWindow.loadFile(path.resolve(__dirname, '../dist/index.html'));
 
   mainWindow.on('closed', () => {
     mainWindow = null;
   });
 }
 
-app.setAsDefaultProtocolClient('oasis');
+// Headless MCP JSON-RPC 2.0 `--mcp-stdio` mode
+if (process.argv.includes('--mcp-stdio')) {
+  const stdioServer = new OasisMcpServer();
+  stdioServer.startStdio();
+} else {
+  app.setAsDefaultProtocolClient('oasis');
 
-app.on('open-url', (event, url) => {
-  event.preventDefault();
-  mainWindow?.webContents.send('oasis:deeplink', url);
-});
-
-app.whenReady().then(async () => {
-  const isSmoke = process.env.OASIS_SMOKE_TEST === '1';
-  const userDataDir = process.env.OASIS_SMOKE_USER_DATA || app.getPath('userData');
-  const dbPath = path.join(userDataDir, 'oasis-v2.sqlite');
-
-  sqliteStore = new OasisSqliteStore(dbPath);
-  const skillsRoot = resolvePackagedSkillsRoot();
-  const skillFiles = listFilesRecursive(skillsRoot);
-  const skillExists = fs.existsSync(path.join(skillsRoot, 'SKILL.md'));
-
-  if (isSmoke) {
-    console.log(
-      `[OASIS_SMOKE] sqlite_ready=${dbPath} user_version=${sqliteStore.getUserVersion()} journal_mode=${sqliteStore.getJournalMode()}`,
-    );
-    console.log(`[OASIS_SMOKE] skills_root=${skillsRoot} exists=${skillExists} files=${skillFiles.length}`);
-  }
-
-  try {
-    embeddedRelay = new CompanionRelayServer();
-    const started = await embeddedRelay.start(isSmoke ? 0 : 3848, '127.0.0.1');
-    relayInfo = { wsUrl: started.wsUrl, httpUrl: started.httpUrl };
-  } catch {
-    relayInfo = null;
-  }
-
-  registerDesktopIpcHandlers({
-    db: sqliteStore,
-    skillsRoot,
-    getRelayInfo: () => relayInfo,
+  app.on('open-url', (event, url) => {
+    event.preventDefault();
+    const sharePayload = parseOasisShareDeepLink(url);
+    if (sharePayload) sendShareToRenderer(sharePayload);
+    mainWindow?.webContents.send('oasis:deeplink', url);
   });
 
-  buildNativeMenu();
-  createMainWindow();
+  app.whenReady().then(async () => {
+    const isSmoke = process.env.OASIS_SMOKE_TEST === '1';
+    const userDataDir = process.env.OASIS_SMOKE_USER_DATA || app.getPath('userData');
+    const dbPath = path.join(userDataDir, 'oasis-v2.sqlite');
 
-  app.on('activate', () => {
-    if (BrowserWindow.getAllWindows().length === 0) createMainWindow();
+    sqliteStore = new OasisSqliteStore(dbPath);
+    const skillsRoot = resolvePackagedSkillsRoot();
+    const skillFiles = listFilesRecursive(skillsRoot);
+    const skillExists = fs.existsSync(path.join(skillsRoot, 'SKILL.md'));
+
+    if (isSmoke) {
+      console.log(
+        `[OASIS_SMOKE] sqlite_ready=${dbPath} user_version=${sqliteStore.getUserVersion()} journal_mode=${sqliteStore.getJournalMode()}`,
+      );
+      console.log(`[OASIS_SMOKE] skills_root=${skillsRoot} exists=${skillExists} files=${skillFiles.length}`);
+    }
+
+    try {
+      embeddedRelay = new CompanionRelayServer();
+      const started = await embeddedRelay.start(isSmoke ? 0 : 3848, '127.0.0.1');
+      relayInfo = { wsUrl: started.wsUrl, httpUrl: started.httpUrl };
+    } catch {
+      relayInfo = null;
+    }
+
+    const vault = new SecretStorageVault(userDataDir, safeStorage);
+    const homeManager = new AccountHomeManager(userDataDir);
+
+    registerDesktopIpcHandlers({ db: sqliteStore, skillsRoot, getRelayInfo: () => relayInfo });
+    const aiReg = registerAiIpcHandlers({ db: sqliteStore, vault, homeManager, skillsRoot });
+    aiDispose = aiReg.dispose;
+
+    mcpServer = new OasisMcpServer();
+    try {
+      await mcpServer.startHttpSse(isSmoke ? 0 : 3849, '127.0.0.1');
+    } catch {
+      // Non-fatal if loopback port already bound by sibling desktop instance
+    }
+    registerMcpIpcHandlers({ mcpServer });
+    registerShareIpcHandlers({ sendShareToRenderer });
+
+    trayHandle = initMacosQuickShareTray({
+      onSharePayload: sendShareToRenderer,
+      onNewTrip: () => mainWindow?.webContents.send('oasis:deeplink', 'oasis://action/new-trip'),
+    });
+
+    buildNativeMenu();
+    createMainWindow();
+
+    app.on('activate', () => {
+      if (BrowserWindow.getAllWindows().length === 0) createMainWindow();
+    });
   });
-});
 
-app.on('window-all-closed', () => {
-  if (process.platform !== 'darwin') app.quit();
-});
+  app.on('window-all-closed', () => {
+    if (process.platform !== 'darwin') app.quit();
+  });
 
-app.on('before-quit', async () => {
-  if (embeddedRelay) await embeddedRelay.stop();
-  if (sqliteStore) sqliteStore.close();
-});
+  app.on('before-quit', async () => {
+    trayHandle?.destroy();
+    if (aiDispose) await aiDispose();
+    if (mcpServer) await mcpServer.stop();
+    if (embeddedRelay) await embeddedRelay.stop();
+    if (sqliteStore) sqliteStore.close();
+  });
+}

@@ -1,6 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { SpatialCanvas } from './components/canvas/SpatialCanvas';
 import { useCameraPhysics } from './components/canvas/useCameraPhysics';
+import { OmniComposer } from './components/composer/OmniComposer';
+import { ShareDropOverlay } from './components/composer/ShareDropOverlay';
+import { ThreadSheet } from './components/composer/ThreadSheet';
+import { ProviderHubModal } from './components/governance/ProviderHubModal';
 import { AnalyticsInspectorModal } from './components/hud/AnalyticsInspectorModal';
 import { HudAxisModePod } from './components/hud/HudAxisModePod';
 import { HudWorkspacePod } from './components/hud/HudWorkspacePod';
@@ -9,6 +13,7 @@ import { MobilePairingModal } from './components/hud/MobilePairingModal';
 import { TripDock } from './components/hud/TripDock';
 import { useSpatialShortcuts } from './components/hud/useSpatialShortcuts';
 import { useTreemapLayout } from './hooks/useTreemapLayout';
+import { mountWindowMcpBridge } from './mcp/windowMcpBridge';
 import { useTripRegistryStore } from './runtime/tripRegistry';
 import { useSpatialStore } from './state/useSpatialStore';
 
@@ -35,6 +40,10 @@ export default function App() {
   });
 
   useEffect(() => {
+    mountWindowMcpBridge();
+  }, []);
+
+  useEffect(() => {
     if (!lastToast) return;
     const t = window.setTimeout(() => setToast(null), 3600);
     return () => window.clearTimeout(t);
@@ -58,6 +67,13 @@ export default function App() {
 
       <TripDock />
 
+      {/* UNIFIED BOTTOM-CENTER OMNICOMPOSER, THREAD SHEET & OMNICHANNEL DROP OVERLAY */}
+      <ThreadSheet />
+      <OmniComposer />
+      <ShareDropOverlay />
+
+      <ProviderHubModal />
+
       <MobilePairingModal open={pairingOpen} onClose={() => setPairingOpen(false)} />
 
       <AnalyticsInspectorModal
@@ -69,7 +85,7 @@ export default function App() {
       {lastToast && (
         <div
           role="status"
-          className="oasis-glass fixed bottom-12 left-1/2 -translate-x-1/2 z-40 rounded-full px-4 py-1.5 flex items-center gap-2.5 text-[12px] font-medium text-amber-200 border border-amber-400/35"
+          className="oasis-glass fixed bottom-24 left-1/2 -translate-x-1/2 z-40 rounded-full px-4 py-1.5 flex items-center gap-2.5 text-[12px] font-medium text-amber-200 border border-amber-400/35"
         >
           <span>{lastToast}</span>
           {deletedTripUndo && (
