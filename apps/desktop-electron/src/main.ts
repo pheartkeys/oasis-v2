@@ -21,6 +21,8 @@ import { ScoutBotComputer } from './scout/scoutBotComputer';
 import { registerShareIpcHandlers } from './share/shareIpcHandlers';
 import { OasisSqliteStore } from './sqliteStore';
 import { AuthVaultSqliteStore } from './authVaultStore';
+import { ConnectorsFleetSqliteStore } from './connectorsFleetStore';
+import { registerConnectorsIpcHandlers } from './connectors/connectorsIpcHandlers';
 import { registerTravelIpcHandlers } from './travel/travelIpcHandlers';
 import { registerVaultIpcHandlers } from './vault/vaultIpcHandlers';
 
@@ -181,10 +183,12 @@ if (process.argv.includes('--mcp-stdio')) {
 
     const vault = new SecretStorageVault(userDataDir, safeStorage);
     const authVaultStore = new AuthVaultSqliteStore(sqliteStore);
+    const connectorsFleetStore = new ConnectorsFleetSqliteStore(sqliteStore);
     const homeManager = new AccountHomeManager(userDataDir);
 
     registerDesktopIpcHandlers({ db: sqliteStore, skillsRoot, getRelayInfo: () => relayInfo });
     registerVaultIpcHandlers({ ipcMain, authVaultStore, vault, isSmoke });
+    registerConnectorsIpcHandlers({ ipcMain, store: connectorsFleetStore, vault, isSmoke });
     const aiReg = registerAiIpcHandlers({ db: sqliteStore, vault, homeManager, skillsRoot });
     aiDispose = aiReg.dispose;
 

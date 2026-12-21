@@ -21,6 +21,7 @@ import { useGovernanceUiStore } from '../../state/useGovernanceUiStore';
 import { useLayer4Store } from '../../state/useLayer4Store';
 import { useLayer5Store } from '../../state/useLayer5Store';
 import { useLayer6Store } from '../../state/useLayer6Store';
+import { useLayer8Store } from '../../state/useLayer8Store';
 import { useSpatialStore } from '../../state/useSpatialStore';
 
 interface HudZoomIntelPodProps {
@@ -200,11 +201,21 @@ export const HudZoomIntelPod = React.memo(function HudZoomIntelPod({
       {intelOpen && (
         <div
           data-scroll-isolated="true"
-          className="oasis-glass absolute top-12 right-0 z-50 w-56 rounded-2xl p-2 space-y-1 text-[11.5px]"
+          className="oasis-glass absolute top-12 right-0 z-50 w-56 max-h-[62vh] overflow-y-auto oasis-scroll rounded-2xl p-2 space-y-1 text-[11.5px]"
         >
           {[
             { label: 'Zero-Knowledge Vault', action: () => setVaultModalOpen(true) },
             { label: 'Account & Trip Invites', action: () => setAuthModalOpen(true, 'signin') },
+            {
+              label: 'Connectors Hub (MCP, Bots, AwardWallet)',
+              testId: 'intel-connectors-hub-btn',
+              action: () => useLayer8Store.getState().setConnectorsHubOpen(true),
+            },
+            {
+              label: 'Computer Fleet (Local / Cloud)',
+              testId: 'intel-computer-fleet-btn',
+              action: () => useLayer8Store.getState().setFleetPanelOpen(true),
+            },
             { label: 'Role Console (7 Archetypes)', action: () => useLayer6Store.getState().setRoleConsoleOpen(true) },
             {
               label: 'Advisor Pro & Commission Ledger',
@@ -237,6 +248,7 @@ export const HudZoomIntelPod = React.memo(function HudZoomIntelPod({
             <button
               key={item.label}
               type="button"
+              data-testid={'testId' in item ? item.testId : undefined}
               onClick={() => {
                 item.action();
                 setIntelOpen(false);

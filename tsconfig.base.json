@@ -18,7 +18,9 @@
       "@oasis/shared": ["./packages/shared/src/index.ts"],
       "@oasis/shared/*": ["./packages/shared/src/*"],
       "@oasis/companion-relay": ["./apps/companion-relay/src/index.ts"],
-      "@oasis/companion-relay/*": ["./apps/companion-relay/src/*"]
+      "@oasis/companion-relay/*": ["./apps/companion-relay/src/*"],
+      "@oasis/cloud-worker": ["./apps/cloud-worker/src/index.ts"],
+      "@oasis/cloud-worker/*": ["./apps/cloud-worker/src/*"]
     }
   }
 }

@@ -9,3 +9,8 @@ declare module '*.json?raw' {
   const content: string;
   export default content;
 }
+
+declare module '*.mjs?url' {
+  const url: string;
+  export default url;
+}

@@ -282,6 +282,12 @@ export const useAuthVaultStore = create<AuthVaultStoreState>((set, get) => {
           vaultTotalSavingsEstimateUsd: estimateVaultSavingsUsd(items), vaultError: null,
         });
         get().syncVaultToEffectiveCost();
+        try {
+          const { useLayer8Store } = await import('./useLayer8Store');
+          await useLayer8Store.getState().flushPendingAwardWalletToVault();
+        } catch {
+          // Ignore Layer 8 flush errors during unlock
+        }
         useSpatialStore.getState().setToast('Zero-Knowledge Vault unlocked (AES-256-GCM)');
       } catch (err) {
         set({ vaultError: err instanceof Error ? err.message : 'Failed to unlock vault' });

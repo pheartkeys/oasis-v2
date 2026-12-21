@@ -17,6 +17,34 @@ export const FX_RATES_TO_USD: Readonly<Record<FxCurrency, number>> = {
   CHF: 1.13,
 };
 
+let activeFxRates: Record<FxCurrency, number> = { ...FX_RATES_TO_USD };
+
+/** Updates active FX rates (value of 1 unit in USD) from live ECB/ExchangeRate feeds. */
+export function updateLiveFxRates(
+  rates: Partial<Record<FxCurrency, number>>,
+): Readonly<Record<FxCurrency, number>> {
+  for (const key of Object.keys(FX_RATES_TO_USD) as FxCurrency[]) {
+    if (key === 'USD') {
+      activeFxRates.USD = 1.0;
+      continue;
+    }
+    const val = rates[key];
+    if (typeof val === 'number' && Number.isFinite(val) && val > 0) {
+      activeFxRates[key] = val;
+    }
+  }
+  return { ...activeFxRates };
+}
+
+export function getActiveFxRates(): Readonly<Record<FxCurrency, number>> {
+  return { ...activeFxRates };
+}
+
+export function resetFxRatesToReference(): Readonly<Record<FxCurrency, number>> {
+  activeFxRates = { ...FX_RATES_TO_USD };
+  return { ...activeFxRates };
+}
+
 function round2(n: number): number {
   return Math.round(n * 100) / 100;
 }
@@ -31,8 +59,8 @@ export function convertCurrency(
 ): number {
   if (!Number.isFinite(amount)) return 0;
   if (from === to) return round2(amount);
-  const usdValue = amount * FX_RATES_TO_USD[from];
-  return round2(usdValue / FX_RATES_TO_USD[to]);
+  const usdValue = amount * activeFxRates[from];
+  return round2(usdValue / activeFxRates[to]);
 }
 
 /**

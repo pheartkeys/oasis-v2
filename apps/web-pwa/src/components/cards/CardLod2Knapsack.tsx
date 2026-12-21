@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { ArrowLeftRight, MapPin, Pin, ShieldCheck, Star, X } from 'lucide-react';
 import {
   allocateCardWidgets,
+  computeMembershipPerkAdjustment,
   deriveAdvisorFinancialsForItem,
   sanitizeAttributionChipsForFrontstage,
   unwrapBackstageOnly,
@@ -18,6 +19,7 @@ import {
 import { useTripRegistryStore } from '../../runtime/tripRegistry';
 import { useLayer4Store } from '../../state/useLayer4Store';
 import { useLayer6Store } from '../../state/useLayer6Store';
+import { useLayer8Store } from '../../state/useLayer8Store';
 import { useSpatialStore } from '../../state/useSpatialStore';
 import {
   AttributionSteeringRow,
@@ -85,8 +87,14 @@ export const CardLod2Knapsack = React.memo(function CardLod2Knapsack({
   const scoutFinding = useLayer4Store((s) => s.contexts[activeTripId]?.scoutFindings[item.id]);
   const clientFrontstagePreview = useLayer6Store((s) => s.clientFrontstagePreview);
   const hostSplitPercent = useLayer6Store((s) => s.hostSplitPercent);
+  const memberships = useLayer8Store((s) => s.memberships);
   const activeUserRole = useTripRegistryStore((s) => s.getActiveUser().role);
   const activePhoto = item.galleryUrls[photoIdx % item.galleryUrls.length] ?? item.imageUrl;
+
+  const membershipPerkPills = useMemo(
+    () => computeMembershipPerkAdjustment(memberships, item).activePerkPills.slice(0, 2),
+    [item, memberships],
+  );
 
   const isFrontstageLocked = clientFrontstagePreview || activeUserRole === 'Viewer';
   const showBackstageMargin =
@@ -173,6 +181,15 @@ export const CardLod2Knapsack = React.memo(function CardLod2Knapsack({
                 {advisorFin.clientConsortiumPerks[0]}
               </span>
             )}
+            {membershipPerkPills.map((pill) => (
+              <span
+                key={pill}
+                data-testid="card-membership-perk-pill"
+                className="rounded-full bg-emerald-500/18 border border-emerald-400/40 px-2 py-0.5 text-[9.5px] font-semibold text-emerald-200"
+              >
+                {pill}
+              </span>
+            ))}
           </div>
 
           <div className="flex items-center gap-1 shrink-0">

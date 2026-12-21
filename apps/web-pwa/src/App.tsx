@@ -12,6 +12,8 @@ import { AdvisorLedgerModal } from './components/consoles/advisor/AdvisorLedgerM
 import { AdvisorWorkspaceDrawer } from './components/consoles/advisor/AdvisorWorkspaceDrawer';
 import { ArchetypeConsoleDrawer } from './components/consoles/ArchetypeConsoleDrawer';
 import { ArchetypeQuickStrip } from './components/consoles/ArchetypeQuickStrip';
+import { ComputerFleetPanel } from './components/consoles/ComputerFleetPanel';
+import { ConnectorsHubModal } from './components/connectors/ConnectorsHubModal';
 import { ProviderHubModal } from './components/governance/ProviderHubModal';
 import { AnalyticsInspectorModal } from './components/hud/AnalyticsInspectorModal';
 import { HudAxisModePod } from './components/hud/HudAxisModePod';
@@ -109,7 +111,7 @@ export default function App() {
   return (
     <main className="relative h-screen w-screen overflow-hidden bg-[#090A0F] text-zinc-100">
       {/* MODULAR 4-POD OASIS-UI SPATIAL HUD */}
-      <header className="pointer-events-none fixed top-2.5 left-2.5 right-2.5 z-30 flex flex-wrap lg:flex-nowrap items-center justify-between gap-1.5">
+      <header className="pointer-events-none fixed top-2.5 left-2.5 right-2.5 z-40 flex flex-wrap lg:flex-nowrap items-center justify-between gap-1.5">
         <HudWorkspacePod onOpenPairing={() => setPairingOpen(true)} />
         <HudAxisModePod searchInputRef={searchInputRef} />
         <HudZoomIntelPod
@@ -155,6 +157,8 @@ export default function App() {
       <DirectorHudBar />
 
       <ProviderHubModal />
+      <ConnectorsHubModal />
+      <ComputerFleetPanel />
       <AuthModal />
       <InviteAcceptModal />
       <VaultModal />

@@ -1,6 +1,17 @@
 import React, { useMemo, useState } from 'react';
-import { AlertTriangle, Bot, CheckCircle2, Maximize2, Minimize2, ShieldAlert, X } from 'lucide-react';
+import {
+  AlertTriangle,
+  Bot,
+  CheckCircle2,
+  Cloud,
+  Laptop,
+  Maximize2,
+  Minimize2,
+  ShieldAlert,
+  X,
+} from 'lucide-react';
 import { useLayer4Store } from '../../state/useLayer4Store';
+import { useLayer8Store } from '../../state/useLayer8Store';
 import { useSpatialStore } from '../../state/useSpatialStore';
 
 interface DesktopScoutBridge {
@@ -10,10 +21,14 @@ interface DesktopScoutBridge {
 export const ScoutBotPipMonitor = React.memo(function ScoutBotPipMonitor() {
   const open = useLayer4Store((s) => s.scoutPipOpen);
   const setScoutPipOpen = useLayer4Store((s) => s.setScoutPipOpen);
-  const runScoutAudit = useLayer4Store((s) => s.runScoutAudit);
   const triggerScoutWafDemo = useLayer4Store((s) => s.triggerScoutWafDemo);
   const resolveScoutHumanAssist = useLayer4Store((s) => s.resolveScoutHumanAssist);
   const setScoutTokenBudget = useLayer4Store((s) => s.setScoutTokenBudget);
+
+  const globalTarget = useLayer8Store((s) => s.globalTarget);
+  const latestPipFrame = useLayer8Store((s) => s.latestPipFrame);
+  const setGlobalTarget = useLayer8Store((s) => s.setGlobalTarget);
+  const runFleetScoutAudit = useLayer8Store((s) => s.runFleetScoutAudit);
 
   const activeTripId = useSpatialStore((s) => s.activeTripId);
   const items = useSpatialStore((s) => s.items);
@@ -34,6 +49,7 @@ export const ScoutBotPipMonitor = React.memo(function ScoutBotPipMonitor() {
   const budget = ctx?.scoutTokenBudget ?? 2400;
   const findings = Object.values(ctx?.scoutFindings ?? {}).sort((a, b) => b.verifiedAt - a.verifiedAt);
   const isExpanded = expanded || humanAssistPending;
+  const isCloud = globalTarget === 'cloud_computer';
 
   const statusLabel = humanAssistPending
     ? 'Paused: Human Assist Required'
@@ -49,13 +65,17 @@ export const ScoutBotPipMonitor = React.memo(function ScoutBotPipMonitor() {
     }
   };
 
+  const handleToggleNode = () => {
+    setGlobalTarget(isCloud ? 'local_machine' : 'cloud_computer');
+  };
+
   return (
     <aside
       aria-label="Sandboxed Scout Workbot PIP Monitor"
       data-testid="scout-bot-pip"
       style={{
-        width: isExpanded ? '480px' : '268px',
-        height: isExpanded ? '380px' : '172px',
+        width: isExpanded ? '480px' : '296px',
+        height: isExpanded ? '400px' : latestPipFrame ? '218px' : '182px',
       }}
       className="fixed bottom-24 right-4 z-40 flex flex-col justify-between overflow-hidden rounded-2xl bg-[#12141C]/90 backdrop-blur-2xl border border-white/12 shadow-[0_20px_54px_rgba(0,0,0,0.72)] p-3 text-[11px] transition-[width,height] duration-200"
     >
@@ -63,9 +83,23 @@ export const ScoutBotPipMonitor = React.memo(function ScoutBotPipMonitor() {
       <div className="flex items-center justify-between gap-1.5">
         <div className="flex items-center gap-1.5 min-w-0">
           <Bot className="h-3.5 w-3.5 text-amber-400 shrink-0" />
-          <span className="font-semibold text-white truncate">Scout Workbot</span>
+          <span className="font-semibold text-white truncate">Scout</span>
+          <button
+            type="button"
+            data-testid="scout-pip-node-toggle"
+            title="Switch Scout execution between Local Machine and Cloud 24/7"
+            onClick={handleToggleNode}
+            className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[9.5px] font-semibold cursor-pointer border shrink-0 ${
+              isCloud
+                ? 'bg-sky-500/20 text-sky-200 border-sky-400/45'
+                : 'bg-amber-400/20 text-amber-200 border-amber-400/45'
+            }`}
+          >
+            {isCloud ? <Cloud className="h-2.5 w-2.5" /> : <Laptop className="h-2.5 w-2.5" />}
+            {isCloud ? 'Cloud 24/7' : 'Local Machine'}
+          </button>
           <span
-            className={`rounded-full px-2 py-0.5 text-[9.5px] font-semibold truncate ${
+            className={`rounded-full px-1.5 py-0.5 text-[9px] font-semibold truncate ${
               humanAssistPending
                 ? 'bg-rose-500/25 text-rose-200 border border-rose-400/45'
                 : busy
@@ -111,11 +145,35 @@ export const ScoutBotPipMonitor = React.memo(function ScoutBotPipMonitor() {
         />
       </div>
 
+      {/* Remote PIP Frame Thumbnail Preview */}
+      {latestPipFrame && (
+        <div
+          data-testid="scout-remote-pip-preview"
+          className="flex items-center gap-2 rounded-lg bg-black/55 border border-sky-400/30 px-2 py-1 my-0.5"
+        >
+          {latestPipFrame.frameDataUrl ? (
+            <img
+              src={latestPipFrame.frameDataUrl}
+              alt={latestPipFrame.title}
+              className="h-8 w-12 rounded object-cover border border-white/15 shrink-0"
+            />
+          ) : (
+            <div className="flex h-8 w-12 items-center justify-center rounded bg-sky-500/15 border border-sky-400/30 font-mono-tabular text-[8.5px] text-sky-200 shrink-0">
+              {latestPipFrame.nodeTarget === 'cloud_computer' ? 'CLOUD' : 'LOCAL'}
+            </div>
+          )}
+          <div className="min-w-0 flex-1">
+            <div className="truncate text-[10px] font-semibold text-white">{latestPipFrame.title}</div>
+            <div className="truncate font-mono-tabular text-[9px] text-zinc-400">{latestPipFrame.statusMessage}</div>
+          </div>
+        </div>
+      )}
+
       {/* Live Findings Ticker */}
       <div className="flex-1 min-h-0 overflow-y-auto oasis-scroll my-1 space-y-1">
         {findings.length === 0 ? (
           <div className="text-[10px] text-zinc-400 truncate">
-            Zero-Tool Tier X DOM distiller (&lt;=900 tok/page). Ready to verify fees &amp; specs.
+            Zero-Tool Tier X DOM distiller (&lt;=900 tok/page). Ready on {isCloud ? 'Cloud 24/7' : 'Local Machine'}.
           </div>
         ) : (
           findings.slice(0, isExpanded ? 5 : 1).map((f) => (
@@ -142,7 +200,8 @@ export const ScoutBotPipMonitor = React.memo(function ScoutBotPipMonitor() {
               Interactive Human-Assist · WAF / CAPTCHA Gate
             </div>
             <p className="text-[11px] text-zinc-300 leading-snug">
-              Sandboxed Scout strictly halts on Cloudflare Turnstile, reCAPTCHA, or bot challenges and never attempts automated bypass. Complete human verification directly, then resume distillation.
+              Sandboxed Scout strictly halts on Cloudflare Turnstile, reCAPTCHA, or bot challenges and never attempts
+              automated bypass. Complete human verification directly, then resume distillation.
             </p>
             {humanAssistPending ? (
               <button
@@ -173,7 +232,7 @@ export const ScoutBotPipMonitor = React.memo(function ScoutBotPipMonitor() {
           onClick={async () => {
             if (!targetItem) return;
             setBusy(true);
-            await runScoutAudit(targetItem);
+            await runFleetScoutAudit(targetItem);
             setBusy(false);
           }}
           className="flex-1 rounded-lg bg-amber-400/20 hover:bg-amber-400/30 border border-amber-400/45 px-2 py-1 text-[10px] font-semibold text-amber-200 whitespace-nowrap cursor-pointer"

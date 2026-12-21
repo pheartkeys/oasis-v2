@@ -1,3 +1,9 @@
+import type { LodStage } from '../spatial/lod';
+import {
+  StripeEscrowAdapter,
+  type CaptureAllIntentsResult,
+  type StripeEscrowIntentRecord,
+} from '../reality/stripeEscrowAdapter';
 import type { OpaquePaymentToken, TripSegment } from '../types';
 import { mintOpaquePaymentToken } from '../types';
 import type {
@@ -89,9 +95,16 @@ export function computeSplitPayShares(
  * - Rolls back partial failures cleanly (voiding issued segments & releasing escrows)
  * - Supports post-booking date shifts & segment cancellations issuing residual `AirlineECredit`s.
  */
+export interface AtomicStripeEscrowResult {
+  order: EscrowOrderRecord;
+  authorizedIntents: StripeEscrowIntentRecord[];
+  captureResult: CaptureAllIntentsResult;
+}
+
 export class OrderOrchestrator {
   private readonly orders = new Map<string, EscrowOrderRecord>();
   private readonly eCredits: AirlineECredit[] = [];
+  private readonly defaultStripeAdapter = new StripeEscrowAdapter();
   private seq = 1;
 
   stageOrder(params: {
@@ -184,6 +197,71 @@ export class OrderOrchestrator {
     order.failureReason = undefined;
     order.updatedAt = Date.now();
     return order;
+  }
+
+  async issueAtomicOrderWithStripeEscrow(params: {
+    orderId: string; lodStage: LodStage; tier3HumanApprovalToken?: string;
+    compareOverlayOpen?: boolean; inCheckout?: boolean; stripeSecretKey?: string;
+    stripeAdapter?: StripeEscrowAdapter; simulatePartialFailure?: boolean; failAtIndex?: number;
+    fetchImpl?: typeof fetch;
+  }): Promise<AtomicStripeEscrowResult> {
+    const token = params.tier3HumanApprovalToken;
+    if (!token?.startsWith('tier3_approved_')) {
+      throw new Error('Tier 3 Human Approval Gate REJECTED: valid tier3_approved_* token required');
+    }
+    const order = this.orders.get(params.orderId);
+    if (!order) throw new Error(`Order "${params.orderId}" not found`);
+
+    const adapter = params.stripeAdapter ?? this.defaultStripeAdapter;
+    const byUser = new Map(order.participants.map((p) => [p.userId, p]));
+    const stagedTokens = order.segmentPlans[0]?.paymentTokens ?? [];
+    const baseShares = order.shares.length > 0
+      ? order.shares
+      : [{ userId: 'primary', name: 'Primary Traveler', sharePct: 100, baseShareUsd: order.totalAmountUsd, sponsoredAmountUsd: 0, amountUsd: order.totalAmountUsd }];
+    const shares = baseShares.map((s, idx) => ({
+      participantUserId: s.userId,
+      amountUsd: s.amountUsd,
+      currency: 'USD' as const,
+      paymentToken: byUser.get(s.userId)?.vaultCardTokenHandle ?? stagedTokens[idx] ??
+        mintOpaquePaymentToken(`share_${sanitizeTokenPart(s.userId)}_${idx + 1}_${this.seq++}`),
+    }));
+
+    const authorizedIntents = await adapter.authorizeSplitPaymentIntents({
+      orderId: order.orderId, tripId: order.tripId, shares, lodStage: params.lodStage,
+      compareOverlayOpen: params.compareOverlayOpen, inCheckout: params.inCheckout,
+      stripeSecretKey: params.stripeSecretKey, fetchImpl: params.fetchImpl,
+    });
+    const captureResult = await adapter.captureAllAuthorizedIntents({
+      orderId: order.orderId, tier3ApprovalToken: token, stripeSecretKey: params.stripeSecretKey,
+      simulatePartialFailure: params.simulatePartialFailure, failAtIndex: params.failAtIndex, fetchImpl: params.fetchImpl,
+    });
+
+    if (!captureResult.ok) {
+      const releasedEscrowTokens: OpaquePaymentToken[] = [];
+      for (const segPlan of order.segmentPlans) {
+        segPlan.status = 'released';
+        releasedEscrowTokens.push(...segPlan.paymentTokens);
+      }
+      order.status = 'rolled_back';
+      order.issuedSegmentIds = [];
+      order.voidedSegmentIds = [];
+      order.releasedEscrowTokens = releasedEscrowTokens;
+      order.failureReason = captureResult.error ?? 'Stripe split-pay escrow capture rollback';
+      order.updatedAt = Date.now();
+      return { order, authorizedIntents, captureResult };
+    }
+
+    for (const segPlan of order.segmentPlans) {
+      segPlan.status = 'issued';
+      segPlan.pnrOrConfirmation = `OAS${String(this.seq++).padStart(4, '0')}`;
+    }
+    order.status = 'issued';
+    order.issuedSegmentIds = order.segmentPlans.map((s) => s.segmentId);
+    order.voidedSegmentIds = [];
+    order.releasedEscrowTokens = [];
+    order.failureReason = undefined;
+    order.updatedAt = Date.now();
+    return { order, authorizedIntents, captureResult };
   }
 
   shiftOrderSegmentDates(orderId: string, segmentId: string, nextCheckIn: string, nextCheckOut: string): SegmentHoldPlan {

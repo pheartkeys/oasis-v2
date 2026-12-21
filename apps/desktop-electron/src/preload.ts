@@ -103,6 +103,22 @@ export interface OasisDesktopBridge {
     }) => Promise<unknown>;
     listHistory: () => Promise<unknown[]>;
   };
+  connectors: {
+    list: (req?: string | { kind?: string }) => Promise<unknown[]>;
+    save: (connector: unknown) => Promise<unknown>;
+    delete: (req: string | { connectorId: string }) => Promise<unknown>;
+    syncAwardWallet: () => Promise<unknown>;
+  };
+  fleet: {
+    listNodes: () => Promise<unknown[]>;
+    saveNode: (node: unknown) => Promise<unknown>;
+  };
+  stripe: {
+    saveIntent: (intent: unknown) => Promise<unknown>;
+    listIntents: (req?: string | { orderId?: string }) => Promise<unknown[]>;
+    updateIntentStatus: (req: { intentId: string; status: string }) => Promise<unknown>;
+    hasLiveKey: () => Promise<boolean>;
+  };
   onDeepLink: (handler: (url: string) => void) => () => void;
 }
 
@@ -191,6 +207,22 @@ const bridge: OasisDesktopBridge = {
   push: {
     notify: (req) => ipcRenderer.invoke('oasis:push:notify', req),
     listHistory: () => ipcRenderer.invoke('oasis:push:listHistory'),
+  },
+  connectors: {
+    list: (req) => ipcRenderer.invoke('oasis:connectors:list', req),
+    save: (connector) => ipcRenderer.invoke('oasis:connectors:save', connector),
+    delete: (req) => ipcRenderer.invoke('oasis:connectors:delete', req),
+    syncAwardWallet: () => ipcRenderer.invoke('oasis:connectors:syncAwardWallet'),
+  },
+  fleet: {
+    listNodes: () => ipcRenderer.invoke('oasis:fleet:listNodes'),
+    saveNode: (node) => ipcRenderer.invoke('oasis:fleet:saveNode', node),
+  },
+  stripe: {
+    saveIntent: (intent) => ipcRenderer.invoke('oasis:stripe:saveIntent', intent),
+    listIntents: (req) => ipcRenderer.invoke('oasis:stripe:listIntents', req),
+    updateIntentStatus: (req) => ipcRenderer.invoke('oasis:stripe:updateIntentStatus', req),
+    hasLiveKey: () => ipcRenderer.invoke('oasis:stripe:hasLiveKey'),
   },
   onDeepLink: (handler) => {
     const listener = (_ev: Electron.IpcRendererEvent, url: string) => handler(url);

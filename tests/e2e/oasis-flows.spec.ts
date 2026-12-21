@@ -213,7 +213,28 @@ test.describe('Oasis v2.0 — Desktop Web, Mobile PWA Offline & Electron E2E Flo
     const afterVaultTicks = await page.getByTestId('x-axis-ticks').innerText();
     expect(afterVaultTicks).not.toBe(beforeVaultTicks);
 
-    // 8. Pan/zoom GPU frame-pacing assertion (24 RAF ticks)
+    // 8. Layer 8: ConnectorsHubModal (all 4 tabs + AwardWallet sync) & ScoutBotPipMonitor Local <-> Cloud toggle
+    await page.getByRole('button', { name: 'Intel' }).click();
+    await page.getByTestId('intel-connectors-hub-btn').click();
+    await expect(page.getByTestId('connectors-hub-modal')).toBeVisible();
+    await page.getByTestId('connectors-tab-bots').click();
+    await page.getByTestId('connectors-tab-awardwallet').click();
+    await page.getByTestId('awardwallet-sync-btn').click();
+    await expect(page.getByTestId('connectors-hub-modal')).toContainText(/Marriott Bonvoy/i);
+    await page.getByTestId('connectors-tab-programs').click();
+    await expect(page.getByTestId('connectors-hub-modal')).toContainText(/Priority Pass/i);
+    await page.getByRole('button', { name: 'Close Connectors Hub' }).click();
+
+    await page.getByRole('button', { name: 'Intel' }).click();
+    await page.getByRole('button', { name: /Scout Bot PIP Monitor/i }).click();
+    await expect(page.getByTestId('scout-bot-pip')).toBeVisible();
+    await page.getByTestId('scout-pip-node-toggle').click();
+    await expect(page.getByTestId('scout-bot-pip')).toContainText(/Cloud/i);
+    await page.getByTestId('scout-pip-node-toggle').click();
+    await expect(page.getByTestId('scout-bot-pip')).toContainText(/Local/i);
+    await page.getByRole('button', { name: 'Close Scout PIP' }).click();
+
+    // 9. Pan/zoom GPU frame-pacing assertion (24 RAF ticks)
     const pacing = await page.evaluate(
       () =>
         new Promise<{ medianMs: number; frames: number }>((resolve) => {
@@ -289,7 +310,7 @@ test.describe('Oasis v2.0 — Desktop Web, Mobile PWA Offline & Electron E2E Flo
     await context.close();
   });
 
-  test('Electron Desktop (_electron.launch): preload bridge, SQLite v6 WAL, 19 packaged skills & 0 renderer errors', async () => {
+  test('Electron Desktop (_electron.launch): preload bridge, SQLite v7 WAL, 19 packaged skills & 0 renderer errors', async () => {
     const tmpUserData = fs.mkdtempSync(path.join(os.tmpdir(), 'oasis-e2e-electron-'));
     const errors: string[] = [];
     const mainEntry = path.join(ROOT_DIR, 'dist-electron/main.mjs');
@@ -329,7 +350,7 @@ test.describe('Oasis v2.0 — Desktop Web, Mobile PWA Offline & Electron E2E Flo
       });
 
       expect(desktopInfo?.isDesktop).toBe(true);
-      expect(desktopInfo?.dbMeta.userVersion).toBe(6);
+      expect(desktopInfo?.dbMeta.userVersion).toBe(7);
       expect(desktopInfo?.dbMeta.journalMode).toBe('wal');
       expect(desktopInfo?.skillsInfo.exists).toBe(true);
       expect(desktopInfo?.skillsInfo.fileCount).toBe(19);

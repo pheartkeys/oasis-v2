@@ -1,0 +1,40 @@
+# Fly.io Always-On Cloud Computer Worker Configuration for Oasis v2
+app = "oasis-cloud-worker"
+primary_region = "sjc"
+kill_signal = "SIGTERM"
+kill_timeout = "10s"
+
+[build]
+  dockerfile = "apps/cloud-worker/Dockerfile"
+
+[env]
+  NODE_ENV = "production"
+  HOST = "0.0.0.0"
+  PORT = "8788"
+  OASIS_CLOUD_PLAYWRIGHT = "1"
+  SCOUT_TOKENS_PER_MIN = "2400"
+
+[http_service]
+  internal_port = 8788
+  force_https = true
+  auto_stop_machines = "off"
+  auto_start_machines = true
+  min_machines_running = 1
+  processes = ["app"]
+
+  [http_service.concurrency]
+    type = "connections"
+    hard_limit = 250
+    soft_limit = 200
+
+  [[http_service.checks]]
+    interval = "15s"
+    timeout = "5s"
+    grace_period = "12s"
+    method = "GET"
+    path = "/health"
+
+[[vm]]
+  memory = "1024mb"
+  cpu_kind = "shared"
+  cpus = 1

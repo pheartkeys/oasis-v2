@@ -4,7 +4,7 @@ export interface SqliteMigration {
   sql: string;
 }
 
-export const LATEST_SQLITE_SCHEMA_VERSION = 6;
+export const LATEST_SQLITE_SCHEMA_VERSION = 7;
 
 export const SQLITE_MIGRATIONS: readonly SqliteMigration[] = [
   {
@@ -155,6 +155,49 @@ export const SQLITE_MIGRATIONS: readonly SqliteMigration[] = [
 
       CREATE INDEX IF NOT EXISTS idx_workspace_invites_trip_expires
         ON workspace_invites(trip_id, expires_at);
+    `,
+  },
+  {
+    version: 7,
+    name: 'layer8_connectors_fleet_stripe',
+    sql: `
+      CREATE TABLE IF NOT EXISTS connectors_config (
+        connector_id TEXT PRIMARY KEY,
+        kind TEXT NOT NULL CHECK (kind IN ('mcp_server', 'plugin', 'bot', 'awardwallet', 'membership')),
+        name TEXT NOT NULL,
+        enabled INTEGER NOT NULL DEFAULT 1,
+        config_json TEXT NOT NULL,
+        updated_at INTEGER NOT NULL
+      );
+
+      CREATE INDEX IF NOT EXISTS idx_connectors_config_kind_enabled
+        ON connectors_config(kind, enabled);
+
+      CREATE TABLE IF NOT EXISTS computer_nodes (
+        node_id TEXT PRIMARY KEY,
+        target TEXT NOT NULL CHECK (target IN ('local_machine', 'cloud_computer')),
+        label TEXT NOT NULL,
+        endpoint_url TEXT,
+        status TEXT NOT NULL DEFAULT 'online',
+        routing_json TEXT NOT NULL DEFAULT '{}',
+        updated_at INTEGER NOT NULL
+      );
+
+      CREATE TABLE IF NOT EXISTS stripe_escrow_intents (
+        intent_id TEXT PRIMARY KEY,
+        order_id TEXT NOT NULL,
+        trip_id TEXT NOT NULL,
+        participant_user_id TEXT NOT NULL,
+        amount_usd REAL NOT NULL,
+        currency TEXT NOT NULL DEFAULT 'USD',
+        payment_token TEXT NOT NULL,
+        capture_method TEXT NOT NULL DEFAULT 'manual',
+        status TEXT NOT NULL,
+        updated_at INTEGER NOT NULL
+      );
+
+      CREATE INDEX IF NOT EXISTS idx_stripe_escrow_intents_order_status
+        ON stripe_escrow_intents(order_id, status);
     `,
   },
 ];

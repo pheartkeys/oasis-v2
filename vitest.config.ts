@@ -9,6 +9,7 @@ export default defineConfig({
     alias: {
       '@oasis/shared': path.resolve(rootDir, 'packages/shared/src'),
       '@oasis/companion-relay': path.resolve(rootDir, 'apps/companion-relay/src'),
+      '@oasis/cloud-worker': path.resolve(rootDir, 'apps/cloud-worker/src'),
     },
   },
   test: {

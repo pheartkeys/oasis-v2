@@ -213,7 +213,7 @@ describe('Layer 7 — User Auth, Forgot Password Replay Protection & Role-Scoped
     tempDirs.push(dir);
     const db = new OasisSqliteStore(path.join(dir, 'oasis-v2.sqlite'));
     expect(db.getUserVersion()).toBe(LATEST_SQLITE_SCHEMA_VERSION);
-    expect(db.getUserVersion()).toBe(6);
+    expect(db.getUserVersion()).toBeGreaterThanOrEqual(6);
 
     const avStore = new AuthVaultSqliteStore(db);
     avStore.upsertAuthSession({

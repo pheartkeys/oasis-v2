@@ -4,6 +4,7 @@ import type {
   LocalLanguageTaxiCardData,
   MultiDocTripRoom,
   MultilingualAllergyCardData,
+  OfflineMapRegionPack,
 } from '@oasis/shared';
 
 export interface QueuedCrdtMutation {
@@ -35,10 +36,11 @@ export interface OfflineOnTripBundle {
 }
 
 const DB_NAME = 'oasis-v2-mobile-vault';
-const DB_VERSION = 2;
+const DB_VERSION = 3;
 const STORE_MUTATIONS = 'queued_crdt_mutations';
 const STORE_PASSES = 'offline_trip_passes';
 const STORE_ONTRIP_BUNDLES = 'ontrip_offline_bundles';
+const STORE_MAP_REGIONS = 'offline_map_regions';
 
 function decodeBase64Bytes(b64: string): Uint8Array {
   if (typeof Buffer !== 'undefined') {
@@ -59,6 +61,7 @@ export class OfflineMobileVault {
   private memMutations = new Map<string, QueuedCrdtMutation>();
   private memPasses = new Map<string, OfflineTripPassSnapshot>();
   private memBundles = new Map<string, OfflineOnTripBundle>();
+  private memMapRegions = new Map<string, OfflineMapRegionPack>();
 
   constructor(namespace = 'default') {
     this.namespace = namespace;
@@ -75,15 +78,10 @@ export class OfflineMobileVault {
         const req = indexedDB.open(DB_NAME, DB_VERSION);
         req.onupgradeneeded = () => {
           const db = req.result;
-          if (!db.objectStoreNames.contains(STORE_MUTATIONS)) {
-            db.createObjectStore(STORE_MUTATIONS, { keyPath: 'id' });
-          }
-          if (!db.objectStoreNames.contains(STORE_PASSES)) {
-            db.createObjectStore(STORE_PASSES, { keyPath: 'tripId' });
-          }
-          if (!db.objectStoreNames.contains(STORE_ONTRIP_BUNDLES)) {
-            db.createObjectStore(STORE_ONTRIP_BUNDLES, { keyPath: 'tripId' });
-          }
+          if (!db.objectStoreNames.contains(STORE_MUTATIONS)) db.createObjectStore(STORE_MUTATIONS, { keyPath: 'id' });
+          if (!db.objectStoreNames.contains(STORE_PASSES)) db.createObjectStore(STORE_PASSES, { keyPath: 'tripId' });
+          if (!db.objectStoreNames.contains(STORE_ONTRIP_BUNDLES)) db.createObjectStore(STORE_ONTRIP_BUNDLES, { keyPath: 'tripId' });
+          if (!db.objectStoreNames.contains(STORE_MAP_REGIONS)) db.createObjectStore(STORE_MAP_REGIONS, { keyPath: 'tripId' });
         };
         req.onsuccess = () => resolve(req.result);
         req.onerror = () => resolve(null);
@@ -159,47 +157,36 @@ export class OfflineMobileVault {
 
   public async getTripPassSnapshot(tripId: string): Promise<OfflineTripPassSnapshot | null> {
     const db = await this.openDb();
-    if (db) {
-      return new Promise<OfflineTripPassSnapshot | null>((resolve) => {
-        const tx = db.transaction(STORE_PASSES, 'readonly');
-        const req = tx.objectStore(STORE_PASSES).get(tripId);
-        req.onsuccess = () => {
-          db.close();
-          resolve((req.result as OfflineTripPassSnapshot | undefined) ?? this.memPasses.get(tripId) ?? null);
-        };
-        req.onerror = () => { db.close(); resolve(this.memPasses.get(tripId) ?? null); };
-      });
-    }
-    return this.memPasses.get(tripId) ?? null;
+    if (!db) return this.memPasses.get(tripId) ?? null;
+    return new Promise<OfflineTripPassSnapshot | null>((resolve) => {
+      const tx = db.transaction(STORE_PASSES, 'readonly');
+      const req = tx.objectStore(STORE_PASSES).get(tripId);
+      req.onsuccess = () => { db.close(); resolve((req.result as OfflineTripPassSnapshot | undefined) ?? this.memPasses.get(tripId) ?? null); };
+      req.onerror = () => { db.close(); resolve(this.memPasses.get(tripId) ?? null); };
+    });
   }
 
   public async cacheOnTripBundle(bundle: OfflineOnTripBundle): Promise<void> {
     this.memBundles.set(bundle.tripId, bundle);
     const db = await this.openDb();
-    if (db) {
-      await new Promise<void>((resolve) => {
-        const tx = db.transaction(STORE_ONTRIP_BUNDLES, 'readwrite');
-        tx.objectStore(STORE_ONTRIP_BUNDLES).put(bundle);
-        tx.oncomplete = () => { db.close(); resolve(); };
-        tx.onerror = () => { db.close(); resolve(); };
-      });
-    }
+    if (!db) return;
+    await new Promise<void>((resolve) => {
+      const tx = db.transaction(STORE_ONTRIP_BUNDLES, 'readwrite');
+      tx.objectStore(STORE_ONTRIP_BUNDLES).put(bundle);
+      tx.oncomplete = () => { db.close(); resolve(); };
+      tx.onerror = () => { db.close(); resolve(); };
+    });
   }
 
   public async getOnTripBundle(tripId: string): Promise<OfflineOnTripBundle | null> {
     const db = await this.openDb();
-    if (db) {
-      return new Promise<OfflineOnTripBundle | null>((resolve) => {
-        const tx = db.transaction(STORE_ONTRIP_BUNDLES, 'readonly');
-        const req = tx.objectStore(STORE_ONTRIP_BUNDLES).get(tripId);
-        req.onsuccess = () => {
-          db.close();
-          resolve((req.result as OfflineOnTripBundle | undefined) ?? this.memBundles.get(tripId) ?? null);
-        };
-        req.onerror = () => { db.close(); resolve(this.memBundles.get(tripId) ?? null); };
-      });
-    }
-    return this.memBundles.get(tripId) ?? null;
+    if (!db) return this.memBundles.get(tripId) ?? null;
+    return new Promise<OfflineOnTripBundle | null>((resolve) => {
+      const tx = db.transaction(STORE_ONTRIP_BUNDLES, 'readonly');
+      const req = tx.objectStore(STORE_ONTRIP_BUNDLES).get(tripId);
+      req.onsuccess = () => { db.close(); resolve((req.result as OfflineOnTripBundle | undefined) ?? this.memBundles.get(tripId) ?? null); };
+      req.onerror = () => { db.close(); resolve(this.memBundles.get(tripId) ?? null); };
+    });
   }
 
   public async reconcileOfflineCrdtQueue(
@@ -228,6 +215,29 @@ export class OfflineMobileVault {
       appliedCount: appliedIds.length,
       remainingCount: Math.max(0, queued.length - appliedIds.length),
     };
+  }
+
+  public async saveOfflineMapRegion(pack: OfflineMapRegionPack): Promise<void> {
+    this.memMapRegions.set(pack.tripId, pack);
+    const db = await this.openDb();
+    if (!db) return;
+    await new Promise<void>((resolve) => {
+      const tx = db.transaction(STORE_MAP_REGIONS, 'readwrite');
+      tx.objectStore(STORE_MAP_REGIONS).put(pack);
+      tx.oncomplete = () => { db.close(); resolve(); };
+      tx.onerror = () => { db.close(); resolve(); };
+    });
+  }
+
+  public async getOfflineMapRegion(tripId: string): Promise<OfflineMapRegionPack | null> {
+    const db = await this.openDb();
+    if (!db) return this.memMapRegions.get(tripId) ?? null;
+    return new Promise<OfflineMapRegionPack | null>((resolve) => {
+      const tx = db.transaction(STORE_MAP_REGIONS, 'readonly');
+      const req = tx.objectStore(STORE_MAP_REGIONS).get(tripId);
+      req.onsuccess = () => { db.close(); resolve((req.result as OfflineMapRegionPack | undefined) ?? this.memMapRegions.get(tripId) ?? null); };
+      req.onerror = () => { db.close(); resolve(this.memMapRegions.get(tripId) ?? null); };
+    });
   }
 
   public getQueueCountSync(tripId?: string): number {
