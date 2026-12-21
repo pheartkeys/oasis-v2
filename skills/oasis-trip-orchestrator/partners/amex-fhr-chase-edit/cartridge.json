@@ -1,0 +1,160 @@
+{
+  "$schema": "../../references/partner-cartridge-schema.json",
+  "schemaVersion": "2.0.0",
+  "overlayId": "partner:amex_fhr_chase_edit",
+  "brandName": "Amex FHR / THC & Chase The Edit",
+  "ecosystemBrands": [
+    "Amex Fine Hotels + Resorts",
+    "Amex The Hotel Collection",
+    "Chase The Edit"
+  ],
+  "linkedLoyaltyProgram": "Membership Rewards & Ultimate Rewards",
+  "exchangeNetworks": [],
+  "effectiveYear": "2026-2027",
+  "rolloutVerificationNote": "Verify eligible prepaid portal channel, minimum-night requirements (THC 2+ nights; FHR 1+ night), and remaining annual/semiannual statement credit caps prior to checkout.",
+  "valuationBaselines": {
+    "currency": "USD",
+    "maintenanceFeePerPoint": 0.02,
+    "annualClubDuesRange": {
+      "min": 550,
+      "max": 695
+    },
+    "bonvoyPointBaselineUsd": 0.015,
+    "dilutionWarningMaxRatio": 1.5,
+    "marginalTaxEstimatePerNightUsd": {
+      "min": 20,
+      "max": 65
+    }
+  },
+  "fifoBurnOrder": [
+    "annualStatementCredit",
+    "propertyExperienceCredit",
+    "dailyBreakfastBenefit",
+    "pointsBoostTransfer",
+    "directPrepaidCash"
+  ],
+  "tiers": [
+    {
+      "tierId": "Amex_THC",
+      "minAnnualPoints": 0,
+      "maxAnnualPoints": 99,
+      "requiresDeveloperQualifying": false,
+      "linkedHotelTier": "THC_100_Credit_2NtMin",
+      "advanceBookingWindows": {
+        "minStayNights": 2,
+        "prepaidCreditWindowMonths": 12
+      },
+      "preferredWaitlistPriority": null,
+      "bankingDeadlineDaysBeforeUseYearEnd": 30,
+      "bankedPointsValidityMonths": 0,
+      "autoBankOptInPercent": 0,
+      "holdingAccountWindowDays": 0,
+      "lastMinuteDiscountPercent": 0,
+      "lastMinuteDiscountWindowDays": 0,
+      "ownerCashRentalDiscountPercent": {
+        "min": 0,
+        "max": 10
+      },
+      "bonvoyConversionMaxPercent": 100,
+      "bonvoyConversionRatio": 1,
+      "enrolledWeekElectionDeadline": "12-31"
+    },
+    {
+      "tierId": "Amex_FHR",
+      "minAnnualPoints": 100,
+      "maxAnnualPoints": 199,
+      "requiresDeveloperQualifying": false,
+      "linkedHotelTier": "FHR_4PM_Guaranteed_Breakfast_100Credit",
+      "advanceBookingWindows": {
+        "minStayNights": 1,
+        "guaranteedLateCheckoutHour": 16,
+        "prepaidCreditWindowMonths": 12
+      },
+      "preferredWaitlistPriority": 2,
+      "bankingDeadlineDaysBeforeUseYearEnd": 30,
+      "bankedPointsValidityMonths": 0,
+      "autoBankOptInPercent": 0,
+      "holdingAccountWindowDays": 0,
+      "lastMinuteDiscountPercent": 0,
+      "lastMinuteDiscountWindowDays": 0,
+      "ownerCashRentalDiscountPercent": {
+        "min": 0,
+        "max": 15
+      },
+      "bonvoyConversionMaxPercent": 100,
+      "bonvoyConversionRatio": 1,
+      "enrolledWeekElectionDeadline": "12-31"
+    },
+    {
+      "tierId": "Chase_The_Edit",
+      "minAnnualPoints": 200,
+      "maxAnnualPoints": 299,
+      "requiresDeveloperQualifying": false,
+      "linkedHotelTier": "Edit_100_Credit_Daily_Breakfast",
+      "advanceBookingWindows": {
+        "minStayNights": 2,
+        "pointsBoostMinCents": 2.0,
+        "prepaidCreditWindowMonths": 12
+      },
+      "preferredWaitlistPriority": 2,
+      "bankingDeadlineDaysBeforeUseYearEnd": 30,
+      "bankedPointsValidityMonths": 0,
+      "autoBankOptInPercent": 0,
+      "holdingAccountWindowDays": 0,
+      "lastMinuteDiscountPercent": 0,
+      "lastMinuteDiscountWindowDays": 0,
+      "ownerCashRentalDiscountPercent": {
+        "min": 0,
+        "max": 15
+      },
+      "bonvoyConversionMaxPercent": 100,
+      "bonvoyConversionRatio": 1,
+      "enrolledWeekElectionDeadline": "12-31"
+    },
+    {
+      "tierId": "Dual_FHR_Edit",
+      "minAnnualPoints": 300,
+      "maxAnnualPoints": null,
+      "requiresDeveloperQualifying": false,
+      "linkedHotelTier": "FHR_Plus_Edit_Max_Perks",
+      "advanceBookingWindows": {
+        "minStayNights": 1,
+        "guaranteedLateCheckoutHour": 16,
+        "pointsBoostMinCents": 2.0,
+        "prepaidCreditWindowMonths": 12
+      },
+      "preferredWaitlistPriority": 1,
+      "bankingDeadlineDaysBeforeUseYearEnd": 15,
+      "bankedPointsValidityMonths": 0,
+      "autoBankOptInPercent": 0,
+      "holdingAccountWindowDays": 0,
+      "lastMinuteDiscountPercent": 0,
+      "lastMinuteDiscountWindowDays": 0,
+      "ownerCashRentalDiscountPercent": {
+        "min": 0,
+        "max": 20
+      },
+      "bonvoyConversionMaxPercent": 100,
+      "bonvoyConversionRatio": 1,
+      "enrolledWeekElectionDeadline": "12-31"
+    }
+  ],
+  "watcherTriggers": {
+    "bankingCliffAlertDays": [
+      60,
+      15
+    ],
+    "cancellationChurnWindowDays": 14,
+    "lastMinuteRepriceCheckDays": [
+      30,
+      7
+    ],
+    "holdingAccountRescueEnabled": false
+  },
+  "uiTokens": {
+    "ring1Badge": "FHR / The Edit",
+    "ring2Badge": "Hotel Collection",
+    "ring3Badge": "Open Market",
+    "accentHex": "#10B981"
+  }
+}

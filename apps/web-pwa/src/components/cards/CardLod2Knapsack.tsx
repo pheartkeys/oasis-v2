@@ -30,6 +30,7 @@ import {
   WalkTransitDriveMiniMap,
 } from './CardMicroWidgets';
 import { DecodedGlassImage } from './DecodedGlassImage';
+import { SponsoredCardBadge } from '../marketplace/SponsoredCardBadge';
 import {
   LocalLanguageTaxiCard,
   MultilingualAllergyCard,
@@ -190,6 +191,7 @@ export const CardLod2Knapsack = React.memo(function CardLod2Knapsack({
                 {pill}
               </span>
             ))}
+            <SponsoredCardBadge itemId={item.id} compact />
           </div>
 
           <div className="flex items-center gap-1 shrink-0">

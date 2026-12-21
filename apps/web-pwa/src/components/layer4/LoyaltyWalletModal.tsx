@@ -1,10 +1,11 @@
 import React, { useMemo, useState } from 'react';
-import { AlertTriangle, Bell, CreditCard, ShieldCheck, Sparkles, Wallet, X } from 'lucide-react';
+import { AlertTriangle, Bell, CreditCard, Layers, ShieldCheck, Sparkles, Wallet, X } from 'lucide-react';
 import {
-  computeEffectiveCostBreakdown, computeMvcFifoBurnPlan, DEFAULT_LOYALTY_WALLET,
-  evaluateBonvoyConversionDilution, getMvcTierRule, MVC_ABOUND_CARTRIDGE,
+  BUILTIN_PARTNER_CARTRIDGES, computeEffectiveCostBreakdown, computeMvcFifoBurnPlan, DEFAULT_LOYALTY_WALLET,
+  evaluateBonvoyConversionDilution, getMvcTierRule, MVC_ABOUND_CARTRIDGE, stackPartnerCartridges,
   type AboundTierId, type LoyaltyWalletProfile,
 } from '@oasis/shared';
+import { useLayer10Store } from '../../state/useLayer10Store';
 import { useLayer4Store } from '../../state/useLayer4Store';
 import { useSpatialStore } from '../../state/useSpatialStore';
 
@@ -23,8 +24,13 @@ export const LoyaltyWalletModal = React.memo(function LoyaltyWalletModal() {
   const focusedItemId = useSpatialStore((s) => s.focusedItemId);
   const ctx = useLayer4Store((s) => s.contexts[activeTripId]);
 
-  const [tab, setTab] = useState<'cards' | 'mvc'>('cards');
+  const [tab, setTab] = useState<'cards' | 'mvc' | 'stack'>('cards');
   const [convertClubPts, setConvertClubPts] = useState(2500);
+  const activeCartridges = useLayer10Store((s) => s.activeCartridges);
+  const customCartridges = useLayer10Store((s) => s.customCartridges);
+  const toggleCartridge = useLayer10Store((s) => s.toggleCartridge);
+  const setCartridgeTier = useLayer10Store((s) => s.setCartridgeTier);
+  const allCartridges = useMemo(() => [...BUILTIN_PARTNER_CARTRIDGES, ...customCartridges], [customCartridges]);
 
   const wallet = ctx?.wallet ?? DEFAULT_LOYALTY_WALLET;
   const scopeMode = ctx?.partnerScopeMode ?? 'all_market_enriched';
@@ -44,6 +50,10 @@ export const LoyaltyWalletModal = React.memo(function LoyaltyWalletModal() {
     [buckets, mvcTier, wallet.mvcDeveloperQualifying],
   );
   const dilution = useMemo(() => evaluateBonvoyConversionDilution(mvcTier, convertClubPts), [convertClubPts, mvcTier]);
+  const stacked = useMemo(
+    () => (previewItem ? stackPartnerCartridges({ item: previewItem, wallet, activeCartridges, customCartridges }) : null),
+    [activeCartridges, customCartridges, previewItem, wallet],
+  );
 
   if (!open) return null;
   const feePerPt = MVC_ABOUND_CARTRIDGE.valuationBaselines.maintenanceFeePerPoint;
@@ -66,6 +76,11 @@ export const LoyaltyWalletModal = React.memo(function LoyaltyWalletModal() {
               className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11.5px] font-semibold cursor-pointer ${tab === 'mvc' ? 'bg-amber-400 text-[#090A0F]' : 'bg-white/[0.07] text-zinc-300 hover:text-white'}`}
             >
               <Sparkles className="h-3.5 w-3.5" /> MVC Abound · {MVC_ABOUND_CARTRIDGE.overlayId}
+            </button>
+            <button type="button" data-testid="wallet-tab-stack" onClick={() => setTab('stack')}
+              className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11.5px] font-semibold cursor-pointer ${tab === 'stack' ? 'bg-amber-400 text-[#090A0F]' : 'bg-white/[0.07] text-zinc-300 hover:text-white'}`}
+            >
+              <Layers className="h-3.5 w-3.5" /> Cartridge Stack ({allCartridges.length})
             </button>
           </div>
           <button type="button" aria-label="Close loyalty wallet" onClick={() => setLoyaltyWalletOpen(false)} className="rounded-full bg-white/10 p-1.5 text-zinc-300 hover:text-white cursor-pointer">
@@ -144,7 +159,7 @@ export const LoyaltyWalletModal = React.memo(function LoyaltyWalletModal() {
                 </div>
               )}
             </>
-          ) : (
+          ) : tab === 'mvc' ? (
             <>
               <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-amber-400/10 border border-amber-400/35 p-3">
                 <div>
@@ -252,6 +267,92 @@ export const LoyaltyWalletModal = React.memo(function LoyaltyWalletModal() {
                 ))}
               </div>
             </>
+          ) : (
+            <div className="space-y-3">
+              <div className="rounded-xl bg-amber-400/10 border border-amber-400/35 p-3 flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <div className="font-semibold text-amber-200">Multi-Cartridge Stacking Engine</div>
+                  <div className="text-[11px] text-zinc-300">Combine multiple memberships with strict exclusive-perk deduplication.</div>
+                </div>
+                {stacked && (
+                  <span className="font-mono-tabular text-[13px] font-bold text-emerald-300">
+                    Saves ${stacked.totalStackedSavingsUsd.toLocaleString()} ({stacked.activeOverlayIds.length} active)
+                  </span>
+                )}
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                {allCartridges.map((c) => {
+                  const sel = activeCartridges.find((a) => a.overlayId === c.overlayId);
+                  const enabled = sel?.enabled === true;
+                  const tierId = sel?.tierId ?? c.tiers[0]?.tierId ?? '';
+                  return (
+                    <div key={c.overlayId} className={`rounded-xl border p-3 space-y-2 ${enabled ? 'bg-amber-400/10 border-amber-400/45' : 'bg-black/45 border-white/12'}`}>
+                      <label className="flex items-start justify-between gap-2 cursor-pointer">
+                        <div className="min-w-0">
+                          <div className="font-semibold text-white truncate">{c.brandName}</div>
+                          <div className="text-[10px] font-mono-tabular text-zinc-400 truncate">{c.overlayId}</div>
+                        </div>
+                        <input
+                          type="checkbox"
+                          data-testid={`stack-toggle-${c.overlayId}`}
+                          checked={enabled}
+                          onChange={() => toggleCartridge(c.overlayId)}
+                          className="accent-amber-400 h-4 w-4 shrink-0 mt-0.5"
+                        />
+                      </label>
+                      <select
+                        value={tierId}
+                        onChange={(e) => setCartridgeTier(c.overlayId, e.target.value)}
+                        className="w-full rounded-lg bg-[#090A0F] border border-white/12 px-2 py-1 text-[11px] text-white outline-none"
+                      >
+                        {c.tiers.map((t) => (
+                          <option key={t.tierId} value={t.tierId}>{t.tierId.replace(/_/g, ' ')}</option>
+                        ))}
+                      </select>
+                    </div>
+                  );
+                })}
+              </div>
+              {stacked && previewItem && (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <div className="rounded-xl bg-black/50 border border-emerald-400/35 p-3 space-y-1.5">
+                    <div className="flex items-center justify-between font-semibold text-emerald-200">
+                      <span>Applied Perks ({stacked.appliedPerks.length})</span>
+                      <span className="font-mono-tabular text-[10.5px] text-zinc-400 truncate max-w-[160px]">{previewItem.title}</span>
+                    </div>
+                    {stacked.appliedPerks.length === 0 ? (
+                      <div className="text-[11px] text-zinc-400">No active perks apply to this item yet.</div>
+                    ) : stacked.appliedPerks.map((p) => (
+                      <div key={p.sourceId} className="rounded-lg bg-white/[0.04] border border-white/10 px-2.5 py-1.5 flex items-center justify-between gap-2 text-[10.5px]">
+                        <div className="min-w-0">
+                          <div className="text-white font-medium truncate">{p.sourceLabel}</div>
+                          <div className="text-zinc-400 font-mono-tabular text-[9.5px]">{p.slot}</div>
+                        </div>
+                        <span className="font-mono-tabular font-bold text-emerald-300 shrink-0">-${p.valueUsd}</span>
+                      </div>
+                    ))}
+                  </div>
+                  <div data-testid="stacked-superseded-perks" className="rounded-xl bg-black/50 border border-amber-400/30 p-3 space-y-1.5">
+                    <div className="font-semibold text-amber-200">
+                      Deduplicated / Superseded Perks ({stacked.supersededPerks.length})
+                    </div>
+                    {stacked.supersededPerks.length === 0 ? (
+                      <div className="text-[11px] text-zinc-400">Enable overlapping cartridges to inspect non-double-counted deduplication.</div>
+                    ) : stacked.supersededPerks.map((p) => (
+                      <div key={`${p.sourceId}-sup`} className="rounded-lg bg-amber-400/8 border border-amber-400/20 px-2.5 py-1.5 text-[10.5px]">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-zinc-200 line-through truncate">{p.sourceLabel}</span>
+                          <span className="font-mono-tabular text-amber-300 shrink-0">-${p.valueUsd}</span>
+                        </div>
+                        <div className="text-[9.5px] text-zinc-400 truncate">
+                          {p.slot} · Superseded by {p.supersededBy}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
           )}
         </div>
       </div>

@@ -7,6 +7,7 @@ import {
 } from '@oasis/shared';
 import { useSpatialStore } from '../../state/useSpatialStore';
 import { DecodedGlassImage } from './DecodedGlassImage';
+import { SponsoredCardBadge } from '../marketplace/SponsoredCardBadge';
 
 export interface CompareWorkbenchOverlayProps {
   swapCandidates: MosaicItem[];
@@ -210,6 +211,7 @@ export const CompareWorkbenchOverlay = React.memo(function CompareWorkbenchOverl
                   </div>
                 </div>
                 <div className="p-2.5 space-y-2">
+                  <SponsoredCardBadge itemId={item.id} compact />
                   {!isOverrideMode && (
                     <select
                       aria-label={`Swap candidate ${slotIdx + 1}`}

@@ -3,6 +3,7 @@ import { Building2, CheckCircle2, Database, MailPlus, RefreshCw, TrendingUp } fr
 import { computeVoEnterpriseYieldState } from '@oasis/shared';
 import { useLayer5Store } from '../../../state/useLayer5Store';
 import { useSpatialStore } from '../../../state/useSpatialStore';
+import { CartridgeStudioPanel } from '../../marketplace/CartridgeStudioPanel';
 
 export const VoEnterpriseConsole = React.memo(function VoEnterpriseConsole() {
   const items = useSpatialStore((s) => s.items);
@@ -158,6 +159,8 @@ export const VoEnterpriseConsole = React.memo(function VoEnterpriseConsole() {
           <MailPlus className="h-3.5 w-3.5" /> Stage White-Glove Outreach (Tier 2)
         </button>
       </section>
+
+      <CartridgeStudioPanel />
     </div>
   );
 });

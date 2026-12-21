@@ -5,6 +5,42 @@ import type { OpportunityAlertPill } from './intelligenceTypes';
 const DEFAULT_MIN_WEIGHT_SHIFT_RATIO = 0.1; // 10% weight-shift damper
 const DEFAULT_BATCH_WINDOW_MS = 1600; // 1600ms background reflow batch
 const MAX_AMBIENT_OPPORTUNITY_PILLS = 2;
+export const MAX_COMMERCIAL_CARDS_PER_VIEWPORT = 1;
+
+/**
+ * Enforces `<= 1` commercial card inside any 4–6 card `LOD 2B` viewport neighborhood
+ * (and at most 1 per 6 visible cards on wider grids), strictly in `opportunity_probe` slots.
+ */
+export function enforceCommercialViewportDensityCap<
+  T extends { itemId: string; portfolioRole?: string },
+>(
+  candidates: readonly T[],
+  viewportCardCount = 6,
+): { allowed: Array<T & { assignedSlot: 'opportunity_probe' }>; cappedIds: string[] } {
+  const maxAllowed =
+    viewportCardCount <= 0
+      ? 0
+      : viewportCardCount <= 6
+        ? MAX_COMMERCIAL_CARDS_PER_VIEWPORT
+        : Math.max(MAX_COMMERCIAL_CARDS_PER_VIEWPORT, Math.floor(viewportCardCount / 6));
+
+  const prioritized = [...candidates].sort((a, b) => {
+    const aProbe = !a.portfolioRole || a.portfolioRole === 'opportunity_probe' ? 0 : 1;
+    const bProbe = !b.portfolioRole || b.portfolioRole === 'opportunity_probe' ? 0 : 1;
+    return aProbe - bProbe;
+  });
+
+  const allowed: Array<T & { assignedSlot: 'opportunity_probe' }> = [];
+  const cappedIds: string[] = [];
+  for (const candidate of prioritized) {
+    if (allowed.length < maxAllowed) {
+      allowed.push({ ...candidate, assignedSlot: 'opportunity_probe' });
+    } else {
+      cappedIds.push(candidate.itemId);
+    }
+  }
+  return { allowed, cappedIds };
+}
 
 export interface ReflowCheckInput {
   prevWeights: Record<SalienceDimensionKey, number>;
@@ -141,5 +177,12 @@ export class AttentionGovernor {
       .map((entry) => entry.pill);
 
     return { criticalAlerts, ambientPills: ambientScored };
+  }
+
+  public enforceCommercialDensityCap<T extends { itemId: string; portfolioRole?: string }>(
+    candidates: readonly T[],
+    viewportCardCount = 6,
+  ): { allowed: Array<T & { assignedSlot: 'opportunity_probe' }>; cappedIds: string[] } {
+    return enforceCommercialViewportDensityCap(candidates, viewportCardCount);
   }
 }

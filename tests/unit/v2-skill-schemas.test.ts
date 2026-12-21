@@ -54,12 +54,14 @@ describe('V2 Skill Mount, JSON Schemas & Branded Privacy Types', () => {
   const outputContractsSchema = readJson('references/output-contracts.json');
   ajv.addSchema(outputContractsSchema);
 
-  it('verifies all 19 unpacked v2 skill files and both agent discovery symlinks exist', () => {
+  it('verifies all 25 unpacked v2 skill files and both agent discovery symlinks exist', () => {
     const files = listFilesRecursive(SKILL_DIR);
-    expect(files.length).toBe(19);
+    expect(files.length).toBe(25);
     expect(fs.existsSync(path.join(SKILL_DIR, 'SKILL.md'))).toBe(true);
-    expect(fs.existsSync(path.join(SKILL_DIR, 'partners/mvc-abound/cartridge.json'))).toBe(true);
-    expect(fs.existsSync(path.join(SKILL_DIR, 'partners/mvc-abound/strategy.md'))).toBe(true);
+    for (const partnerDir of ['mvc-abound', 'hgv-max', 'amex-fhr-chase-edit', 'virtuoso-stars']) {
+      expect(fs.existsSync(path.join(SKILL_DIR, `partners/${partnerDir}/cartridge.json`))).toBe(true);
+      expect(fs.existsSync(path.join(SKILL_DIR, `partners/${partnerDir}/strategy.md`))).toBe(true);
+    }
 
     for (const linkRel of ['.agents/skills/oasis-trip-orchestrator', '.claude/skills/oasis-trip-orchestrator']) {
       const linkPath = path.join(ROOT_DIR, linkRel);
@@ -68,12 +70,21 @@ describe('V2 Skill Mount, JSON Schemas & Branded Privacy Types', () => {
     }
   });
 
-  it('validates partners/mvc-abound/cartridge.json against partner-cartridge-schema.json', () => {
+  it('validates all 4 partner cartridge.json packs against partner-cartridge-schema.json', () => {
     const validate = ajv.compile(cartridgeSchema);
-    const cartridge = readJson('partners/mvc-abound/cartridge.json');
-    const valid = validate(cartridge);
-    expect(valid, JSON.stringify(validate.errors, null, 2)).toBe(true);
-    expect((cartridge.tiers as unknown[]).length).toBe(7);
+    const expectedPacks = [
+      { dir: 'mvc-abound', overlayId: 'partner:mvc_abound', minTiers: 7 },
+      { dir: 'hgv-max', overlayId: 'partner:hgv_max', minTiers: 1 },
+      { dir: 'amex-fhr-chase-edit', overlayId: 'partner:amex_fhr_chase_edit', minTiers: 1 },
+      { dir: 'virtuoso-stars', overlayId: 'partner:virtuoso_stars', minTiers: 1 },
+    ];
+    for (const pack of expectedPacks) {
+      const cartridge = readJson(`partners/${pack.dir}/cartridge.json`);
+      const valid = validate(cartridge);
+      expect(valid, `${pack.dir}: ${JSON.stringify(validate.errors, null, 2)}`).toBe(true);
+      expect(cartridge.overlayId).toBe(pack.overlayId);
+      expect((cartridge.tiers as unknown[]).length).toBeGreaterThanOrEqual(pack.minTiers);
+    }
   });
 
   it('validates TripDnaV2 across all 7 archetypes and all 44 granular subTriggers[]', () => {

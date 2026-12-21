@@ -81,3 +81,8 @@ export * from './digitalLife/inboxSyncAdapter';
 export * from './digitalLife/calendarTwoWaySync';
 export * from './digitalLife/liveTelecomAdapter';
 export * from './digitalLife/memoriesEngine';
+export * from './domain/partnerCartridgeRegistry';
+export * from './domain/cartridgeStacker';
+export * from './marketplace/marketplaceTypes';
+export * from './marketplace/sweepstakesRules';
+export * from './marketplace/sponsoredCardEngine';

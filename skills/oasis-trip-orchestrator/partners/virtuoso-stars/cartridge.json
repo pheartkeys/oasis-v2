@@ -1,0 +1,157 @@
+{
+  "$schema": "../../references/partner-cartridge-schema.json",
+  "schemaVersion": "2.0.0",
+  "overlayId": "partner:virtuoso_stars",
+  "brandName": "Virtuoso, STARS & Preferred Partner",
+  "ecosystemBrands": [
+    "Virtuoso",
+    "Marriott STARS & Luminous",
+    "Four Seasons Preferred Partner",
+    "Belmond Bellini Club"
+  ],
+  "linkedLoyaltyProgram": "Advisor Consortium Preferred",
+  "exchangeNetworks": [],
+  "effectiveYear": "2026-2027",
+  "rolloutVerificationNote": "Confirm agency accreditation and property-specific preferred partner participation prior to promising confirmed-at-booking upgrades, VIP welcome amenities, or Belmond Bellini $500 stay vouchers.",
+  "valuationBaselines": {
+    "currency": "USD",
+    "maintenanceFeePerPoint": 0.0,
+    "annualClubDuesRange": {
+      "min": 0,
+      "max": 0
+    },
+    "bonvoyPointBaselineUsd": 0.008,
+    "dilutionWarningMaxRatio": 1.2,
+    "marginalTaxEstimatePerNightUsd": {
+      "min": 25,
+      "max": 75
+    }
+  },
+  "fifoBurnOrder": [
+    "preferredPartnerCredit",
+    "complimentaryBreakfast",
+    "confirmedUpgradePriority",
+    "advisorVipAmenity",
+    "bestAvailableRate"
+  ],
+  "tiers": [
+    {
+      "tierId": "Virtuoso_Client",
+      "minAnnualPoints": 0,
+      "maxAnnualPoints": 99,
+      "requiresDeveloperQualifying": false,
+      "linkedHotelTier": "Virtuoso_100_Credit_Daily_Breakfast",
+      "advanceBookingWindows": {
+        "flexibleRateWindowMonths": 18,
+        "confirmedUpgradeEligible": false
+      },
+      "preferredWaitlistPriority": 3,
+      "bankingDeadlineDaysBeforeUseYearEnd": 30,
+      "bankedPointsValidityMonths": 0,
+      "autoBankOptInPercent": 0,
+      "holdingAccountWindowDays": 0,
+      "lastMinuteDiscountPercent": 0,
+      "lastMinuteDiscountWindowDays": 0,
+      "ownerCashRentalDiscountPercent": {
+        "min": 0,
+        "max": 0
+      },
+      "bonvoyConversionMaxPercent": 0,
+      "bonvoyConversionRatio": 1,
+      "enrolledWeekElectionDeadline": "12-31"
+    },
+    {
+      "tierId": "Marriott_STARS_Luminous",
+      "minAnnualPoints": 100,
+      "maxAnnualPoints": 199,
+      "requiresDeveloperQualifying": false,
+      "linkedHotelTier": "STARS_100_Credit_VIP_Upgrade",
+      "advanceBookingWindows": {
+        "flexibleRateWindowMonths": 18,
+        "confirmedUpgradeEligible": true
+      },
+      "preferredWaitlistPriority": 2,
+      "bankingDeadlineDaysBeforeUseYearEnd": 30,
+      "bankedPointsValidityMonths": 0,
+      "autoBankOptInPercent": 0,
+      "holdingAccountWindowDays": 0,
+      "lastMinuteDiscountPercent": 0,
+      "lastMinuteDiscountWindowDays": 0,
+      "ownerCashRentalDiscountPercent": {
+        "min": 0,
+        "max": 0
+      },
+      "bonvoyConversionMaxPercent": 0,
+      "bonvoyConversionRatio": 1,
+      "enrolledWeekElectionDeadline": "12-31"
+    },
+    {
+      "tierId": "Four_Seasons_Preferred",
+      "minAnnualPoints": 200,
+      "maxAnnualPoints": 299,
+      "requiresDeveloperQualifying": false,
+      "linkedHotelTier": "FSPP_Daily_Breakfast_Priority_Upgrade",
+      "advanceBookingWindows": {
+        "flexibleRateWindowMonths": 18,
+        "confirmedUpgradeEligible": true
+      },
+      "preferredWaitlistPriority": 1,
+      "bankingDeadlineDaysBeforeUseYearEnd": 15,
+      "bankedPointsValidityMonths": 0,
+      "autoBankOptInPercent": 0,
+      "holdingAccountWindowDays": 0,
+      "lastMinuteDiscountPercent": 0,
+      "lastMinuteDiscountWindowDays": 0,
+      "ownerCashRentalDiscountPercent": {
+        "min": 0,
+        "max": 0
+      },
+      "bonvoyConversionMaxPercent": 0,
+      "bonvoyConversionRatio": 1,
+      "enrolledWeekElectionDeadline": "12-31"
+    },
+    {
+      "tierId": "Belmond_Bellini",
+      "minAnnualPoints": 300,
+      "maxAnnualPoints": null,
+      "requiresDeveloperQualifying": false,
+      "linkedHotelTier": "Bellini_200_Credit_500_Voucher",
+      "advanceBookingWindows": {
+        "flexibleRateWindowMonths": 24,
+        "confirmedUpgradeEligible": true
+      },
+      "preferredWaitlistPriority": 1,
+      "bankingDeadlineDaysBeforeUseYearEnd": 15,
+      "bankedPointsValidityMonths": 0,
+      "autoBankOptInPercent": 0,
+      "holdingAccountWindowDays": 0,
+      "lastMinuteDiscountPercent": 0,
+      "lastMinuteDiscountWindowDays": 0,
+      "ownerCashRentalDiscountPercent": {
+        "min": 0,
+        "max": 0
+      },
+      "bonvoyConversionMaxPercent": 0,
+      "bonvoyConversionRatio": 1,
+      "enrolledWeekElectionDeadline": "12-31"
+    }
+  ],
+  "watcherTriggers": {
+    "bankingCliffAlertDays": [
+      30,
+      7
+    ],
+    "cancellationChurnWindowDays": 21,
+    "lastMinuteRepriceCheckDays": [
+      45,
+      14
+    ],
+    "holdingAccountRescueEnabled": false
+  },
+  "uiTokens": {
+    "ring1Badge": "Virtuoso / STARS",
+    "ring2Badge": "Preferred Partner",
+    "ring3Badge": "Open Market",
+    "accentHex": "#A855F7"
+  }
+}

@@ -1,4 +1,13 @@
 import { contextBridge, ipcRenderer } from 'electron';
+import type {
+  CustomPartnerCartridgeRow,
+  SponsoredListingRow,
+  SweepstakesEntryRow,
+} from './marketplaceStore';
+import type {
+  SaveCustomCartridgeRequest,
+  SaveSponsoredListingRequest,
+} from './marketplace/marketplaceIpcHandlers';
 
 export interface OasisDesktopBridge {
   readonly isDesktop: true;
@@ -142,6 +151,28 @@ export interface OasisDesktopBridge {
     saveJournal: (record: unknown) => Promise<unknown>;
     loadJournal: (req: string | { tripId: string }) => Promise<unknown>;
   };
+  marketplace: {
+    listListings: (req?: string | { tripId?: string }) => Promise<SponsoredListingRow[]>;
+    saveListing: (
+      record: SaveSponsoredListingRequest,
+    ) => Promise<{ ok: boolean; listingId?: string; listing?: SponsoredListingRow; error?: string }>;
+    deleteListing: (
+      req: string | { listingId: string },
+    ) => Promise<{ ok: boolean; listingId?: string; deleted: boolean; error?: string }>;
+    saveSweepstakesEntry: (
+      record: Partial<SweepstakesEntryRow>,
+    ) => Promise<{ ok: boolean; entryId?: string; entry?: SweepstakesEntryRow; error?: string }>;
+    listSweepstakesEntries: (req?: string | { tripId?: string }) => Promise<SweepstakesEntryRow[]>;
+  };
+  cartridges: {
+    listCustom: () => Promise<CustomPartnerCartridgeRow[]>;
+    saveCustom: (
+      record: SaveCustomCartridgeRequest,
+    ) => Promise<{ ok: boolean; overlayId?: string; cartridge?: CustomPartnerCartridgeRow; error?: string }>;
+    deleteCustom: (
+      req: string | { overlayId: string },
+    ) => Promise<{ ok: boolean; overlayId?: string; deleted: boolean; error?: string }>;
+  };
   onDeepLink: (handler: (url: string) => void) => () => void;
 }
 
@@ -264,6 +295,18 @@ const bridge: OasisDesktopBridge = {
   memories: {
     saveJournal: (record) => ipcRenderer.invoke('oasis:memories:saveJournal', record),
     loadJournal: (req) => ipcRenderer.invoke('oasis:memories:loadJournal', req),
+  },
+  marketplace: {
+    listListings: (req) => ipcRenderer.invoke('oasis:marketplace:listListings', req),
+    saveListing: (record) => ipcRenderer.invoke('oasis:marketplace:saveListing', record),
+    deleteListing: (req) => ipcRenderer.invoke('oasis:marketplace:deleteListing', req),
+    saveSweepstakesEntry: (record) => ipcRenderer.invoke('oasis:marketplace:saveSweepstakesEntry', record),
+    listSweepstakesEntries: (req) => ipcRenderer.invoke('oasis:marketplace:listSweepstakesEntries', req),
+  },
+  cartridges: {
+    listCustom: () => ipcRenderer.invoke('oasis:cartridges:listCustom'),
+    saveCustom: (record) => ipcRenderer.invoke('oasis:cartridges:saveCustom', record),
+    deleteCustom: (req) => ipcRenderer.invoke('oasis:cartridges:deleteCustom', req),
   },
   onDeepLink: (handler) => {
     const listener = (_ev: Electron.IpcRendererEvent, url: string) => handler(url);

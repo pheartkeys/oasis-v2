@@ -32,6 +32,8 @@ import { LoyaltyWalletModal } from './components/layer4/LoyaltyWalletModal';
 import { SalienceAndGraphDrawer } from './components/layer4/SalienceAndGraphDrawer';
 import { ScoutBotPipMonitor } from './components/layer4/ScoutBotPipMonitor';
 import { Tier3ApprovalModal } from './components/layer4/Tier3ApprovalModal';
+import { SubmitListingModal } from './components/marketplace/SubmitListingModal';
+import { SweepstakesEntryDrawer } from './components/marketplace/SweepstakesEntryDrawer';
 import { ConciergeCommsDrawer } from './components/layer5/ConciergeCommsDrawer';
 import { ExportTripModal } from './components/layer5/ExportTripModal';
 import { GroupMediatorModal } from './components/layer5/GroupMediatorModal';
@@ -181,6 +183,8 @@ export default function App() {
       <NumberedControlLayer />
       <GazeCalibrationOverlay />
       <DigitalLifeSyncModal />
+      <SweepstakesEntryDrawer />
+      <SubmitListingModal />
 
       <MobilePairingModal open={pairingOpen} onClose={() => setPairingOpen(false)} />
 

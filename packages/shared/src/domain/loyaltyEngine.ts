@@ -1,6 +1,7 @@
 import type { AboundTierId, MosaicItem, PointBuckets } from '../types';
 import { computeVaultEffectiveCostAdjustment } from '../vault/vaultCostAdjustment';
 import type { VaultItem } from '../vault/vaultTypes';
+import { stackPartnerCartridges, type ActiveCartridgeSelection } from './cartridgeStacker';
 import type {
   EffectiveCostBreakdown,
   FifoBurnPlan,
@@ -8,6 +9,7 @@ import type {
   LoyaltyWalletProfile,
 } from './domainTypes';
 import { getMvcTierRule, inferMvcTierFromPoints, MVC_ABOUND_CARTRIDGE } from './mvcCartridge';
+import type { PartnerCartridgeV2 } from './partnerCartridgeRegistry';
 
 export const DEFAULT_LOYALTY_WALLET: LoyaltyWalletProfile = {
   hasChaseSapphireReserve: true,
@@ -50,7 +52,13 @@ const AIRLINE_WAIVER_USD: Record<Exclude<LoyaltyWalletProfile['airlineEliteTier'
 export function computeEffectiveCostBreakdown(
   item: MosaicItem,
   wallet: LoyaltyWalletProfile = DEFAULT_LOYALTY_WALLET,
-  options?: { nights?: number; applyPointsOrFna?: boolean; vaultItems?: readonly VaultItem[] },
+  options?: {
+    nights?: number;
+    applyPointsOrFna?: boolean;
+    vaultItems?: readonly VaultItem[];
+    activeCartridges?: readonly ActiveCartridgeSelection[];
+    customCartridges?: readonly PartnerCartridgeV2[];
+  },
 ): EffectiveCostBreakdown {
   const nights = Math.max(1, options?.nights ?? (item.vertical === 'experience' ? 1 : 5));
   const retailPrice = Math.max(0, item.price);
@@ -61,49 +69,64 @@ export function computeEffectiveCostBreakdown(
   let elitePerkValue = 0;
   let pointsOrFnaOffset = 0;
 
-  if (wallet.hasChaseSapphireReserve && wallet.csrTravelCreditRemainingUsd > 0) {
-    const csr = Math.min(wallet.csrTravelCreditRemainingUsd, 300, retailPrice);
-    if (csr > 0) {
-      cardCreditOffset += csr;
-      notes.push(`Chase Sapphire Reserve: -$${round2(csr)} travel statement credit`);
-    }
-  }
-
-  if (wallet.hasAmexPlatinum && isLodging && retailPrice >= 250) {
-    const fhrCredit = Math.min(wallet.amexFhrCreditRemainingUsd, 200, Math.max(0, retailPrice - cardCreditOffset));
-    if (fhrCredit > 0) {
-      cardCreditOffset += fhrCredit;
-      notes.push(`Amex Platinum FHR: -$${round2(fhrCredit)} prepaid hotel credit`);
-    }
-    const fhrPerks = 100 + Math.min(nights, 5) * 45;
-    elitePerkValue += fhrPerks;
-    notes.push(`Amex FHR perks: -$${fhrPerks} ($100 property credit + daily breakfast)`);
-  }
-
-  if (isLodging && isBonvoyProperty(item) && wallet.marriottBonvoyTier !== 'None') {
-    if (wallet.marriottBonvoyTier === 'Gold') {
-      elitePerkValue += 40;
-      notes.push('Marriott Bonvoy Gold: -$40 late checkout & upgrade value');
-    } else if (wallet.marriottBonvoyTier !== 'Silver') {
-      const bfst = (item.bonvoyBridge?.eliteBreakfastIncluded === false ? 30 : 55) * Math.min(nights, 7);
-      elitePerkValue += bfst;
-      notes.push(`Marriott Bonvoy ${wallet.marriottBonvoyTier}: -$${bfst} breakfast & lounge`);
-    }
-    if (options?.applyPointsOrFna !== false && item.bonvoyBridge) {
-      const avgNightly = round2(retailPrice / nights);
-      if (nights >= 5 && item.bonvoyBridge.fifthNightFreeEligible && wallet.bonvoyPointsBalance >= item.bonvoyBridge.pointsPerNight * 4) {
-        pointsOrFnaOffset += avgNightly;
-        notes.push(`Marriott Bonvoy 5th-Night-Free: -$${avgNightly} award night offset`);
-      } else if (wallet.bonvoyFnaCount > 0 && item.bonvoyBridge.pointsPerNight <= wallet.bonvoyFnaMaxPts) {
-        pointsOrFnaOffset += avgNightly;
-        notes.push(`Marriott Bonvoy FNA (<= ${wallet.bonvoyFnaMaxPts.toLocaleString()} pts): -$${avgNightly}`);
+  const hasActiveCartridges = Boolean(options?.activeCartridges?.some((c) => c.enabled !== false));
+  if (hasActiveCartridges && options?.activeCartridges) {
+    const stacked = stackPartnerCartridges({
+      item,
+      wallet,
+      activeCartridges: options.activeCartridges,
+      nights,
+      customCartridges: options.customCartridges,
+    });
+    cardCreditOffset += stacked.totalCardAndStatementCreditsUsd;
+    elitePerkValue += stacked.totalNonDoubleCountedPerksUsd + stacked.totalMemberDiscountUsd;
+    notes.push(...stacked.notes);
+  } else {
+    if (wallet.hasChaseSapphireReserve && wallet.csrTravelCreditRemainingUsd > 0) {
+      const csr = Math.min(wallet.csrTravelCreditRemainingUsd, 300, retailPrice);
+      if (csr > 0) {
+        cardCreditOffset += csr;
+        notes.push(`Chase Sapphire Reserve: -$${round2(csr)} travel statement credit`);
       }
     }
+
+    if (wallet.hasAmexPlatinum && isLodging && retailPrice >= 250) {
+      const fhrCredit = Math.min(wallet.amexFhrCreditRemainingUsd, 200, Math.max(0, retailPrice - cardCreditOffset));
+      if (fhrCredit > 0) {
+        cardCreditOffset += fhrCredit;
+        notes.push(`Amex Platinum FHR: -$${round2(fhrCredit)} prepaid hotel credit`);
+      }
+      const fhrPerks = 100 + Math.min(nights, 5) * 45;
+      elitePerkValue += fhrPerks;
+      notes.push(`Amex FHR perks: -$${fhrPerks} ($100 property credit + daily breakfast)`);
+    }
+
+    if (isLodging && isBonvoyProperty(item) && wallet.marriottBonvoyTier !== 'None') {
+      if (wallet.marriottBonvoyTier === 'Gold') {
+        elitePerkValue += 40;
+        notes.push('Marriott Bonvoy Gold: -$40 late checkout & upgrade value');
+      } else if (wallet.marriottBonvoyTier !== 'Silver') {
+        const bfst = (item.bonvoyBridge?.eliteBreakfastIncluded === false ? 30 : 55) * Math.min(nights, 7);
+        elitePerkValue += bfst;
+        notes.push(`Marriott Bonvoy ${wallet.marriottBonvoyTier}: -$${bfst} breakfast & lounge`);
+      }
+    }
+
+    if (isLodging && wallet.hyattTier === 'Globalist' && mandatoryLocalFee > 0 && (isHyattProperty(item) || item.ring === 3)) {
+      elitePerkValue += mandatoryLocalFee;
+      notes.push(`World of Hyatt Globalist: -$${round2(mandatoryLocalFee)} resort fee waived`);
+    }
   }
 
-  if (isLodging && wallet.hyattTier === 'Globalist' && mandatoryLocalFee > 0 && (isHyattProperty(item) || item.ring === 3)) {
-    elitePerkValue += mandatoryLocalFee;
-    notes.push(`World of Hyatt Globalist: -$${round2(mandatoryLocalFee)} resort fee waived`);
+  if (isLodging && isBonvoyProperty(item) && wallet.marriottBonvoyTier !== 'None' && options?.applyPointsOrFna !== false && item.bonvoyBridge) {
+    const avgNightly = round2(retailPrice / nights);
+    if (nights >= 5 && item.bonvoyBridge.fifthNightFreeEligible && wallet.bonvoyPointsBalance >= item.bonvoyBridge.pointsPerNight * 4) {
+      pointsOrFnaOffset += avgNightly;
+      notes.push(`Marriott Bonvoy 5th-Night-Free: -$${avgNightly} award night offset`);
+    } else if (wallet.bonvoyFnaCount > 0 && item.bonvoyBridge.pointsPerNight <= wallet.bonvoyFnaMaxPts) {
+      pointsOrFnaOffset += avgNightly;
+      notes.push(`Marriott Bonvoy FNA (<= ${wallet.bonvoyFnaMaxPts.toLocaleString()} pts): -$${avgNightly}`);
+    }
   }
 
   const isAir = item.vertical === 'private_jet' || item.specs.directFlight || /flight|air|charter/i.test(item.title);

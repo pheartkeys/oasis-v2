@@ -19,3 +19,5 @@ export * from './connectorsFleetStore';
 export * from './connectors/connectorsIpcHandlers';
 export * from './digitalLifeStore';
 export * from './telecom/telecomIpcHandlers';
+export * from './marketplaceStore';
+export * from './marketplace/marketplaceIpcHandlers';

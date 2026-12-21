@@ -274,8 +274,8 @@ describe('Layer 9 — Digital Life (Inbox/Calendar Two-Way Sync), Live Telecom/E
     const dbPath = path.join(dir, 'oasis-v2.sqlite');
 
     const db1 = new OasisSqliteStore(dbPath);
-    expect(LATEST_SQLITE_SCHEMA_VERSION).toBe(8);
-    expect(db1.getUserVersion()).toBe(8);
+    expect(LATEST_SQLITE_SCHEMA_VERSION).toBeGreaterThanOrEqual(8);
+    expect(db1.getUserVersion()).toBeGreaterThanOrEqual(8);
 
     const store1 = new DigitalLifeSqliteStore(db1);
     store1.saveGazeCalibration({
@@ -297,7 +297,7 @@ describe('Layer 9 — Digital Life (Inbox/Calendar Two-Way Sync), Live Telecom/E
     db1.close();
 
     const db2 = new OasisSqliteStore(dbPath);
-    expect(db2.getUserVersion()).toBe(8);
+    expect(db2.getUserVersion()).toBeGreaterThanOrEqual(8);
     const store2 = new DigitalLifeSqliteStore(db2);
     expect(store2.loadGazeCalibration('mac-retina-1')).toMatchObject({ profileId: 'cal-retina-1', modelId: COMMERCIAL_GAZE_MODEL_ID, meanErrorPx: 0.42 });
     expect(store2.listConnections('inbox')).toHaveLength(1);

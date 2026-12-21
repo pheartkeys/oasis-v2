@@ -24,6 +24,8 @@ import { AuthVaultSqliteStore } from './authVaultStore';
 import { ConnectorsFleetSqliteStore } from './connectorsFleetStore';
 import { registerConnectorsIpcHandlers } from './connectors/connectorsIpcHandlers';
 import { DigitalLifeSqliteStore } from './digitalLifeStore';
+import { MarketplaceSqliteStore } from './marketplaceStore';
+import { registerMarketplaceIpcHandlers } from './marketplace/marketplaceIpcHandlers';
 import { registerTelecomAndDigitalLifeIpcHandlers } from './telecom/telecomIpcHandlers';
 import { registerTravelIpcHandlers } from './travel/travelIpcHandlers';
 import { registerVaultIpcHandlers } from './vault/vaultIpcHandlers';
@@ -187,12 +189,14 @@ if (process.argv.includes('--mcp-stdio')) {
     const authVaultStore = new AuthVaultSqliteStore(sqliteStore);
     const connectorsFleetStore = new ConnectorsFleetSqliteStore(sqliteStore);
     const digitalLifeStore = new DigitalLifeSqliteStore(sqliteStore);
+    const marketplaceStore = new MarketplaceSqliteStore(sqliteStore);
     const homeManager = new AccountHomeManager(userDataDir);
 
     registerDesktopIpcHandlers({ db: sqliteStore, skillsRoot, getRelayInfo: () => relayInfo });
     registerVaultIpcHandlers({ ipcMain, authVaultStore, vault, isSmoke });
     registerConnectorsIpcHandlers({ ipcMain, store: connectorsFleetStore, vault, isSmoke });
     registerTelecomAndDigitalLifeIpcHandlers({ ipcMain, store: digitalLifeStore, vault, isSmoke });
+    registerMarketplaceIpcHandlers({ ipcMain, store: marketplaceStore });
     const aiReg = registerAiIpcHandlers({ db: sqliteStore, vault, homeManager, skillsRoot });
     aiDispose = aiReg.dispose;
 

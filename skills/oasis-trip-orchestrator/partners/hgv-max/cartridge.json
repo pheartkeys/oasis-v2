@@ -1,0 +1,223 @@
+{
+  "$schema": "../../references/partner-cartridge-schema.json",
+  "schemaVersion": "2.0.0",
+  "overlayId": "partner:hgv_max",
+  "brandName": "Hilton Grand Vacations — HGV Max",
+  "ecosystemBrands": [
+    "Hilton Grand Vacations Club",
+    "HGV Max",
+    "Hilton Club",
+    "Embarc",
+    "Diamond Resorts (Legacy)"
+  ],
+  "linkedLoyaltyProgram": "Hilton Honors",
+  "exchangeNetworks": [
+    "RCI",
+    "DEX"
+  ],
+  "effectiveYear": "2026-2027",
+  "rolloutVerificationNote": "HGV Max unifies legacy HGVC and Diamond Resorts footprints with a 6-month cross-club window; verify HGV Max enrollment status, deeded Home Week rights, and Open Season eligibility before irreversible saved-point elections.",
+  "valuationBaselines": {
+    "currency": "USD",
+    "maintenanceFeePerPoint": 0.168,
+    "annualClubDuesRange": {
+      "min": 215,
+      "max": 325
+    },
+    "bonvoyPointBaselineUsd": 0.005,
+    "dilutionWarningMaxRatio": 25,
+    "marginalTaxEstimatePerNightUsd": {
+      "min": 15,
+      "max": 48
+    }
+  },
+  "fifoBurnOrder": [
+    "savedExpiring",
+    "bonusPoints",
+    "currentUseYearPoints",
+    "borrowNextYear",
+    "openSeasonCash"
+  ],
+  "tiers": [
+    {
+      "tierId": "Member",
+      "minAnnualPoints": 0,
+      "maxAnnualPoints": 13999,
+      "requiresDeveloperQualifying": false,
+      "linkedHotelTier": "Honors_Silver",
+      "advanceBookingWindows": {
+        "homeWeekMonths": 12,
+        "clubSeasonMonths": 9,
+        "hgvMaxMonths": 6,
+        "openSeasonDays": 30
+      },
+      "preferredWaitlistPriority": null,
+      "bankingDeadlineDaysBeforeUseYearEnd": 31,
+      "bankedPointsValidityMonths": 12,
+      "autoBankOptInPercent": 0,
+      "holdingAccountWindowDays": 30,
+      "lastMinuteDiscountPercent": 15,
+      "lastMinuteDiscountWindowDays": 30,
+      "ownerCashRentalDiscountPercent": {
+        "min": 15,
+        "max": 25
+      },
+      "bonvoyConversionMaxPercent": 100,
+      "bonvoyConversionRatio": 16,
+      "enrolledWeekElectionDeadline": "11-30"
+    },
+    {
+      "tierId": "Preferred",
+      "minAnnualPoints": 14000,
+      "maxAnnualPoints": 21999,
+      "requiresDeveloperQualifying": false,
+      "linkedHotelTier": "Honors_Gold",
+      "advanceBookingWindows": {
+        "homeWeekMonths": 12,
+        "clubSeasonMonths": 9,
+        "hgvMaxMonths": 6,
+        "openSeasonDays": 30
+      },
+      "preferredWaitlistPriority": null,
+      "bankingDeadlineDaysBeforeUseYearEnd": 31,
+      "bankedPointsValidityMonths": 12,
+      "autoBankOptInPercent": 0,
+      "holdingAccountWindowDays": 30,
+      "lastMinuteDiscountPercent": 20,
+      "lastMinuteDiscountWindowDays": 30,
+      "ownerCashRentalDiscountPercent": {
+        "min": 20,
+        "max": 30
+      },
+      "bonvoyConversionMaxPercent": 100,
+      "bonvoyConversionRatio": 16,
+      "enrolledWeekElectionDeadline": "11-30"
+    },
+    {
+      "tierId": "Preferred_Plus",
+      "minAnnualPoints": 22000,
+      "maxAnnualPoints": 31999,
+      "requiresDeveloperQualifying": false,
+      "linkedHotelTier": "Honors_Gold",
+      "advanceBookingWindows": {
+        "homeWeekMonths": 12,
+        "clubSeasonMonths": 9,
+        "hgvMaxMonths": 6,
+        "openSeasonDays": 30
+      },
+      "preferredWaitlistPriority": null,
+      "bankingDeadlineDaysBeforeUseYearEnd": 31,
+      "bankedPointsValidityMonths": 12,
+      "autoBankOptInPercent": 0,
+      "holdingAccountWindowDays": 45,
+      "lastMinuteDiscountPercent": 25,
+      "lastMinuteDiscountWindowDays": 30,
+      "ownerCashRentalDiscountPercent": {
+        "min": 22,
+        "max": 32
+      },
+      "bonvoyConversionMaxPercent": 100,
+      "bonvoyConversionRatio": 16,
+      "enrolledWeekElectionDeadline": "11-30"
+    },
+    {
+      "tierId": "Premier",
+      "minAnnualPoints": 32000,
+      "maxAnnualPoints": 53999,
+      "requiresDeveloperQualifying": true,
+      "linkedHotelTier": "Honors_Diamond",
+      "advanceBookingWindows": {
+        "homeWeekMonths": 12,
+        "clubSeasonMonths": 9,
+        "hgvMaxMonths": 6,
+        "openSeasonDays": 30
+      },
+      "preferredWaitlistPriority": 3,
+      "bankingDeadlineDaysBeforeUseYearEnd": 31,
+      "bankedPointsValidityMonths": 12,
+      "autoBankOptInPercent": 50,
+      "holdingAccountWindowDays": 45,
+      "lastMinuteDiscountPercent": 30,
+      "lastMinuteDiscountWindowDays": 30,
+      "ownerCashRentalDiscountPercent": {
+        "min": 25,
+        "max": 35
+      },
+      "bonvoyConversionMaxPercent": 100,
+      "bonvoyConversionRatio": 20,
+      "enrolledWeekElectionDeadline": "12-15"
+    },
+    {
+      "tierId": "Premier_Plus",
+      "minAnnualPoints": 54000,
+      "maxAnnualPoints": 83999,
+      "requiresDeveloperQualifying": true,
+      "linkedHotelTier": "Honors_Diamond",
+      "advanceBookingWindows": {
+        "homeWeekMonths": 12,
+        "clubSeasonMonths": 9,
+        "hgvMaxMonths": 6,
+        "openSeasonDays": 30
+      },
+      "preferredWaitlistPriority": 2,
+      "bankingDeadlineDaysBeforeUseYearEnd": 15,
+      "bankedPointsValidityMonths": 12,
+      "autoBankOptInPercent": 75,
+      "holdingAccountWindowDays": 60,
+      "lastMinuteDiscountPercent": 35,
+      "lastMinuteDiscountWindowDays": 30,
+      "ownerCashRentalDiscountPercent": {
+        "min": 28,
+        "max": 40
+      },
+      "bonvoyConversionMaxPercent": 100,
+      "bonvoyConversionRatio": 24,
+      "enrolledWeekElectionDeadline": "12-15"
+    },
+    {
+      "tierId": "Centum",
+      "minAnnualPoints": 84000,
+      "maxAnnualPoints": null,
+      "requiresDeveloperQualifying": true,
+      "linkedHotelTier": "Honors_Diamond",
+      "advanceBookingWindows": {
+        "homeWeekMonths": 12,
+        "clubSeasonMonths": 9,
+        "hgvMaxMonths": 6,
+        "openSeasonDays": 30
+      },
+      "preferredWaitlistPriority": 1,
+      "bankingDeadlineDaysBeforeUseYearEnd": 15,
+      "bankedPointsValidityMonths": 12,
+      "autoBankOptInPercent": 100,
+      "holdingAccountWindowDays": 60,
+      "lastMinuteDiscountPercent": 40,
+      "lastMinuteDiscountWindowDays": 30,
+      "ownerCashRentalDiscountPercent": {
+        "min": 30,
+        "max": 45
+      },
+      "bonvoyConversionMaxPercent": 100,
+      "bonvoyConversionRatio": 25,
+      "enrolledWeekElectionDeadline": "12-31"
+    }
+  ],
+  "watcherTriggers": {
+    "bankingCliffAlertDays": [
+      45,
+      14
+    ],
+    "cancellationChurnWindowDays": 31,
+    "lastMinuteRepriceCheckDays": [
+      30,
+      14
+    ],
+    "holdingAccountRescueEnabled": true
+  },
+  "uiTokens": {
+    "ring1Badge": "HGV Max Villa",
+    "ring2Badge": "Hilton Bridge",
+    "ring3Badge": "Open Market",
+    "accentHex": "#0284C7"
+  }
+}

@@ -29,6 +29,7 @@ import {
 } from './CardMicroWidgets';
 import { DecodedGlassImage } from './DecodedGlassImage';
 import { Lod3CheckoutPanel } from './Lod3CheckoutPanel';
+import { SponsoredCardBadge } from '../marketplace/SponsoredCardBadge';
 import { OnTripLod3TransitStrip } from './OnTripCardWidgets';
 
 export interface CardLod3WorkbenchProps {
@@ -181,6 +182,7 @@ export const CardLod3Workbench = React.memo(function CardLod3Workbench({
 
           <div>
             <h2 className="text-[20px] font-bold text-white leading-tight">{item.title}</h2>
+            <div className="mt-1"><SponsoredCardBadge itemId={item.id} compact={false} /></div>
             <p className="mt-1 flex items-center gap-1.5 text-[12px] text-zinc-300">
               <MapPin className="h-3.5 w-3.5 text-amber-400" />
               {item.location} · {item.specs.sqft.toLocaleString()} sq ft · Up to {item.specs.maxGuests} guests

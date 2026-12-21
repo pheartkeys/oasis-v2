@@ -18,6 +18,7 @@ import { useTripRegistryStore } from '../../runtime/tripRegistry';
 import { useAuthVaultStore } from '../../state/useAuthVaultStore';
 import { useGestureStore } from '../../state/useGestureStore';
 import { useGovernanceUiStore } from '../../state/useGovernanceUiStore';
+import { useLayer10Store } from '../../state/useLayer10Store';
 import { useLayer4Store } from '../../state/useLayer4Store';
 import { useLayer5Store } from '../../state/useLayer5Store';
 import { useLayer6Store } from '../../state/useLayer6Store';
@@ -60,6 +61,10 @@ export const HudZoomIntelPod = React.memo(function HudZoomIntelPod({
   const setAuthModalOpen = useAuthVaultStore((s) => s.setAuthModalOpen);
   const agentExecutionMode = useGovernanceUiStore((s) => s.agentExecutionMode);
   const setAgentExecutionMode = useGovernanceUiStore((s) => s.setAgentExecutionMode);
+  const anyCommercialOn = useLayer10Store((s) =>
+    s.consent.sponsoredOffersEnabled || s.consent.sweepstakesEnabled ||
+    s.consent.localBusinessOffersEnabled || s.consent.nativeAdsEnabled,
+  );
 
   const [intelOpen, setIntelOpen] = useState(false);
 
@@ -280,6 +285,21 @@ export const HudZoomIntelPod = React.memo(function HudZoomIntelPod({
             { label: 'Concierge Comms (Tier 1–3)', action: () => useLayer5Store.getState().setCommsDrawerOpen(true) },
             { label: 'Scout Bot PIP Monitor', action: () => useLayer4Store.getState().setScoutPipOpen(true) },
             { label: 'Loyalty Wallet & MVC Abound', action: () => useLayer4Store.getState().setLoyaltyWalletOpen(true) },
+            {
+              label: 'Submit P2P / Local Listing',
+              testId: 'intel-submit-listing-btn',
+              action: () => useLayer10Store.getState().setSubmitListingOpen(true),
+            },
+            {
+              label: 'Sponsored Deals & Sweepstakes',
+              testId: 'intel-sweepstakes-drawer-btn',
+              action: () => useLayer10Store.getState().openSweepstakesDrawer(),
+            },
+            {
+              label: anyCommercialOn ? 'Sponsored Offers: ON' : 'Sponsored Offers: OFF',
+              testId: 'intel-sponsored-consent-toggle',
+              action: () => useLayer10Store.getState().toggleAllSponsoredOptIn(!anyCommercialOn),
+            },
             { label: 'Export & Publish (.ics / .oasis)', action: () => useLayer5Store.getState().setExportModalOpen(true) },
             { label: 'Analytics & CRDT Inspector', action: () => onOpenAnalytics('telemetry') },
             {

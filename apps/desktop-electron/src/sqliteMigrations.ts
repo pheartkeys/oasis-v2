@@ -4,7 +4,7 @@ export interface SqliteMigration {
   sql: string;
 }
 
-export const LATEST_SQLITE_SCHEMA_VERSION = 8;
+export const LATEST_SQLITE_SCHEMA_VERSION = 9;
 
 export const SQLITE_MIGRATIONS: readonly SqliteMigration[] = [
   {
@@ -235,6 +235,48 @@ export const SQLITE_MIGRATIONS: readonly SqliteMigration[] = [
         profile_opt_in INTEGER NOT NULL DEFAULT 0,
         updated_at INTEGER NOT NULL
       );
+    `,
+  },
+  {
+    version: 9,
+    name: 'layer10_marketplace_and_custom_cartridges',
+    sql: `
+      CREATE TABLE IF NOT EXISTS sponsored_listings (
+        listing_id TEXT PRIMARY KEY,
+        trip_id TEXT NOT NULL,
+        kind TEXT NOT NULL CHECK (kind IN ('promo_deal', 'sweepstakes', 'p2p_local_offer', 'native_ad')),
+        disclosure_label TEXT NOT NULL,
+        sponsor_name TEXT NOT NULL,
+        payload_json TEXT NOT NULL,
+        created_at INTEGER NOT NULL
+      );
+
+      CREATE INDEX IF NOT EXISTS idx_sponsored_listings_trip_created
+        ON sponsored_listings(trip_id, created_at DESC);
+
+      CREATE TABLE IF NOT EXISTS sweepstakes_entries (
+        entry_id TEXT PRIMARY KEY,
+        sweepstakes_id TEXT NOT NULL,
+        trip_id TEXT NOT NULL,
+        item_id TEXT NOT NULL,
+        confirmation_code TEXT NOT NULL,
+        no_purchase_ack INTEGER NOT NULL DEFAULT 1,
+        entered_at INTEGER NOT NULL
+      );
+
+      CREATE INDEX IF NOT EXISTS idx_sweepstakes_entries_trip_entered
+        ON sweepstakes_entries(trip_id, entered_at DESC);
+
+      CREATE TABLE IF NOT EXISTS custom_partner_cartridges (
+        overlay_id TEXT PRIMARY KEY,
+        brand_name TEXT NOT NULL,
+        schema_version TEXT NOT NULL,
+        cartridge_json TEXT NOT NULL,
+        updated_at INTEGER NOT NULL
+      );
+
+      CREATE INDEX IF NOT EXISTS idx_custom_partner_cartridges_updated
+        ON custom_partner_cartridges(updated_at DESC);
     `,
   },
 ];

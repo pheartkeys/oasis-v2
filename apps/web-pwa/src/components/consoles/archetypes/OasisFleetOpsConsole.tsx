@@ -4,6 +4,7 @@ import { computeOasisFleetOpsState } from '@oasis/shared';
 import { useGovernanceUiStore } from '../../../state/useGovernanceUiStore';
 import { useLayer4Store } from '../../../state/useLayer4Store';
 import { useSpatialStore } from '../../../state/useSpatialStore';
+import { CartridgeStudioPanel } from '../../marketplace/CartridgeStudioPanel';
 
 export const OasisFleetOpsConsole = React.memo(function OasisFleetOpsConsole() {
   const activeTripId = useSpatialStore((s) => s.activeTripId);
@@ -179,6 +180,8 @@ export const OasisFleetOpsConsole = React.memo(function OasisFleetOpsConsole() {
           </div>
         </section>
       </div>
+
+      <CartridgeStudioPanel />
     </div>
   );
 });
