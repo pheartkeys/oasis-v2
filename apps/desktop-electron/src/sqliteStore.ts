@@ -26,6 +26,7 @@ export interface PersistedTripWorkspaceRecord {
   activeBranchId?: string;
   branches?: Record<string, unknown>;
   commsLog?: unknown[];
+  shortlistIds?: string[];
   updatedAt: number;
 }
 
@@ -191,8 +192,37 @@ export class OasisSqliteStore {
       activeBranchId: String(r.active_branch_id ?? 'main'),
       branches: JSON.parse(String(r.branches_json ?? '{}')),
       commsLog: JSON.parse(String(r.comms_log_json ?? '[]')),
+      shortlistIds: JSON.parse(String(r.shortlist_json ?? '[]')),
       updatedAt: Number(r.updated_at),
     }));
+  }
+
+  public saveTripShortlist(tripId: string, shortlistIds: readonly string[]): void {
+    const serialized = JSON.stringify(Array.from(new Set(shortlistIds.map(String))));
+    const res = this.db
+      .prepare('UPDATE trip_workspaces SET shortlist_json = ?, updated_at = ? WHERE trip_id = ?')
+      .run(serialized, Date.now(), tripId);
+    if (Number(res.changes ?? 0) === 0) {
+      this.db
+        .prepare(
+          `INSERT INTO trip_workspaces (trip_id, user_id, title, destination, dates, trip_dna_json, snapshot_json, shortlist_json, updated_at)
+           VALUES (?, 'local', ?, '', '', '{}', '{}', ?, ?)`,
+        )
+        .run(tripId, tripId, serialized, Date.now());
+    }
+  }
+
+  public loadTripShortlist(tripId: string): string[] {
+    const row = this.db
+      .prepare('SELECT shortlist_json FROM trip_workspaces WHERE trip_id = ? LIMIT 1')
+      .get(tripId) as { shortlist_json?: string } | undefined;
+    if (!row?.shortlist_json) return [];
+    try {
+      const parsed = JSON.parse(row.shortlist_json);
+      return Array.isArray(parsed) ? parsed.map(String) : [];
+    } catch {
+      return [];
+    }
   }
 
   public saveTripCommsLog(tripId: string, entries: unknown[]): void {

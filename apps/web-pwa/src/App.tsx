@@ -3,6 +3,7 @@ import { SpatialCanvas } from './components/canvas/SpatialCanvas';
 import { useCameraPhysics } from './components/canvas/useCameraPhysics';
 import { OmniComposer } from './components/composer/OmniComposer';
 import { ShareDropOverlay } from './components/composer/ShareDropOverlay';
+import { ThreadDropDock } from './components/composer/ThreadDropDock';
 import { ThreadSheet } from './components/composer/ThreadSheet';
 import { AdvisorLedgerModal } from './components/consoles/advisor/AdvisorLedgerModal';
 import { AdvisorWorkspaceDrawer } from './components/consoles/advisor/AdvisorWorkspaceDrawer';
@@ -14,6 +15,7 @@ import { HudAxisModePod } from './components/hud/HudAxisModePod';
 import { HudWorkspacePod } from './components/hud/HudWorkspacePod';
 import { HudZoomIntelPod } from './components/hud/HudZoomIntelPod';
 import { MobilePairingModal } from './components/hud/MobilePairingModal';
+import { ShortlistDrawer } from './components/hud/ShortlistDrawer';
 import { TripDock } from './components/hud/TripDock';
 import { useSpatialShortcuts } from './components/hud/useSpatialShortcuts';
 import { EliminationToast } from './components/layer4/EliminationToast';
@@ -109,8 +111,10 @@ export default function App() {
       <AudibleAlertDrawer />
 
       <TripDock />
+      <ShortlistDrawer />
 
-      {/* UNIFIED BOTTOM-CENTER OMNICOMPOSER, THREAD SHEET & OMNICHANNEL DROP OVERLAY */}
+      {/* UNIFIED BOTTOM-CENTER OMNICOMPOSER, THREAD DROP DOCK, THREAD SHEET & OMNICHANNEL DROP OVERLAY */}
+      <ThreadDropDock />
       <ThreadSheet />
       <OmniComposer />
       <ShareDropOverlay />

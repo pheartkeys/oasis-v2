@@ -138,6 +138,7 @@ export interface PublicRoomSnapshot {
   activeBranchId: string;
   /** Strictly derived anonymous minimum comfort cap — zero sender identity ever stored here. */
   anonymousComfortCap: number | null;
+  shortlistIds: string[];
   branches: Record<string, ScenarioBranchRecord>;
   votes: Record<string, CardVoteRecord>;
   comments: Record<string, CardCommentRecord[]>;

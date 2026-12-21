@@ -9,9 +9,10 @@ import {
   Wallet,
   WifiOff,
 } from 'lucide-react';
-import { LOD_STAGE_META, type CameraState } from '@oasis/shared';
+import { cameraReturnStack, LOD_STAGE_META, type CameraState } from '@oasis/shared';
 import { directorChoreographer } from '../../demo/directorChoreographer';
 import { useTripRegistryStore } from '../../runtime/tripRegistry';
+import { useGestureStore } from '../../state/useGestureStore';
 import { useGovernanceUiStore } from '../../state/useGovernanceUiStore';
 import { useLayer4Store } from '../../state/useLayer4Store';
 import { useLayer5Store } from '../../state/useLayer5Store';
@@ -51,6 +52,7 @@ export const HudZoomIntelPod = React.memo(function HudZoomIntelPod({
   const setOfflineSimMode = useTripRegistryStore((s) => s.setOfflineSimMode);
   const registryRevision = useTripRegistryStore((s) => s.registryRevision);
   const getActiveRuntime = useTripRegistryStore((s) => s.getActiveRuntime);
+  const comparePillFlash = useGestureStore((s) => s.comparePillFlash);
 
   void registryRevision;
   const peers = getActiveRuntime().presence.listPeers();
@@ -186,14 +188,31 @@ export const HudZoomIntelPod = React.memo(function HudZoomIntelPod({
           <span className="hidden 2xl:inline">Wallet</span>
         </button>
 
-        {compareTrayIds.length >= 2 && (
+        {compareTrayIds.length >= 1 && (
           <button
             type="button"
-            onClick={() => openCompareOverlay(compareTrayIds)}
-            className="inline-flex items-center gap-1 rounded-full bg-sky-400 px-2.5 py-1 text-[10.5px] font-bold text-[#090A0F] cursor-pointer"
+            data-testid="hud-compare-pill"
+            onClick={() => {
+              if (compareTrayIds.length < 2) {
+                setToast('1/2 in Compare · Swipe another card left to compare');
+                return;
+              }
+              const sp = useSpatialStore.getState();
+              cameraReturnStack.pushOnEntry(
+                sp.activeTripId,
+                { x: sp.camera.x, y: sp.camera.y, scale: sp.camera.scale, committedScale: sp.committedScale, lodStage: sp.lodStage, sourceItemId: compareTrayIds[0] ?? null, capturedAt: Date.now() },
+                Boolean(sp.focusedItemId || sp.compareOverlayOpen),
+              );
+              openCompareOverlay(compareTrayIds);
+            }}
+            className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[10.5px] font-bold cursor-pointer transition-all ${
+              compareTrayIds.length >= 2
+                ? 'bg-sky-400 text-[#090A0F]'
+                : 'bg-sky-400/20 text-sky-200 border border-sky-400/55'
+            } ${comparePillFlash ? 'ring-2 ring-amber-400 scale-105' : ''}`}
           >
             <ArrowLeftRight className="h-3 w-3" />
-            Cmp ({compareTrayIds.length})
+            {compareTrayIds.length >= 2 ? `Cmp (${compareTrayIds.length})` : 'Cmp (1/2)'}
           </button>
         )}
 

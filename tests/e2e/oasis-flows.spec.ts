@@ -94,7 +94,77 @@ test.describe('Oasis v2.0 — Desktop Web, Mobile PWA Offline & Electron E2E Flo
     await page.getByTestId('director-hud-bar').getByRole('button', { name: /Exit/i }).click();
     await expect(page.getByTestId('director-hud-bar')).toBeHidden();
 
-    // 6. Pan/zoom GPU frame-pacing assertion (24 RAF ticks)
+    // 6. Tactile click-card -> LOD 3 -> LOD 4 -> X / Esc exact pre-click camera return + Hold 5-way gestures
+    const centerCardId = await page.evaluate(() => {
+      const cards = Array.from(document.querySelectorAll('[data-testid="spatial-world"] > [data-item-id]')) as HTMLElement[];
+      const pick = cards.find((el) => {
+        const r = el.getBoundingClientRect();
+        return r.left >= 120 && r.right <= window.innerWidth - 120 && r.top >= 130 && r.bottom <= window.innerHeight - 160 && r.width >= 90 && r.height >= 70;
+      }) ?? cards[0];
+      return pick?.getAttribute('data-item-id') ?? '';
+    });
+    expect(centerCardId).toBeTruthy();
+    const targetCard = page.locator(`[data-item-id="${centerCardId}"]`);
+    const readWorldTransform = () =>
+      page.evaluate(() => {
+        const el = document.querySelector('[data-testid="spatial-world"]') as HTMLElement | null;
+        const m = el?.style.transform.match(/translate3d\(([-\d.]+)px,\s*([-\d.]+)px,\s*0(?:px)?\)\s*scale\(([-\d.]+)\)/);
+        return m ? { x: Number(m[1]), y: Number(m[2]), deltaScale: Number(m[3]) } : null;
+      });
+    const beforeClickCam = await readWorldTransform();
+    const beforeLod = await page.getByTestId('lod-badge').innerText();
+    await targetCard.click();
+    await expect(page.getByTestId('lod3-workbench')).toBeVisible();
+    await page.getByRole('button', { name: /360° & Floorplan \(LOD 4\)/i }).click();
+    await expect(page.getByTestId('lod4-deck')).toBeVisible();
+    await page.getByRole('button', { name: 'Close inspection deck' }).click();
+    await expect(page.getByTestId('lod4-deck')).toBeHidden();
+    await expect(page.getByTestId('lod3-workbench')).toBeHidden();
+    await page.waitForTimeout(340);
+    const afterReturnCam = await readWorldTransform();
+    expect(afterReturnCam).not.toBeNull();
+    expect(beforeClickCam).not.toBeNull();
+    expect(Math.abs(afterReturnCam!.x - beforeClickCam!.x)).toBeLessThan(1.5);
+    expect(Math.abs(afterReturnCam!.y - beforeClickCam!.y)).toBeLessThan(1.5);
+    expect(Math.abs(afterReturnCam!.deltaScale - beforeClickCam!.deltaScale)).toBeLessThan(0.01);
+    expect(await page.getByTestId('lod-badge').innerText()).toBe(beforeLod);
+
+    // Hold (>= 180ms) + Swipe Right -> Shortlist (1) pill & ShortlistDrawer
+    const box = await targetCard.boundingBox();
+    expect(box).not.toBeNull();
+    const cx = box!.x + box!.width * 0.5;
+    const cy = box!.y + box!.height * 0.5;
+    await page.mouse.move(cx, cy);
+    await page.mouse.down();
+    await page.waitForTimeout(230);
+    await expect(page.getByTestId('card-gesture-compass')).toBeVisible();
+    await page.mouse.move(cx + 110, cy, { steps: 6 });
+    await page.mouse.up();
+    await expect(page.getByTestId('hud-shortlist-pill')).toContainText('Shortlist (1)');
+    await page.getByTestId('hud-shortlist-pill').click();
+    await expect(page.getByTestId('shortlist-drawer')).toBeVisible();
+    await page.getByRole('button', { name: 'Close shortlist drawer' }).click();
+
+    // Hold (>= 180ms) + Swipe Down -> ThreadDropDock + active thread drop
+    await page.mouse.move(cx, cy);
+    await page.mouse.down();
+    await page.waitForTimeout(230);
+    await page.mouse.move(cx, cy + 95, { steps: 4 });
+    await expect(page.getByTestId('thread-drop-dock')).toBeVisible();
+    await page.mouse.up();
+    await expect(page.getByRole('status')).toContainText(/Dropped .* into #trip-general/i);
+
+    // Hold (>= 180ms) + Swipe Up -> Throw Away (session elimination + Undo)
+    await page.mouse.move(cx, cy);
+    await page.mouse.down();
+    await page.waitForTimeout(230);
+    await page.mouse.move(cx, cy - 110, { steps: 5 });
+    await page.mouse.up();
+    await expect(page.locator(`[data-item-id="${centerCardId}"]`)).toHaveCount(0);
+    await page.keyboard.press('Meta+z');
+    await expect(page.locator(`[data-item-id="${centerCardId}"]`)).toBeVisible();
+
+    // 7. Pan/zoom GPU frame-pacing assertion (24 RAF ticks)
     const pacing = await page.evaluate(
       () =>
         new Promise<{ medianMs: number; frames: number }>((resolve) => {
@@ -210,7 +280,7 @@ test.describe('Oasis v2.0 — Desktop Web, Mobile PWA Offline & Electron E2E Flo
       });
 
       expect(desktopInfo?.isDesktop).toBe(true);
-      expect(desktopInfo?.dbMeta.userVersion).toBe(4);
+      expect(desktopInfo?.dbMeta.userVersion).toBe(5);
       expect(desktopInfo?.dbMeta.journalMode).toBe('wal');
       expect(desktopInfo?.skillsInfo.exists).toBe(true);
       expect(desktopInfo?.skillsInfo.fileCount).toBe(19);

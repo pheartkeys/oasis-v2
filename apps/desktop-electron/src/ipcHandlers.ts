@@ -42,6 +42,11 @@ export function registerDesktopIpcHandlers(params: {
     db.deleteTripWorkspace(tripId);
     return { ok: true };
   });
+  ipcMain.handle('oasis:db:saveShortlist', (_e, req: { tripId: string; shortlistIds: string[] }) => {
+    db.saveTripShortlist(req.tripId, req.shortlistIds);
+    return { ok: true };
+  });
+  ipcMain.handle('oasis:db:loadShortlist', (_e, tripId: string) => db.loadTripShortlist(tripId));
 
   ipcMain.handle(
     'oasis:db:saveCrdtSnapshot',

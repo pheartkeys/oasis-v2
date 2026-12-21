@@ -1,6 +1,95 @@
-import type { CameraState, LayoutRect, MonotonicStepPlan, ViewportSize } from '@oasis/shared';
-import type { SpatialStoreState } from '../../state/useSpatialStore';
+import {
+  commandBus,
+  type CameraReturnSnapshot,
+  type CameraState,
+  type LayoutRect,
+  type LodStage,
+  type MonotonicStepDirection,
+  type MonotonicStepPlan,
+  type ViewportSize,
+} from '@oasis/shared';
+import { useSpatialStore, type SpatialStoreState } from '../../state/useSpatialStore';
 import { runViewTransition } from './viewTransitions';
+
+export function isCardElementTarget(target: EventTarget | null): boolean {
+  return Boolean((target as HTMLElement | null)?.closest?.('[data-item-id]'));
+}
+
+export function computeCardFocusFrameCamera(
+  rect: LayoutRect,
+  viewport: ViewportSize,
+  currentScale: number,
+  maxGridScale: number,
+): CameraState {
+  const targetScale = Math.min(maxGridScale, Math.max(currentScale, 1.42));
+  const cx = rect.x + rect.width * 0.5;
+  const cy = rect.y + rect.height * 0.5;
+  return {
+    x: viewport.width * 0.5 - cx * targetScale,
+    y: viewport.height * 0.5 - cy * targetScale,
+    scale: targetScale,
+  };
+}
+
+/**
+ * Smoothly glides the camera back to an exact pre-click `CameraReturnSnapshot`,
+ * keeping `committedScale` pinned until landing (`t >= 1`) so there is zero
+ * opposite-direction flash and `< 0.001` exact restoration without post-glide nudge drift.
+ */
+export function runCameraSnapshotRestore(params: {
+  snap: CameraReturnSnapshot;
+  durationMs: number;
+  cameraRef: React.MutableRefObject<CameraState>;
+  committedScaleRef: React.MutableRefObject<number>;
+  lodStageRef: React.MutableRefObject<LodStage>;
+  activeStepDirRef: React.MutableRefObject<MonotonicStepDirection>;
+  rafRef: React.MutableRefObject<number | null>;
+  applyGpuTransform: (cam: CameraState) => void;
+}): void {
+  const { snap, durationMs, cameraRef, committedScaleRef, lodStageRef, activeStepDirRef, rafRef, applyGpuTransform } = params;
+  const reduced = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  const from = { ...cameraRef.current };
+  const exactLanded: CameraState = { x: snap.x, y: snap.y, scale: snap.scale };
+  const commitLanded = () => {
+    cameraRef.current = exactLanded;
+    committedScaleRef.current = snap.committedScale;
+    lodStageRef.current = snap.lodStage;
+    activeStepDirRef.current = 0;
+    rafRef.current = null;
+    commandBus.setActiveGlide(null);
+    applyGpuTransform(exactLanded);
+    useSpatialStore.setState({ camera: exactLanded, committedScale: snap.committedScale, lodStage: snap.lodStage });
+  };
+  if (
+    durationMs <= 0 ||
+    reduced ||
+    (Math.abs(from.x - snap.x) < 0.01 && Math.abs(from.y - snap.y) < 0.01 && Math.abs(from.scale - snap.scale) < 0.0005)
+  ) {
+    commitLanded();
+    return;
+  }
+  activeStepDirRef.current = snap.scale >= from.scale ? 1 : -1;
+  const startTime = performance.now();
+  commandBus.setActiveGlide('human');
+  const tick = (now: number) => {
+    const t = Math.min(1, (now - startTime) / durationMs);
+    if (t >= 1) {
+      commitLanded();
+      return;
+    }
+    const ease = 1 - Math.pow(1 - t, 3);
+    const next: CameraState = {
+      x: from.x + (snap.x - from.x) * ease,
+      y: from.y + (snap.y - from.y) * ease,
+      scale: from.scale + (snap.scale - from.scale) * ease,
+    };
+    cameraRef.current = next;
+    applyGpuTransform(next);
+    useSpatialStore.getState().setCamera(next);
+    rafRef.current = window.requestAnimationFrame(tick);
+  };
+  rafRef.current = window.requestAnimationFrame(tick);
+}
 
 export function findCenterFocalRect(
   rectsById: Record<string, LayoutRect>,

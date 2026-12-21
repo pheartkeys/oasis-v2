@@ -7,12 +7,13 @@ import {
   evaluateMonotonicStepFrame,
   resolveCameraLodStage,
   stageRank,
+  type CameraReturnSnapshot,
   type CameraState,
   type LodStage,
   type MonotonicStepDirection,
 } from '@oasis/shared';
 import { useSpatialStore } from '../../state/useSpatialStore';
-import { applyDiscreteStepTransition, formatWorldTransform } from './cameraHelpers';
+import { applyDiscreteStepTransition, formatWorldTransform, isCardElementTarget, runCameraSnapshotRestore } from './cameraHelpers';
 import { cancelActiveFlipAnimations } from './flipAnimator';
 
 export const MIN_CAMERA_SCALE = 0.4;
@@ -34,6 +35,8 @@ export interface CameraPhysicsHandle {
   stepZoom: (direction: -1 | 1) => void;
   resetCamera: () => void;
   glideTo: (target: CameraState, durationMs?: number) => void;
+  restoreCameraSnapshot: (snap: CameraReturnSnapshot, durationMs?: number) => void;
+  isSpacePressed: () => boolean;
   onPointerDown: (e: React.PointerEvent<HTMLDivElement>) => void;
   onPointerMove: (e: React.PointerEvent<HTMLDivElement>) => void;
   onPointerUp: (e: React.PointerEvent<HTMLDivElement>) => void;
@@ -61,6 +64,7 @@ export function useCameraPhysics(
   const velocityRef = useRef({ vx: 0, vy: 0 });
   const dragRef = useRef({ active: false, captured: false, startX: 0, startY: 0, lastX: 0, lastY: 0, lastTime: 0 });
   const activeStepDirRef = useRef<MonotonicStepDirection>(0);
+  const spacePressedRef = useRef<boolean>(false);
 
   const applyGpuTransform = useCallback(
     (cam: CameraState) => {
@@ -186,6 +190,20 @@ export function useCameraPhysics(
     [applyGpuTransform, cancelActiveMotion, scheduleCommittedScaleSettle, scheduleStoreSync],
   );
 
+  const restoreCameraSnapshot = useCallback(
+    (snap: CameraReturnSnapshot, durationMs = 220) => {
+      cancelActiveMotion();
+      if (commitTimerRef.current !== null) {
+        window.clearTimeout(commitTimerRef.current);
+        commitTimerRef.current = null;
+      }
+      runCameraSnapshotRestore({
+        snap, durationMs, cameraRef, committedScaleRef, lodStageRef, activeStepDirRef, rafRef, applyGpuTransform,
+      });
+    },
+    [applyGpuTransform, cancelActiveMotion],
+  );
+
   const scheduleGentleFrameSettle = useCallback(() => {
     if (settleNudgeTimerRef.current !== null) window.clearTimeout(settleNudgeTimerRef.current);
     settleNudgeTimerRef.current = window.setTimeout(() => {
@@ -285,19 +303,13 @@ export function useCameraPhysics(
 
   const onPointerDown = useCallback(
     (e: React.PointerEvent<HTMLDivElement>) => {
-      if (e.button !== 0 || (e.target as HTMLElement).closest('button, input, select, a')) return;
+      if (e.pointerType === 'touch' || e.button !== 0 || (e.target as HTMLElement).closest('button, input, select, a')) return;
       commandBus.signalHumanInterrupt();
       cancelActiveFlipAnimations();
       cancelActiveMotion();
-      dragRef.current = {
-        active: true,
-        captured: false,
-        startX: e.clientX,
-        startY: e.clientY,
-        lastX: e.clientX,
-        lastY: e.clientY,
-        lastTime: performance.now(),
-      };
+      // Single-pointer press-and-hold on a card NEVER pans the canvas unless Space+drag fallback is held
+      if (!spacePressedRef.current && isCardElementTarget(e.target)) return;
+      dragRef.current = { active: true, captured: false, startX: e.clientX, startY: e.clientY, lastX: e.clientX, lastY: e.clientY, lastTime: performance.now() };
     },
     [cancelActiveMotion],
   );
@@ -343,20 +355,13 @@ export function useCameraPhysics(
           scheduleGentleFrameSettle();
           return;
         }
-        cameraRef.current = {
-          ...cameraRef.current,
-          x: cameraRef.current.x + velocityRef.current.vx,
-          y: cameraRef.current.y + velocityRef.current.vy,
-        };
+        cameraRef.current = { ...cameraRef.current, x: cameraRef.current.x + velocityRef.current.vx, y: cameraRef.current.y + velocityRef.current.vy };
         applyGpuTransform(cameraRef.current);
         scheduleStoreSync();
         rafRef.current = window.requestAnimationFrame(stepMomentum);
       };
-      if (Math.hypot(velocityRef.current.vx, velocityRef.current.vy) >= MIN_VELOCITY) {
-        rafRef.current = window.requestAnimationFrame(stepMomentum);
-      } else {
-        scheduleGentleFrameSettle();
-      }
+      if (Math.hypot(velocityRef.current.vx, velocityRef.current.vy) >= MIN_VELOCITY) rafRef.current = window.requestAnimationFrame(stepMomentum);
+      else scheduleGentleFrameSettle();
     },
     [applyGpuTransform, scheduleGentleFrameSettle, scheduleStoreSync],
   );
@@ -367,22 +372,24 @@ export function useCameraPhysics(
   useEffect(() => { lodStageRef.current = lodStage; }, [lodStage]);
   useEffect(() => { syncDynamicGridCap(cameraRef.current, true); }, [layoutTotal, viewportW, viewportH, syncDynamicGridCap]);
 
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.code === 'Space' && !(e.target as HTMLElement | null)?.closest('input, textarea, select')) spacePressedRef.current = true;
+    };
+    const onKeyUp = (e: KeyboardEvent) => { if (e.code === 'Space') spacePressedRef.current = false; };
+    const onBlur = () => { spacePressedRef.current = false; };
+    window.addEventListener('keydown', onKeyDown);
+    window.addEventListener('keyup', onKeyUp);
+    window.addEventListener('blur', onBlur);
+    return () => { window.removeEventListener('keydown', onKeyDown); window.removeEventListener('keyup', onKeyUp); window.removeEventListener('blur', onBlur); };
+  }, []);
+
+  const isSpacePressed = useCallback(() => spacePressedRef.current, []);
+
   return {
-    cameraRef,
-    committedScaleRef,
-    maxGridScaleRef,
-    lodStageRef,
-    applyGpuTransform,
-    scheduleCommittedScaleSettle,
-    scheduleStoreSync,
-    scheduleGentleFrameSettle,
-    cancelActiveMotion,
-    syncDynamicGridCap,
-    stepZoom,
-    resetCamera,
-    glideTo,
-    onPointerDown,
-    onPointerMove,
-    onPointerUp,
+    cameraRef, committedScaleRef, maxGridScaleRef, lodStageRef, applyGpuTransform,
+    scheduleCommittedScaleSettle, scheduleStoreSync, scheduleGentleFrameSettle, cancelActiveMotion,
+    syncDynamicGridCap, stepZoom, resetCamera, glideTo, restoreCameraSnapshot, isSpacePressed,
+    onPointerDown, onPointerMove, onPointerUp,
   };
 }

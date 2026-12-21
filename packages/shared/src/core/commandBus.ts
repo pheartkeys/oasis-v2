@@ -27,23 +27,13 @@ export type ReversibleMutationKind =
   | 'card_elimination'
   | 'trip_dock_pin'
   | 'trip_dock_unpin'
+  | 'shortlist_mutation'
   | 'salience_nudge'
   | 'ai_drive_mutation';
 
-export interface BusCommand {
-  id: string;
-  tripId?: string;
-  source: CommandSource;
-  type: BusCommandType;
-  payload?: unknown;
-  timestamp: number;
-}
+export interface BusCommand { id: string; tripId?: string; source: CommandSource; type: BusCommandType; payload?: unknown; timestamp: number; }
 
-export interface ArbitrationDecision {
-  accepted: boolean;
-  reason?: string;
-  cancelledActiveGlide: boolean;
-}
+export interface ArbitrationDecision { accepted: boolean; reason?: string; cancelledActiveGlide: boolean; }
 
 export interface ReversibleTransaction {
   id: string;
@@ -91,6 +81,7 @@ function mapKindToCommandType(kind: ReversibleMutationKind): BusCommandType {
       return 'CARD_ELIMINATION';
     case 'trip_dock_pin':
     case 'trip_dock_unpin':
+    case 'shortlist_mutation':
       return 'TRIP_DOCK_MUTATION';
     case 'salience_nudge':
       return 'SALIENCE_NUDGE';

@@ -67,6 +67,7 @@ export class TripRuntime {
   public searchMode: SearchMode;
   public filters: SearchFilters;
   public eliminatedIds: string[];
+  public shortlistIds: string[];
   public camera: CameraState;
   public committedScale: number;
   public lodStage: LodStage;
@@ -94,6 +95,7 @@ export class TripRuntime {
     this.searchMode = 'reflow';
     this.filters = { ...DEFAULT_TRIP_FILTERS, query: seed.queryFilter };
     this.eliminatedIds = [];
+    this.shortlistIds = [];
     this.camera = { x: -1200, y: -900, scale: 0.92 };
     this.committedScale = 0.92;
     this.lodStage = 'LOD 1';

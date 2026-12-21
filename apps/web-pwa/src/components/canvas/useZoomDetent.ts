@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useRef } from 'react';
 import {
+  cameraReturnStack,
   commandBus,
   findLateralNeighbor,
   stepElasticZoomDetent,
 } from '@oasis/shared';
 import { useSpatialStore } from '../../state/useSpatialStore';
-import { cancelActiveFlipAnimations } from './flipAnimator';
 import { MIN_CAMERA_SCALE, type CameraPhysicsHandle } from './useCameraPhysics';
 import { runViewTransition } from './viewTransitions';
 
@@ -14,14 +14,15 @@ const DETENT_DECAY_MS = 420;
 export interface ZoomDetentActions {
   shiftFocusedNeighbor: (direction: 'left' | 'right' | 'up' | 'down') => void;
   exitOverlayToGrid: () => void;
+  applyZoomDeltaAtCursor: (deltaY: number, cursorX: number, cursorY: number) => void;
 }
 
 /**
- * Non-passive wheel/pinch zoom detent handler + global keyboard shortcuts
- * (`[` / `]`, `Esc` 1-notch exit, double-`Esc` glide halt, `Cmd+Z` / `Cmd+Shift+Z`).
+ * Elastic zoom detent routing + exact pre-focus CameraReturnStack exit
+ * (`Esc` / `X`, `+`/`-` monotonic zoom, `Cmd+Z` / `Cmd+Shift+Z`, Arrow neighbor shift).
  */
 export function useZoomDetent(
-  containerRef: React.RefObject<HTMLDivElement | null>,
+  _containerRef: React.RefObject<HTMLDivElement | null>,
   physics: CameraPhysicsHandle,
 ): ZoomDetentActions {
   const impulseRef = useRef<number>(0);
@@ -42,12 +43,13 @@ export function useZoomDetent(
 
   const exitOverlayToGrid = useCallback(() => {
     const st = useSpatialStore.getState();
+    const saved = cameraReturnStack.popOnExit(st.activeTripId);
     runViewTransition(() => {
-      if (st.focusedItemId && st.focusedLod === 4) {
-        st.setFocusedItem(st.focusedItemId, 3);
+      st.closeCompareOverlay();
+      st.setFocusedItem(null, null);
+      if (saved) {
+        physics.restoreCameraSnapshot(saved, 220);
       } else {
-        st.closeCompareOverlay();
-        st.setFocusedItem(null, null);
         const cap = physics.maxGridScaleRef.current;
         const cur = physics.cameraRef.current;
         if (Math.abs(cur.scale - cap) > 0.02) {
@@ -77,24 +79,9 @@ export function useZoomDetent(
     [],
   );
 
-  // Imperative `{ passive: false }` wheel listener to avoid passive-listener console errors
-  useEffect(() => {
-    const el = containerRef.current;
-    if (!el) return;
-
-    const handleWheel = (e: WheelEvent) => {
+  const applyZoomDeltaAtCursor = useCallback(
+    (deltaY: number, cursorX: number, cursorY: number) => {
       const st = useSpatialStore.getState();
-      const targetEl = e.target as HTMLElement | null;
-      if (targetEl?.closest('[data-scroll-isolated="true"]')) return;
-
-      e.preventDefault();
-      commandBus.signalHumanInterrupt();
-      cancelActiveFlipAnimations();
-      physics.cancelActiveMotion();
-
-      const rect = el.getBoundingClientRect();
-      const cursorX = e.clientX - rect.left;
-      const cursorY = e.clientY - rect.top;
       const cur = physics.cameraRef.current;
       const cap = physics.syncDynamicGridCap(cur, false);
       const focalWorldPoint = {
@@ -106,7 +93,7 @@ export function useZoomDetent(
         currentScale: cur.scale,
         maxGridScale: cap,
         minScale: MIN_CAMERA_SCALE,
-        deltaY: e.deltaY,
+        deltaY,
         currentImpulse: impulseRef.current,
         focusedItemId: st.focusedItemId,
         focusedLod: st.focusedLod,
@@ -118,23 +105,28 @@ export function useZoomDetent(
 
       if (step.kind === 'detent_charge') {
         impulseRef.current = step.nextImpulse;
-        st.setZoomDetent({
-          progress: step.nextImpulse,
-          label: step.detentLabel,
-          cursorX,
-          cursorY,
-        });
+        st.setZoomDetent({ progress: step.nextImpulse, label: step.detentLabel, cursorX, cursorY });
         scheduleDetentDecay();
         return;
       }
 
       if (step.kind === 'trigger_compare') {
+        cameraReturnStack.pushOnEntry(
+          st.activeTripId,
+          { x: cur.x, y: cur.y, scale: cur.scale, committedScale: physics.committedScaleRef.current, lodStage: physics.lodStageRef.current, sourceItemId: step.itemIds[0] ?? null, capturedAt: Date.now() },
+          Boolean(st.focusedItemId || st.compareOverlayOpen),
+        );
         resetDetentVisual();
         runViewTransition(() => st.openCompareOverlay(step.itemIds));
         return;
       }
 
       if (step.kind === 'trigger_focus') {
+        cameraReturnStack.pushOnEntry(
+          st.activeTripId,
+          { x: cur.x, y: cur.y, scale: cur.scale, committedScale: physics.committedScaleRef.current, lodStage: physics.lodStageRef.current, sourceItemId: step.itemId, capturedAt: Date.now() },
+          Boolean(st.focusedItemId || st.compareOverlayOpen),
+        );
         resetDetentVisual();
         runViewTransition(() => st.setFocusedItem(step.itemId, step.lod));
         return;
@@ -151,7 +143,7 @@ export function useZoomDetent(
         return;
       }
 
-      // Freeform grid zoom anchored smoothly to pointer cursor
+      // Freeform cursor-anchored zoom (pinch out decreases scale; reverse-pinch increases scale)
       impulseRef.current = 0;
       if (st.zoomDetent.progress > 0) resetDetentVisual();
       const nextScale = step.nextScale;
@@ -165,13 +157,11 @@ export function useZoomDetent(
       physics.scheduleStoreSync();
       physics.scheduleCommittedScaleSettle(false);
       physics.scheduleGentleFrameSettle();
-    };
+    },
+    [exitOverlayToGrid, physics, resetDetentVisual, scheduleDetentDecay],
+  );
 
-    el.addEventListener('wheel', handleWheel, { passive: false });
-    return () => el.removeEventListener('wheel', handleWheel);
-  }, [containerRef, exitOverlayToGrid, physics, resetDetentVisual, scheduleDetentDecay]);
-
-  // Global keyboard bindings: Cmd+Z / Cmd+Shift+Z, [ / ], Esc, Arrow neighbor shift
+  // Global keyboard bindings: Cmd+Z / Cmd+Shift+Z, +/-, Esc, Arrow neighbor shift
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement | null;
@@ -183,28 +173,16 @@ export function useZoomDetent(
         else useSpatialStore.getState().undoActiveTrip();
         return;
       }
-
       if (inInput) return;
 
       if (e.key === 'Escape') {
         commandBus.handleEscapePress();
         const st = useSpatialStore.getState();
-        if (st.focusedItemId || st.compareOverlayOpen) {
-          exitOverlayToGrid();
-        }
+        if (st.focusedItemId || st.compareOverlayOpen) exitOverlayToGrid();
         return;
       }
-
-      if (e.key === '+' || e.key === '=') {
-        e.preventDefault();
-        physics.stepZoom(1);
-        return;
-      }
-      if (e.key === '-') {
-        e.preventDefault();
-        physics.stepZoom(-1);
-        return;
-      }
+      if (e.key === '+' || e.key === '=') { e.preventDefault(); physics.stepZoom(1); return; }
+      if (e.key === '-') { e.preventDefault(); physics.stepZoom(-1); return; }
 
       const st = useSpatialStore.getState();
       if (st.focusedItemId && st.focusedLod === 3) {
@@ -219,5 +197,5 @@ export function useZoomDetent(
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [exitOverlayToGrid, physics, shiftFocusedNeighbor]);
 
-  return { shiftFocusedNeighbor, exitOverlayToGrid };
+  return { shiftFocusedNeighbor, exitOverlayToGrid, applyZoomDeltaAtCursor };
 }

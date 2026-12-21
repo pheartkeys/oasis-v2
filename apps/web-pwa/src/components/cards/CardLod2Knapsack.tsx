@@ -48,6 +48,7 @@ export interface CardLod2KnapsackProps {
   subTriggers?: readonly SubTriggerId[];
   convergenceBadge?: string | null;
   isPinned: boolean;
+  isShortlisted?: boolean;
   isInCompareTray: boolean;
   onToggleCompare: (itemId: string) => void;
   onEliminate: (itemId: string) => void;
@@ -72,6 +73,7 @@ export const CardLod2Knapsack = React.memo(function CardLod2Knapsack({
   subTriggers,
   convergenceBadge,
   isPinned,
+  isShortlisted = false,
   isInCompareTray,
   onToggleCompare,
   onEliminate,
@@ -136,6 +138,14 @@ export const CardLod2Knapsack = React.memo(function CardLod2Knapsack({
             >
               {ringLabel}
             </span>
+            {isShortlisted && (
+              <span
+                data-testid="card-shortlisted-badge"
+                className="inline-flex items-center gap-0.5 rounded-full bg-amber-400/25 border border-amber-400/65 px-2 py-0.5 text-[10px] font-semibold text-amber-200"
+              >
+                ★ Shortlisted
+              </span>
+            )}
             {scoutFinding && (
               <span className="inline-flex items-center gap-0.5 rounded-full bg-emerald-400/20 border border-emerald-400/45 px-2 py-0.5 text-[10px] font-semibold text-emerald-200">
                 <ShieldCheck className="h-2.5 w-2.5" />

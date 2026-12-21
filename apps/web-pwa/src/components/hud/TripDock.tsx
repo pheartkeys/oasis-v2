@@ -1,7 +1,8 @@
 import React from 'react';
-import { Download, GitBranch, GitMerge, PhoneCall, Pin, Trash2, X } from 'lucide-react';
+import { Download, GitBranch, GitMerge, PhoneCall, Pin, Star, Trash2, X } from 'lucide-react';
 import { filterVisibleForViewer, VERTICAL_LABELS } from '@oasis/shared';
 import { useTripRegistryStore } from '../../runtime/tripRegistry';
+import { useGestureStore } from '../../state/useGestureStore';
 import { useLayer5Store } from '../../state/useLayer5Store';
 import { useLayer6Store } from '../../state/useLayer6Store';
 import { useSpatialStore } from '../../state/useSpatialStore';
@@ -27,6 +28,9 @@ export const TripDock = React.memo(function TripDock() {
   const surprises = useLayer5Store((s) => s.contexts[activeTripId]?.surprises);
   const clientFrontstagePreview = useLayer6Store((s) => s.clientFrontstagePreview);
   const branding = useLayer6Store((s) => s.branding);
+  const shortlistIds = useGestureStore((s) => s.shortlistByTrip[activeTripId]);
+  const setShortlistDrawerOpen = useGestureStore((s) => s.setShortlistDrawerOpen);
+  const shortlistCount = shortlistIds?.length ?? 0;
   const getActiveRuntime = useTripRegistryStore((s) => s.getActiveRuntime);
   const createBranch = useTripRegistryStore((s) => s.createBranch);
   const switchBranch = useTripRegistryStore((s) => s.switchBranch);
@@ -112,6 +116,18 @@ export const TripDock = React.memo(function TripDock() {
             + Fork
           </button>
         </div>
+        <button
+          type="button"
+          data-testid="tripdock-shortlist-pill"
+          onClick={() => setShortlistDrawerOpen(true)}
+          className="w-full inline-flex items-center justify-between rounded-lg bg-amber-400/10 hover:bg-amber-400/20 border border-amber-400/35 px-2.5 py-1 text-[10.5px] font-semibold text-amber-200 cursor-pointer"
+        >
+          <span className="inline-flex items-center gap-1">
+            <Star className="h-3 w-3 fill-amber-400 text-amber-400" />
+            Trip Shortlist
+          </span>
+          <span className="font-mono-tabular">({shortlistCount})</span>
+        </button>
         <div className="flex flex-wrap gap-1">
           {branches.map((br) => (
             <button

@@ -11,6 +11,7 @@ export interface CardLod01CompactProps {
   viewMode?: ViewMode;
   effectiveCostMode: boolean;
   isPinned: boolean;
+  isShortlisted?: boolean;
   isInCompareTray: boolean;
   onToggleCompare: (itemId: string) => void;
   onEliminate: (itemId: string) => void;
@@ -27,6 +28,7 @@ export const CardLod01Compact = React.memo(function CardLod01Compact({
   viewMode,
   effectiveCostMode,
   isPinned,
+  isShortlisted = false,
   isInCompareTray,
   onToggleCompare,
   onEliminate,
@@ -58,6 +60,14 @@ export const CardLod01Compact = React.memo(function CardLod01Compact({
             {showLod1 && (
               <span className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${ringBadge.cls}`}>
                 {ringBadge.label}
+              </span>
+            )}
+            {isShortlisted && (
+              <span
+                data-testid="card-shortlisted-badge"
+                className="inline-flex items-center gap-0.5 rounded-full bg-amber-400/25 border border-amber-400/65 px-1.5 py-0.5 text-[10px] font-semibold text-amber-200"
+              >
+                ★ Shortlisted
               </span>
             )}
             {isPinned && (

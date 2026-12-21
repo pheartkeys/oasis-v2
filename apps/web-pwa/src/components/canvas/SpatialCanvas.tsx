@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef } from 'react';
+import React, { useCallback, useMemo, useRef } from 'react';
 import {
   filterVisibleForViewer,
   findLateralNeighbor,
@@ -9,16 +9,13 @@ import {
 } from '@oasis/shared';
 import { useHorizonPrefetch } from '../../hooks/useHorizonPrefetch';
 import { useTripRegistryStore } from '../../runtime/tripRegistry';
+import { useGestureStore } from '../../state/useGestureStore';
 import { useGovernanceUiStore } from '../../state/useGovernanceUiStore';
 import { useLayer4Store } from '../../state/useLayer4Store';
 import { useLayer5Store } from '../../state/useLayer5Store';
 import { useLayer6Store } from '../../state/useLayer6Store';
 import { useSpatialStore } from '../../state/useSpatialStore';
-import {
-  OASIS_CARD_MIME,
-  OASIS_TOKEN_MIME,
-  pullTokenToSpatialGrid,
-} from '../composer/cardChatBridge';
+import { OASIS_TOKEN_MIME, pullTokenToSpatialGrid } from '../composer/cardChatBridge';
 import { CardLod01Compact } from '../cards/CardLod01Compact';
 import { CardLod2Knapsack } from '../cards/CardLod2Knapsack';
 import { MissionControlMosaic } from '../consoles/advisor/MissionControlMosaic';
@@ -28,15 +25,13 @@ import { OnTripVectorMap } from '../modes/OnTripVectorMap';
 import { A11yMirror } from './A11yMirror';
 import { CanvasOverlays } from './CanvasOverlays';
 import { CanvasWorkbenchModals } from './CanvasWorkbenchModals';
-import {
-  animateFlipReflow,
-  animateStaggeredEntrance,
-  captureCardRects,
-  type FlipRectSnapshot,
-} from './flipAnimator';
+import { CardGestureCompass } from './CardGestureCompass';
+import { captureCardRects, type FlipRectSnapshot } from './flipAnimator';
 import { type CameraPhysicsHandle } from './useCameraPhysics';
+import { useCanvasLifecycleEffects } from './useCanvasLifecycleEffects';
+import { useCardHoldGesture } from './useCardHoldGesture';
+import { useTwoFingerCamera } from './useTwoFingerCamera';
 import { useZoomDetent } from './useZoomDetent';
-import { runViewTransition } from './viewTransitions';
 
 interface SpatialCanvasProps {
   physics: CameraPhysicsHandle;
@@ -72,6 +67,7 @@ export function SpatialCanvas({ physics, worldRef }: SpatialCanvasProps) {
   const nudgeSalienceDimension = useSpatialStore((s) => s.nudgeSalienceDimension);
   const pinTripSegment = useSpatialStore((s) => s.pinTripSegment);
   const setFocusedItem = useSpatialStore((s) => s.setFocusedItem);
+
   const activeArchetype = useTripRegistryStore((s) => s.activeArchetype);
   const viewMode = useTripRegistryStore((s) => s.viewMode);
   const activeUserId = useTripRegistryStore((s) => s.activeUserId);
@@ -83,43 +79,27 @@ export function SpatialCanvas({ physics, worldRef }: SpatialCanvasProps) {
   const clientFrontstagePreview = useLayer6Store((s) => s.clientFrontstagePreview);
   const mcCompareItems = useLayer6Store((s) => s.missionControlCompareItems);
   const guideHighlightedIds = useGovernanceUiStore((s) => s.guideHighlightedIds);
+  const rawShortlistIds = useGestureStore((s) => s.shortlistByTrip[activeTripId]);
+  const shortlistFilterOnly = useGestureStore((s) => s.shortlistFilterOnlyByTrip[activeTripId] ?? false);
+
   const guideHighlightSet = useMemo(() => new Set(guideHighlightedIds), [guideHighlightedIds]);
+  const shortlistSet = useMemo(() => new Set(rawShortlistIds ?? []), [rawShortlistIds]);
   const isFrontstage = clientFrontstagePreview || activeUserRole === 'Viewer';
 
+  const captureFlipBeforeMutate = useCallback(() => {
+    prevFlipRectsRef.current = captureCardRects(worldRef.current);
+  }, [worldRef]);
+
   const detentActions = useZoomDetent(containerRef, physics);
+  const cardGestures = useCardHoldGesture({ physics, onBeforeEliminate: captureFlipBeforeMutate });
+  const handleMultiTouch = useCallback(
+    (active: boolean) => {
+      if (active) cardGestures.cancelGesture();
+    },
+    [cardGestures],
+  );
+  useTwoFingerCamera(containerRef, physics, detentActions, handleMultiTouch);
   useHorizonPrefetch();
-
-  // Sync viewport size cleanly
-  useEffect(() => {
-    const updateSize = () => {
-      if (containerRef.current) {
-        setViewport({
-          width: containerRef.current.clientWidth || window.innerWidth,
-          height: containerRef.current.clientHeight || window.innerHeight,
-        });
-      }
-    };
-    updateSize();
-    window.addEventListener('resize', updateSize);
-    return () => window.removeEventListener('resize', updateSize);
-  }, [setViewport]);
-
-  // GPU FLIP reflow & initial staggered entrance wave
-  useEffect(() => {
-    if (!didInitialWaveRef.current && layout.totalItems > 0) {
-      didInitialWaveRef.current = true;
-      prevLayoutReqRef.current = layout.requestId;
-      animateStaggeredEntrance(worldRef.current);
-      return;
-    }
-    if (prevLayoutReqRef.current !== layout.requestId) {
-      prevLayoutReqRef.current = layout.requestId;
-      if (prevFlipRectsRef.current.size > 0) {
-        animateFlipReflow(worldRef.current, prevFlipRectsRef.current, { durationMs: 280 });
-        prevFlipRectsRef.current = new Map();
-      }
-    }
-  }, [layout.requestId, layout.totalItems, worldRef]);
 
   const itemsById = useMemo(() => {
     const map = new Map<string, MosaicItem>();
@@ -127,10 +107,13 @@ export function SpatialCanvas({ physics, worldRef }: SpatialCanvasProps) {
     return map;
   }, [items]);
 
+  useCanvasLifecycleEffects({
+    containerRef, worldRef, prevFlipRectsRef, prevLayoutReqRef, didInitialWaveRef, layout, itemsById, setViewport,
+  });
+
   const pinnedIds = useMemo(() => new Set(tripSegments.map((s) => s.itemId)), [tripSegments]);
   const compareTraySet = useMemo(() => new Set(compareTrayIds), [compareTrayIds]);
 
-  // Viewport culling against committed world bounds
   const visibleEntries = useMemo(() => {
     const s = Math.max(0.1, camera.scale);
     const minWorldX = (-camera.x - OVERSCAN_PX) / s;
@@ -141,22 +124,15 @@ export function SpatialCanvas({ physics, worldRef }: SpatialCanvasProps) {
     const list: Array<{ rect: LayoutRect; item: MosaicItem }> = [];
     for (const tile of layout.tiles) {
       if (
-        tile.originX + tile.width < minWorldX ||
-        tile.originX > maxWorldX ||
-        tile.originY + tile.height < minWorldY ||
-        tile.originY > maxWorldY
-      ) {
-        continue;
-      }
+        tile.originX + tile.width < minWorldX || tile.originX > maxWorldX ||
+        tile.originY + tile.height < minWorldY || tile.originY > maxWorldY
+      ) continue;
       for (const rect of tile.items) {
         if (
-          rect.x + rect.width < minWorldX ||
-          rect.x > maxWorldX ||
-          rect.y + rect.height < minWorldY ||
-          rect.y > maxWorldY
-        ) {
-          continue;
-        }
+          rect.x + rect.width < minWorldX || rect.x > maxWorldX ||
+          rect.y + rect.height < minWorldY || rect.y > maxWorldY
+        ) continue;
+        if (shortlistFilterOnly && shortlistSet.size > 0 && !shortlistSet.has(rect.id)) continue;
         const rawItem = itemsById.get(rect.id);
         if (rawItem) list.push({ rect, item: isFrontstage ? sanitizeItemForSurface(rawItem, 'client_frontstage') : rawItem });
       }
@@ -165,7 +141,7 @@ export function SpatialCanvas({ physics, worldRef }: SpatialCanvasProps) {
     if (surprises.length === 0) return list;
     const allowedIds = new Set(filterVisibleForViewer(list.map((e) => e.item), surprises, activeUserId).map((i) => i.id));
     return list.filter((e) => allowedIds.has(e.item.id));
-  }, [activeUserId, camera.scale, camera.x, camera.y, isFrontstage, itemsById, l5Ctx?.surprises, layout.tiles, viewport.height, viewport.width]);
+  }, [activeUserId, camera.scale, camera.x, camera.y, isFrontstage, itemsById, l5Ctx?.surprises, layout.tiles, shortlistFilterOnly, shortlistSet, viewport.height, viewport.width]);
 
   const atGridCap = camera.scale >= maxGridScale * 0.92;
   const focusedItem = focusedItemId ? itemsById.get(focusedItemId) ?? null : null;
@@ -183,53 +159,31 @@ export function SpatialCanvas({ physics, worldRef }: SpatialCanvasProps) {
     return r ? itemsById.get(r.id) ?? null : null;
   }, [focusedItemId, itemsById, layout.rectsById]);
 
-  const swapCandidates = useMemo(
-    () => visibleEntries.slice(0, 12).map((e) => e.item),
-    [visibleEntries],
-  );
+  const swapCandidates = useMemo(() => visibleEntries.slice(0, 12).map((e) => e.item), [visibleEntries]);
 
   const handleEliminateWithFlip = (itemId: string) => {
-    prevFlipRectsRef.current = captureCardRects(worldRef.current);
+    captureFlipBeforeMutate();
     const target = itemsById.get(itemId);
     if (target) useLayer4Store.getState().eliminateItemScoped(target, 'just_this_one');
     else eliminateItem(itemId);
   };
 
   const handleNudgeWithFlip = (dim: Parameters<typeof nudgeSalienceDimension>[0], delta: number) => {
-    prevFlipRectsRef.current = captureCardRects(worldRef.current);
+    captureFlipBeforeMutate();
     useLayer4Store.getState().nudgeSalienceWeight(dim, delta);
   };
-
-  // Hover Backspace / Delete hotkey for scoped option elimination
-  useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key !== 'Backspace' && e.key !== 'Delete') return;
-      const tag = (e.target as HTMLElement | null)?.tagName;
-      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (e.target as HTMLElement | null)?.isContentEditable) return;
-      const hoveredId = useLayer4Store.getState().getContext().hoveredCardId;
-      if (!hoveredId) return;
-      const target = itemsById.get(hoveredId);
-      if (!target) return;
-      e.preventDefault();
-      prevFlipRectsRef.current = captureCardRects(worldRef.current);
-      useLayer4Store.getState().eliminateItemScoped(target, 'just_this_one');
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [itemsById, worldRef]);
 
   const deltaScale = camera.scale / Math.max(0.01, committedScale);
 
   return (
     <div
       ref={containerRef}
+      style={{ touchAction: 'none' }}
       onPointerDown={physics.onPointerDown}
       onPointerMove={physics.onPointerMove}
       onPointerUp={physics.onPointerUp}
       onPointerCancel={physics.onPointerUp}
-      onDragOver={(e) => {
-        if (e.dataTransfer.types.includes(OASIS_TOKEN_MIME)) e.preventDefault();
-      }}
+      onDragOver={(e) => { if (e.dataTransfer.types.includes(OASIS_TOKEN_MIME)) e.preventDefault(); }}
       onDrop={(e) => {
         const raw = e.dataTransfer.getData(OASIS_TOKEN_MIME);
         if (!raw) return;
@@ -237,22 +191,15 @@ export function SpatialCanvas({ physics, worldRef }: SpatialCanvasProps) {
         try {
           const parsed = JSON.parse(raw) as { itemId?: string };
           if (parsed.itemId) pullTokenToSpatialGrid(parsed.itemId);
-        } catch {
-          // Ignore invalid token drop
-        }
+        } catch { /* Ignore invalid token drop */ }
       }}
-      className="relative h-full w-full overflow-hidden bg-[#090A0F] select-none cursor-grab active:cursor-grabbing"
+      className="relative h-full w-full overflow-hidden bg-[#090A0F] select-none touch-none cursor-grab active:cursor-grabbing"
     >
-      {/* Subtle radial depth backdrop */}
       <div
         className="pointer-events-none absolute inset-0 opacity-60"
-        style={{
-          background:
-            'radial-gradient(circle at 50% 35%, rgba(245,158,11,0.06) 0%, rgba(9,10,15,0) 58%)',
-        }}
+        style={{ background: 'radial-gradient(circle at 50% 35%, rgba(245,158,11,0.06) 0%, rgba(9,10,15,0) 58%)' }}
       />
 
-      {/* Counter-Scaled GPU World Layer */}
       <div
         ref={worldRef}
         data-testid="spatial-world"
@@ -269,14 +216,12 @@ export function SpatialCanvas({ physics, worldRef }: SpatialCanvasProps) {
           const widthPx = Math.max(24, rect.width * committedScale);
           const heightPx = Math.max(24, rect.height * committedScale);
           const cardStage = resolveCardLodStage({
-            cameraStage: lodStage,
-            scale: committedScale,
-            rectWidth: rect.width,
-            rectHeight: rect.height,
-            atGridCap,
+            cameraStage: lodStage, scale: committedScale, rectWidth: rect.width, rectHeight: rect.height, atGridCap,
           });
           const dimmed = searchMode === 'spotlight' && !rect.matchesSearch;
           const isGuided = guideHighlightSet.has(item.id);
+          const isArmed = cardGestures.gestureUi.armedItemId === item.id;
+          const isShortlisted = shortlistSet.has(item.id);
 
           return (
             <div
@@ -284,14 +229,12 @@ export function SpatialCanvas({ physics, worldRef }: SpatialCanvasProps) {
               data-item-id={item.id}
               data-lod-stage={cardStage}
               data-guide-highlighted={isGuided ? 'true' : undefined}
-              draggable
-              onDragStart={(e) => {
-                e.dataTransfer.setData(OASIS_CARD_MIME, JSON.stringify({ itemId: item.id }));
-                e.dataTransfer.effectAllowed = 'copy';
-              }}
+              data-armed={isArmed ? 'true' : undefined}
+              data-shortlisted={isShortlisted ? 'true' : undefined}
+              draggable={false}
               onMouseEnter={() => useLayer4Store.getState().setHoveredCardId(item.id)}
               onMouseLeave={() => useLayer4Store.getState().setHoveredCardId(null)}
-              onClick={() => runViewTransition(() => setFocusedItem(item.id, 3))}
+              {...cardGestures.getCardHandlers(item)}
               style={{
                 position: 'absolute',
                 left: `${leftPx.toFixed(1)}px`,
@@ -299,11 +242,17 @@ export function SpatialCanvas({ physics, worldRef }: SpatialCanvasProps) {
                 width: `${widthPx.toFixed(1)}px`,
                 height: `${heightPx.toFixed(1)}px`,
                 opacity: dimmed ? 0.34 : 1,
+                transform: isArmed ? 'scale(1.03)' : undefined,
+                zIndex: isArmed ? 25 : undefined,
               }}
-              className={`group overflow-hidden rounded-[14px] bg-[#12141C]/80 transition-[border-color,opacity,box-shadow] duration-200 hover:border-amber-400/55 cursor-pointer ${
-                isGuided
-                  ? 'border-2 border-amber-400 shadow-[0_0_28px_rgba(245,158,11,0.42)]'
-                  : 'border border-white/12 shadow-[0_12px_32px_rgba(0,0,0,0.48)]'
+              className={`group overflow-hidden rounded-[14px] bg-[#12141C]/80 transition-[border-color,opacity,box-shadow,transform] duration-150 hover:border-amber-400/55 cursor-pointer ${
+                isArmed
+                  ? 'border-2 border-amber-400 shadow-[0_0_32px_rgba(245,158,11,0.55)]'
+                  : isGuided
+                    ? 'border-2 border-amber-400 shadow-[0_0_28px_rgba(245,158,11,0.42)]'
+                    : isShortlisted
+                      ? 'border border-amber-400/55 shadow-[0_12px_32px_rgba(245,158,11,0.18)]'
+                      : 'border border-white/12 shadow-[0_12px_32px_rgba(0,0,0,0.48)]'
               }`}
             >
               {cardStage === 'LOD 0' || cardStage === 'LOD 1' ? (
@@ -314,6 +263,7 @@ export function SpatialCanvas({ physics, worldRef }: SpatialCanvasProps) {
                   viewMode={viewMode}
                   effectiveCostMode={effectiveCostMode}
                   isPinned={pinnedIds.has(item.id)}
+                  isShortlisted={isShortlisted}
                   isInCompareTray={compareTraySet.has(item.id)}
                   onToggleCompare={toggleCompareTrayItem}
                   onEliminate={handleEliminateWithFlip}
@@ -332,6 +282,7 @@ export function SpatialCanvas({ physics, worldRef }: SpatialCanvasProps) {
                   subTriggers={tripDna.subTriggers}
                   convergenceBadge={l5Ctx?.convergence.lod2bBadgeLabel ?? null}
                   isPinned={pinnedIds.has(item.id)}
+                  isShortlisted={isShortlisted}
                   isInCompareTray={compareTraySet.has(item.id)}
                   onToggleCompare={toggleCompareTrayItem}
                   onEliminate={handleEliminateWithFlip}
@@ -344,10 +295,10 @@ export function SpatialCanvas({ physics, worldRef }: SpatialCanvasProps) {
         })}
       </div>
 
-      {/* Sticky X & Y Live-Interpolated Axis Rulers + Collaborator Layer + Overlays + A11y & Route Map */}
       <AxisRulers />
       <CollaboratorLayer onTeleportToPeer={(cam) => physics.glideTo(cam, 260)} />
       <CanvasOverlays />
+      <CardGestureCompass gesture={cardGestures.gestureUi} />
       <A11yMirror entries={visibleEntries} />
       <OnTripVectorMap />
       {viewMode === 'advisor_pro' && advisorSubMode === 'mission_control' && <MissionControlMosaic />}

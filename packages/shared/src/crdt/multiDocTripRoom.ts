@@ -12,6 +12,8 @@ import {
 } from '../types';
 import {
   applyAnonymousShuttleDiplomacyCap,
+  applyPublicComment,
+  applyPublicVote,
   assertBackstageAccess,
   assertCanMutatePublic,
   assertPairwiseDmAccess,
@@ -19,6 +21,7 @@ import {
   compactYDocState,
   CrdtPrivacyError,
   readPublicRoomSnapshot,
+  setPublicShortlistIds,
 } from './crdtSnapshotHelpers';
 import {
   advisorBackstageDocId,
@@ -89,6 +92,7 @@ export class MultiDocTripRoom {
       meta.set('constitution', params.constitution);
       meta.set('activeBranchId', 'main');
       meta.set('anonymousComfortCap', null);
+      meta.set('shortlistIds', []);
 
       const branches = this.publicDoc.getMap<ScenarioBranchRecord>('branches');
       branches.set('main', {
@@ -150,33 +154,15 @@ export class MultiDocTripRoom {
   }
 
   public castVote(actor: CrdtActor, itemId: string, vote: 'upvote' | 'veto' | 'clear'): void {
-    assertCanMutatePublic(actor);
-    this.publicDoc.transact(() => {
-      const map = this.publicDoc.getMap<CardVoteRecord>('votes');
-      const prev = map.get(itemId) ?? { upvotes: [], vetoes: [] };
-      const upvotes = prev.upvotes.filter((id) => id !== actor.peerId);
-      const vetoes = prev.vetoes.filter((id) => id !== actor.peerId);
-      if (vote === 'upvote') upvotes.push(actor.peerId);
-      if (vote === 'veto') vetoes.push(actor.peerId);
-      map.set(itemId, { upvotes, vetoes });
-    }, actor.peerId);
+    applyPublicVote(this.publicDoc, actor, itemId, vote);
   }
 
   public addCardComment(actor: CrdtActor, itemId: string, body: string): CardCommentRecord {
-    assertCanMutatePublic(actor);
-    const entry: CardCommentRecord = {
-      id: `cmt-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-      itemId,
-      authorId: actor.peerId,
-      authorName: actor.displayName ?? actor.peerId,
-      body,
-      createdAt: Date.now(),
-    };
-    this.publicDoc.transact(() => {
-      const map = this.publicDoc.getMap<CardCommentRecord[]>('comments');
-      map.set(itemId, [...(map.get(itemId) ?? []), entry]);
-    }, actor.peerId);
-    return entry;
+    return applyPublicComment(this.publicDoc, actor, itemId, body);
+  }
+
+  public setShortlistIds(actor: CrdtActor, shortlistIds: readonly string[]): void {
+    setPublicShortlistIds(this.publicDoc, actor, shortlistIds);
   }
 
   public appendChannelMessage(

@@ -7,6 +7,7 @@ import {
   type TreemapLayoutResult,
   type TripSegment,
 } from '@oasis/shared';
+import { useGestureStore } from '../state/useGestureStore';
 import { useSpatialStore } from '../state/useSpatialStore';
 import { tripLayoutLruCache } from './lruLayoutCache';
 import { TripRuntime, type ScenarioBranchComparison } from './tripRuntime';
@@ -39,6 +40,7 @@ export function saveActiveSpatialState(rt: TripRuntime | undefined): void {
   rt.committedScale = sp.committedScale;
   rt.lodStage = sp.lodStage;
   rt.saliencePolicy = sp.saliencePolicy;
+  rt.shortlistIds = [...useGestureStore.getState().getShortlistIds(rt.tripId)];
   tripLayoutLruCache.set(rt.tripId, sp.layout);
 }
 
@@ -79,6 +81,9 @@ export function projectRuntime(rt: TripRuntime): { fromCache: boolean } {
     focusedLod: null,
     compareOverlayOpen: false,
   });
+  const pubShortlist = rt.multiDoc.getPublicSnapshot().shortlistIds;
+  const mergedShortlist = rt.shortlistIds.length > 0 ? rt.shortlistIds : pubShortlist;
+  useGestureStore.getState().syncTripShortlistFromRuntime(rt.tripId, mergedShortlist);
   return { fromCache: Boolean(cached) };
 }
 

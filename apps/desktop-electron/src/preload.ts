@@ -10,6 +10,8 @@ export interface OasisDesktopBridge {
     listWorkspaces: (userId?: string) => Promise<unknown[]>;
     upsertWorkspace: (ws: unknown) => Promise<{ ok: boolean }>;
     deleteWorkspace: (tripId: string) => Promise<{ ok: boolean }>;
+    saveShortlist: (req: { tripId: string; shortlistIds: string[] }) => Promise<{ ok: boolean }>;
+    loadShortlist: (tripId: string) => Promise<string[]>;
     saveCrdtSnapshot: (req: {
       tripId: string;
       docScope: 'public_room' | 'advisor_backstage' | 'pairwise_dm';
@@ -81,6 +83,8 @@ const bridge: OasisDesktopBridge = {
     listWorkspaces: (userId) => ipcRenderer.invoke('oasis:db:listWorkspaces', userId),
     upsertWorkspace: (ws) => ipcRenderer.invoke('oasis:db:upsertWorkspace', ws),
     deleteWorkspace: (tripId) => ipcRenderer.invoke('oasis:db:deleteWorkspace', tripId),
+    saveShortlist: (req) => ipcRenderer.invoke('oasis:db:saveShortlist', req),
+    loadShortlist: (tripId) => ipcRenderer.invoke('oasis:db:loadShortlist', tripId),
     saveCrdtSnapshot: (req) => ipcRenderer.invoke('oasis:db:saveCrdtSnapshot', req),
     loadCrdtSnapshot: (req) => ipcRenderer.invoke('oasis:db:loadCrdtSnapshot', req),
     appendTelemetry: (ev) => ipcRenderer.invoke('oasis:db:appendTelemetry', ev),

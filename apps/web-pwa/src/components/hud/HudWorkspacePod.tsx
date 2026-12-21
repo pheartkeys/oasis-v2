@@ -6,6 +6,7 @@ import {
   Plus,
   QrCode,
   Sparkles,
+  Star,
   Trash2,
   Users,
 } from 'lucide-react';
@@ -15,6 +16,7 @@ import {
   type UserArchetypeId,
 } from '@oasis/shared';
 import { useTripRegistryStore } from '../../runtime/tripRegistry';
+import { useGestureStore } from '../../state/useGestureStore';
 
 interface HudWorkspacePodProps {
   onOpenPairing: () => void;
@@ -45,6 +47,10 @@ export const HudWorkspacePod = React.memo(function HudWorkspacePod({
   const toggleSimulateCoPlanners = useTripRegistryStore((s) => s.toggleSimulateCoPlanners);
   const getTripsForActiveUser = useTripRegistryStore((s) => s.getTripsForActiveUser);
   const getActiveRuntime = useTripRegistryStore((s) => s.getActiveRuntime);
+  const shortlistIds = useGestureStore((s) => s.shortlistByTrip[activeTripId]);
+  const shortlistDrawerOpen = useGestureStore((s) => s.shortlistDrawerOpen);
+  const setShortlistDrawerOpen = useGestureStore((s) => s.setShortlistDrawerOpen);
+  const shortlistCount = shortlistIds?.length ?? 0;
 
   void registryRevision;
   const trips = getTripsForActiveUser();
@@ -137,6 +143,22 @@ export const HudWorkspacePod = React.memo(function HudWorkspacePod({
         >
           <QrCode className="h-3 w-3 text-sky-300" />
           <span className="hidden 2xl:inline">Pair</span>
+        </button>
+
+        {/* Per-Trip Shortlist Pill */}
+        <button
+          type="button"
+          data-testid="hud-shortlist-pill"
+          onClick={() => setShortlistDrawerOpen(!shortlistDrawerOpen)}
+          title="Open Trip Shortlist Drawer (Hold + Swipe Right on cards)"
+          className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold border cursor-pointer whitespace-nowrap ${
+            shortlistCount > 0 || shortlistDrawerOpen
+              ? 'bg-amber-400/20 text-amber-200 border-amber-400/55'
+              : 'bg-white/[0.06] text-zinc-300 border-white/12 hover:border-amber-400/45'
+          }`}
+        >
+          <Star className={`h-3 w-3 ${shortlistCount > 0 ? 'fill-amber-400 text-amber-400' : 'text-amber-400'}`} />
+          <span>Shortlist ({shortlistCount})</span>
         </button>
 
         {/* Multiplayer Presence Capsule */}

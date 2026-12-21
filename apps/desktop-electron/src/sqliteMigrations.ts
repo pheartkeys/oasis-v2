@@ -4,7 +4,7 @@ export interface SqliteMigration {
   sql: string;
 }
 
-export const LATEST_SQLITE_SCHEMA_VERSION = 4;
+export const LATEST_SQLITE_SCHEMA_VERSION = 5;
 
 export const SQLITE_MIGRATIONS: readonly SqliteMigration[] = [
   {
@@ -99,6 +99,13 @@ export const SQLITE_MIGRATIONS: readonly SqliteMigration[] = [
         payload_json TEXT NOT NULL,
         updated_at INTEGER NOT NULL
       );
+    `,
+  },
+  {
+    version: 5,
+    name: 'trip_shortlist_persistence',
+    sql: `
+      ALTER TABLE trip_workspaces ADD COLUMN shortlist_json TEXT NOT NULL DEFAULT '[]';
     `,
   },
 ];

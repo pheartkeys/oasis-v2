@@ -73,6 +73,9 @@ export function readPublicRoomSnapshot(tripId: string, publicDoc: Y.Doc): Public
     if (Array.isArray(existing)) channelsObj[ch] = existing;
   }
 
+  const rawShortlist = meta.get('shortlistIds');
+  const shortlistIds = Array.isArray(rawShortlist) ? rawShortlist.map(String) : [];
+
   return {
     tripId,
     title: String(meta.get('title') ?? ''),
@@ -81,6 +84,7 @@ export function readPublicRoomSnapshot(tripId: string, publicDoc: Y.Doc): Public
     constitution: (meta.get('constitution') as TripConstitution) ?? { goals: [], pace: 0.5 },
     activeBranchId: String(meta.get('activeBranchId') ?? 'main'),
     anonymousComfortCap: (meta.get('anonymousComfortCap') as number | null) ?? null,
+    shortlistIds,
     branches: branchesObj,
     votes: votesObj,
     comments: commentsObj,
@@ -120,4 +124,56 @@ export function applyAnonymousShuttleDiplomacyCap(publicDoc: Y.Doc, whisperCapUs
         : whisperCapUsd;
     meta.set('anonymousComfortCap', nextCap);
   }, 'shuttle_diplomacy_anonymous');
+}
+
+export function applyPublicVote(
+  publicDoc: Y.Doc,
+  actor: CrdtActor,
+  itemId: string,
+  vote: 'upvote' | 'veto' | 'clear',
+): void {
+  assertCanMutatePublic(actor);
+  publicDoc.transact(() => {
+    const map = publicDoc.getMap<CardVoteRecord>('votes');
+    const prev = map.get(itemId) ?? { upvotes: [], vetoes: [] };
+    const upvotes = prev.upvotes.filter((id) => id !== actor.peerId);
+    const vetoes = prev.vetoes.filter((id) => id !== actor.peerId);
+    if (vote === 'upvote') upvotes.push(actor.peerId);
+    if (vote === 'veto') vetoes.push(actor.peerId);
+    map.set(itemId, { upvotes, vetoes });
+  }, actor.peerId);
+}
+
+export function applyPublicComment(
+  publicDoc: Y.Doc,
+  actor: CrdtActor,
+  itemId: string,
+  body: string,
+): CardCommentRecord {
+  assertCanMutatePublic(actor);
+  const entry: CardCommentRecord = {
+    id: `cmt-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+    itemId,
+    authorId: actor.peerId,
+    authorName: actor.displayName ?? actor.peerId,
+    body,
+    createdAt: Date.now(),
+  };
+  publicDoc.transact(() => {
+    const map = publicDoc.getMap<CardCommentRecord[]>('comments');
+    map.set(itemId, [...(map.get(itemId) ?? []), entry]);
+  }, actor.peerId);
+  return entry;
+}
+
+export function setPublicShortlistIds(
+  publicDoc: Y.Doc,
+  actor: CrdtActor,
+  shortlistIds: readonly string[],
+): void {
+  assertCanMutatePublic(actor);
+  const deduped = Array.from(new Set(shortlistIds.map(String)));
+  publicDoc.transact(() => {
+    publicDoc.getMap('meta').set('shortlistIds', deduped);
+  }, actor.peerId);
 }

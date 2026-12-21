@@ -51,4 +51,5 @@ export * from './spatial/catalogSeed';
 export * from './spatial/columnarCatalog';
 export * from './spatial/microQuantileTreemap';
 export * from './spatial/lod';
+export * from './spatial/cameraReturnStack';
 export * from './spatial/widgetKnapsack';
