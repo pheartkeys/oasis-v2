@@ -26,6 +26,8 @@ import { registerConnectorsIpcHandlers } from './connectors/connectorsIpcHandler
 import { DigitalLifeSqliteStore } from './digitalLifeStore';
 import { MarketplaceSqliteStore } from './marketplaceStore';
 import { registerMarketplaceIpcHandlers } from './marketplace/marketplaceIpcHandlers';
+import { ConsentOnboardingSqliteStore } from './consentOnboardingStore';
+import { registerConsentAndOnboardingIpcHandlers } from './consent/consentIpcHandlers';
 import { registerTelecomAndDigitalLifeIpcHandlers } from './telecom/telecomIpcHandlers';
 import { registerTravelIpcHandlers } from './travel/travelIpcHandlers';
 import { registerVaultIpcHandlers } from './vault/vaultIpcHandlers';
@@ -190,6 +192,7 @@ if (process.argv.includes('--mcp-stdio')) {
     const connectorsFleetStore = new ConnectorsFleetSqliteStore(sqliteStore);
     const digitalLifeStore = new DigitalLifeSqliteStore(sqliteStore);
     const marketplaceStore = new MarketplaceSqliteStore(sqliteStore);
+    const consentOnboardingStore = new ConsentOnboardingSqliteStore(sqliteStore);
     const homeManager = new AccountHomeManager(userDataDir);
 
     registerDesktopIpcHandlers({ db: sqliteStore, skillsRoot, getRelayInfo: () => relayInfo });
@@ -197,6 +200,7 @@ if (process.argv.includes('--mcp-stdio')) {
     registerConnectorsIpcHandlers({ ipcMain, store: connectorsFleetStore, vault, isSmoke });
     registerTelecomAndDigitalLifeIpcHandlers({ ipcMain, store: digitalLifeStore, vault, isSmoke });
     registerMarketplaceIpcHandlers({ ipcMain, store: marketplaceStore });
+    registerConsentAndOnboardingIpcHandlers({ ipcMain, store: consentOnboardingStore });
     const aiReg = registerAiIpcHandlers({ db: sqliteStore, vault, homeManager, skillsRoot });
     aiDispose = aiReg.dispose;
 

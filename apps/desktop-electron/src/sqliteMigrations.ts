@@ -4,7 +4,7 @@ export interface SqliteMigration {
   sql: string;
 }
 
-export const LATEST_SQLITE_SCHEMA_VERSION = 9;
+export const LATEST_SQLITE_SCHEMA_VERSION = 10;
 
 export const SQLITE_MIGRATIONS: readonly SqliteMigration[] = [
   {
@@ -277,6 +277,35 @@ export const SQLITE_MIGRATIONS: readonly SqliteMigration[] = [
 
       CREATE INDEX IF NOT EXISTS idx_custom_partner_cartridges_updated
         ON custom_partner_cartridges(updated_at DESC);
+    `,
+  },
+  {
+    version: 10,
+    name: 'layer11_consent_audit_and_onboarding',
+    sql: `
+      CREATE TABLE IF NOT EXISTS user_consent_audit (
+        audit_id TEXT PRIMARY KEY,
+        user_id TEXT NOT NULL,
+        category TEXT NOT NULL,
+        granted INTEGER NOT NULL,
+        previous_value INTEGER NOT NULL,
+        source TEXT NOT NULL,
+        policy_version TEXT NOT NULL,
+        timestamp_iso TEXT NOT NULL
+      );
+
+      CREATE INDEX IF NOT EXISTS idx_user_consent_audit_user_time
+        ON user_consent_audit(user_id, timestamp_iso DESC);
+
+      CREATE TABLE IF NOT EXISTS onboarding_state (
+        user_id TEXT PRIMARY KEY,
+        wizard_step INTEGER NOT NULL DEFAULT 1,
+        wizard_completed INTEGER NOT NULL DEFAULT 0,
+        wizard_skipped INTEGER NOT NULL DEFAULT 0,
+        tour_completed_ids_json TEXT NOT NULL DEFAULT '[]',
+        tour_active INTEGER NOT NULL DEFAULT 0,
+        updated_at INTEGER NOT NULL
+      );
     `,
   },
 ];

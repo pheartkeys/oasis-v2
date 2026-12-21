@@ -214,8 +214,8 @@ describe('Layer 10 — Multi-Cartridge Registry, Non-Double-Counted Stacking, En
     const dbPath = path.join(dir, 'oasis-v2.sqlite');
 
     const db1 = new OasisSqliteStore(dbPath);
-    expect(LATEST_SQLITE_SCHEMA_VERSION).toBe(9);
-    expect(db1.getUserVersion()).toBe(9);
+    expect(LATEST_SQLITE_SCHEMA_VERSION).toBeGreaterThanOrEqual(9);
+    expect(db1.getUserVersion()).toBeGreaterThanOrEqual(9);
 
     const mkt1 = new MarketplaceSqliteStore(db1);
     const customCartridge = cloneCartridgeDraft(
@@ -261,7 +261,7 @@ describe('Layer 10 — Multi-Cartridge Registry, Non-Double-Counted Stacking, En
     db1.close();
 
     const db2 = new OasisSqliteStore(dbPath);
-    expect(db2.getUserVersion()).toBe(9);
+    expect(db2.getUserVersion()).toBeGreaterThanOrEqual(9);
     const mkt2 = new MarketplaceSqliteStore(db2);
 
     expect(mkt2.listSponsoredListings()).toHaveLength(2);

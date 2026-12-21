@@ -75,6 +75,7 @@ export class PushNotificationService {
   private readonly vapidSubject: string;
   private readonly onDeliver?: PushServiceOptions['onDeliver'];
   private readonly subscriptions = new Map<string, RegisteredPushSubscription>();
+  private readonly userConsent = new Map<string, boolean>();
   private readonly queuedByTrip = new Map<string, PushDeliveryRecord[]>();
   private readonly deliveryHistory: PushDeliveryRecord[] = [];
 
@@ -121,11 +122,24 @@ export class PushNotificationService {
     return tripId ? all.filter((s) => s.tripId === tripId) : all;
   }
 
+  public setUserPushConsent(userId: string, granted: boolean): void {
+    const normalized = userId?.trim();
+    if (normalized) this.userConsent.set(normalized, Boolean(granted));
+  }
+
+  public isUserPushConsentGranted(userId?: string): boolean {
+    const normalized = userId?.trim();
+    if (!normalized) return true;
+    return this.userConsent.get(normalized) ?? true;
+  }
+
   public dispatchNotification(event: PushNotificationEvent): PushDeliveryRecord[] {
     if (!VALID_PUSH_TRIGGERS.has(event.trigger)) {
       throw new Error(`PUSH_INVALID_TRIGGER: Unsupported trigger "${String(event.trigger)}"`);
     }
     if (!event.tripId?.trim()) throw new Error('PUSH_INVALID_EVENT: tripId is required');
+    const eventUserId = typeof event.data?.userId === 'string' ? event.data.userId : undefined;
+    if (eventUserId && !this.isUserPushConsentGranted(eventUserId)) return [];
 
     const now = event.createdAt ?? Date.now();
     const eventId = event.id ?? `pushevt_${crypto.randomBytes(8).toString('hex')}`;
@@ -144,12 +158,19 @@ export class PushNotificationService {
       deliveredAt: now,
     });
 
+    let consentBlockedCount = 0;
     const matchingSubs = Array.from(this.subscriptions.values()).filter((sub) => {
       if (sub.tripId && sub.tripId !== event.tripId) return false;
       if (sub.triggers?.length && !sub.triggers.includes(event.trigger)) return false;
       if (event.targetPeerIds?.length && sub.peerId && !event.targetPeerIds.includes(sub.peerId)) return false;
+      if (sub.userId && this.userConsent.get(sub.userId.trim()) === false) {
+        consentBlockedCount += 1;
+        return false;
+      }
       return true;
     });
+
+    if (matchingSubs.length === 0 && consentBlockedCount > 0) return [];
 
     const records: PushDeliveryRecord[] = [];
     if (matchingSubs.length === 0) {

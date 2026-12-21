@@ -19,6 +19,7 @@ import { useAuthVaultStore } from '../../state/useAuthVaultStore';
 import { useGestureStore } from '../../state/useGestureStore';
 import { useGovernanceUiStore } from '../../state/useGovernanceUiStore';
 import { useLayer10Store } from '../../state/useLayer10Store';
+import { useLayer11Store } from '../../state/useLayer11Store';
 import { useLayer4Store } from '../../state/useLayer4Store';
 import { useLayer5Store } from '../../state/useLayer5Store';
 import { useLayer6Store } from '../../state/useLayer6Store';
@@ -312,6 +313,16 @@ export const HudZoomIntelPod = React.memo(function HudZoomIntelPod({
             {
               label: 'Demo Director (120s Showcase ⌘⇧D)',
               action: () => directorChoreographer.start(),
+            },
+            {
+              label: 'Onboarding Wizard & Gesture Tour',
+              testId: 'intel-onboarding-tour-btn',
+              action: () => useLayer11Store.getState().openWizard(1),
+            },
+            {
+              label: 'Public Landing, Legal & Consent',
+              testId: 'intel-landing-consent-btn',
+              action: () => useLayer11Store.getState().navigateRoute('landing'),
             },
           ].map((item) => (
             <button

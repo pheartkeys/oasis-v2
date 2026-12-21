@@ -32,8 +32,28 @@ class OffLaneTelemetryQueue {
   private readonly recent: TelemetryEventEntry[] = [];
   private pending: TelemetryEventEntry[] = [];
   private flushScheduled = false;
+  private enabled = true;
+
+  public setEnabled(enabled: boolean): void {
+    this.enabled = Boolean(enabled);
+    if (!this.enabled) {
+      this.pending = [];
+    }
+  }
+
+  public isEnabled(): boolean {
+    return this.enabled;
+  }
 
   public record(eventType: string, payload: Record<string, unknown>): TelemetryEventEntry {
+    if (!this.enabled) {
+      return {
+        id: 'tel-suppressed',
+        eventType,
+        payload: {},
+        createdAt: Date.now(),
+      };
+    }
     const entry: TelemetryEventEntry = {
       id: `tel-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
       eventType,

@@ -21,3 +21,5 @@ export * from './digitalLifeStore';
 export * from './telecom/telecomIpcHandlers';
 export * from './marketplaceStore';
 export * from './marketplace/marketplaceIpcHandlers';
+export * from './consentOnboardingStore';
+export * from './consent/consentIpcHandlers';

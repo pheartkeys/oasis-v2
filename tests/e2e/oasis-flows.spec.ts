@@ -3,6 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { _electron as electron, expect, test } from '@playwright/test';
 import { runLayer10MarketplaceAndStudioE2e } from './e2eMarketplaceChecks';
+import { runLayer11LandingAndOnboardingE2e } from './e2eLandingOnboardingChecks';
 
 const ROOT_DIR = path.resolve(process.cwd());
 
@@ -19,7 +20,6 @@ test.describe('Oasis v2.0 — Desktop Web, Mobile PWA Offline & Electron E2E Flo
     await page.goto('/');
     await expect(page.getByTestId('lod-badge')).toBeVisible();
     await expect(page.locator('[data-testid="spatial-world"] > [data-item-id]').first()).toBeVisible();
-    await expect(page.getByTestId('lod-badge')).toBeVisible();
 
     // 1. Multi-trip switch (<16ms hot LRU via Cmd+2 -> Cmd+1)
     const switcher = page.getByTestId('workspace-switcher-btn');
@@ -265,10 +265,11 @@ test.describe('Oasis v2.0 — Desktop Web, Mobile PWA Offline & Electron E2E Flo
     await expect(page.getByTestId('memories-optin-toggle')).toBeVisible();
     await page.getByRole('button', { name: 'Plan', exact: true }).click();
 
-    // 10. Layer 10: Sweepstakes disclosure, P2P/Local listing, Multi-Cartridge Stack & Cartridge Studio
+    // 10-11. Layer 10 Marketplace/Studio & Layer 11 Landing/Consent/Onboarding
     await runLayer10MarketplaceAndStudioE2e(page);
+    await runLayer11LandingAndOnboardingE2e(page);
 
-    // 11. Pan/zoom GPU frame-pacing assertion (24 RAF ticks)
+    // 12. Pan/zoom GPU frame-pacing assertion (24 RAF ticks)
     const pacing = await page.evaluate(
       () =>
         new Promise<{ medianMs: number; frames: number }>((resolve) => {
@@ -344,7 +345,7 @@ test.describe('Oasis v2.0 — Desktop Web, Mobile PWA Offline & Electron E2E Flo
     await context.close();
   });
 
-  test('Electron Desktop (_electron.launch): preload bridge, SQLite v9 WAL, 25 packaged skills & 0 renderer errors', async () => {
+  test('Electron Desktop (_electron.launch): preload bridge, SQLite v10 WAL, 25 packaged skills & 0 renderer errors', async () => {
     const tmpUserData = fs.mkdtempSync(path.join(os.tmpdir(), 'oasis-e2e-electron-'));
     const errors: string[] = [];
     const mainEntry = path.join(ROOT_DIR, 'dist-electron/main.mjs');
@@ -384,7 +385,7 @@ test.describe('Oasis v2.0 — Desktop Web, Mobile PWA Offline & Electron E2E Flo
       });
 
       expect(desktopInfo?.isDesktop).toBe(true);
-      expect(desktopInfo?.dbMeta.userVersion).toBe(9);
+      expect(desktopInfo?.dbMeta.userVersion).toBe(10);
       expect(desktopInfo?.dbMeta.journalMode).toBe('wal');
       expect(desktopInfo?.skillsInfo.exists).toBe(true);
       expect(desktopInfo?.skillsInfo.fileCount).toBe(25);

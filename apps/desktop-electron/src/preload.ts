@@ -8,6 +8,8 @@ import type {
   SaveCustomCartridgeRequest,
   SaveSponsoredListingRequest,
 } from './marketplace/marketplaceIpcHandlers';
+import type { ConsentAuditRow, OnboardingStateRow } from './consentOnboardingStore';
+import type { SaveOnboardingStateRequest } from './consent/consentIpcHandlers';
 
 export interface OasisDesktopBridge {
   readonly isDesktop: true;
@@ -173,6 +175,19 @@ export interface OasisDesktopBridge {
       req: string | { overlayId: string },
     ) => Promise<{ ok: boolean; overlayId?: string; deleted: boolean; error?: string }>;
   };
+  consent: {
+    appendAudit: (
+      record: Partial<ConsentAuditRow>,
+    ) => Promise<{ ok: boolean; auditId?: string; audit?: ConsentAuditRow; error?: string }>;
+    listAudit: (req?: string | { userId?: string; limit?: number }) => Promise<ConsentAuditRow[]>;
+    getLatest: (req: string | { userId: string }) => Promise<Record<string, boolean>>;
+  };
+  onboarding: {
+    saveState: (
+      record: SaveOnboardingStateRequest,
+    ) => Promise<{ ok: boolean; userId?: string; state?: OnboardingStateRow; error?: string }>;
+    loadState: (req: string | { userId: string }) => Promise<OnboardingStateRow | null>;
+  };
   onDeepLink: (handler: (url: string) => void) => () => void;
 }
 
@@ -307,6 +322,15 @@ const bridge: OasisDesktopBridge = {
     listCustom: () => ipcRenderer.invoke('oasis:cartridges:listCustom'),
     saveCustom: (record) => ipcRenderer.invoke('oasis:cartridges:saveCustom', record),
     deleteCustom: (req) => ipcRenderer.invoke('oasis:cartridges:deleteCustom', req),
+  },
+  consent: {
+    appendAudit: (record) => ipcRenderer.invoke('oasis:consent:appendAudit', record),
+    listAudit: (req) => ipcRenderer.invoke('oasis:consent:listAudit', req),
+    getLatest: (req) => ipcRenderer.invoke('oasis:consent:getLatest', req),
+  },
+  onboarding: {
+    saveState: (record) => ipcRenderer.invoke('oasis:onboarding:saveState', record),
+    loadState: (req) => ipcRenderer.invoke('oasis:onboarding:loadState', req),
   },
   onDeepLink: (handler) => {
     const listener = (_ev: Electron.IpcRendererEvent, url: string) => handler(url);

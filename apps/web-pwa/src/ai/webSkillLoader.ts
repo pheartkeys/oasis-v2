@@ -8,6 +8,12 @@ import tierYKernelMd from '../../../../skills/oasis-trip-orchestrator/kernels/ti
 import tierZKernelMd from '../../../../skills/oasis-trip-orchestrator/kernels/tier-z-orchestrator.md?raw';
 import mvcCartridgeJson from '../../../../skills/oasis-trip-orchestrator/partners/mvc-abound/cartridge.json?raw';
 import mvcStrategyMd from '../../../../skills/oasis-trip-orchestrator/partners/mvc-abound/strategy.md?raw';
+import hgvCartridgeJson from '../../../../skills/oasis-trip-orchestrator/partners/hgv-max/cartridge.json?raw';
+import hgvStrategyMd from '../../../../skills/oasis-trip-orchestrator/partners/hgv-max/strategy.md?raw';
+import amexFhrCartridgeJson from '../../../../skills/oasis-trip-orchestrator/partners/amex-fhr-chase-edit/cartridge.json?raw';
+import amexFhrStrategyMd from '../../../../skills/oasis-trip-orchestrator/partners/amex-fhr-chase-edit/strategy.md?raw';
+import virtuosoCartridgeJson from '../../../../skills/oasis-trip-orchestrator/partners/virtuoso-stars/cartridge.json?raw';
+import virtuosoStrategyMd from '../../../../skills/oasis-trip-orchestrator/partners/virtuoso-stars/strategy.md?raw';
 import partnerOverlaySpecMd from '../../../../skills/oasis-trip-orchestrator/partners/partner-overlay-spec.md?raw';
 import outputContractsJson from '../../../../skills/oasis-trip-orchestrator/references/output-contracts.json?raw';
 import partnerCartridgeSchemaJson from '../../../../skills/oasis-trip-orchestrator/references/partner-cartridge-schema.json?raw';
@@ -29,6 +35,12 @@ const RAW_SKILL_BUNDLE: Readonly<Record<string, string>> = {
   'kernels/tier-z-orchestrator.md': tierZKernelMd,
   'partners/mvc-abound/cartridge.json': mvcCartridgeJson,
   'partners/mvc-abound/strategy.md': mvcStrategyMd,
+  'partners/hgv-max/cartridge.json': hgvCartridgeJson,
+  'partners/hgv-max/strategy.md': hgvStrategyMd,
+  'partners/amex-fhr-chase-edit/cartridge.json': amexFhrCartridgeJson,
+  'partners/amex-fhr-chase-edit/strategy.md': amexFhrStrategyMd,
+  'partners/virtuoso-stars/cartridge.json': virtuosoCartridgeJson,
+  'partners/virtuoso-stars/strategy.md': virtuosoStrategyMd,
   'partners/partner-overlay-spec.md': partnerOverlaySpecMd,
   'references/output-contracts.json': outputContractsJson,
   'references/partner-cartridge-schema.json': partnerCartridgeSchemaJson,

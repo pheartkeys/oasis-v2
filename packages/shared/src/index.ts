@@ -86,3 +86,5 @@ export * from './domain/cartridgeStacker';
 export * from './marketplace/marketplaceTypes';
 export * from './marketplace/sweepstakesRules';
 export * from './marketplace/sponsoredCardEngine';
+export * from './consent/optInConsentStore';
+export * from './onboarding/onboardingTourEngine';

@@ -44,12 +44,20 @@ import { MemoriesJournalView } from './components/modes/MemoriesJournalView';
 import { NowLockedBar } from './components/modes/NowLockedBar';
 import { OnTripTimeScrubberBar } from './components/modes/OnTripTimeScrubberBar';
 import { VaultModal } from './components/vault/VaultModal';
+import { InteractiveGestureTour } from './components/onboarding/InteractiveGestureTour';
+import { OnboardingWizard } from './components/onboarding/OnboardingWizard';
+import { LandingPage } from './pages/public/LandingPage';
+import { OptInConsentCenter } from './pages/public/OptInConsentCenter';
+import { PartnerInquiryModal } from './pages/public/PartnerInquiryModal';
+import { PrivacyPage } from './pages/public/PrivacyPage';
+import { TermsPage } from './pages/public/TermsPage';
 import { directorChoreographer } from './demo/directorChoreographer';
 import { DirectorHudBar } from './demo/DirectorHudBar';
 import { useTreemapLayout } from './hooks/useTreemapLayout';
 import { mountWindowMcpBridge } from './mcp/windowMcpBridge';
 import { useTripRegistryStore } from './runtime/tripRegistry';
 import { useAuthVaultStore } from './state/useAuthVaultStore';
+import { useLayer11Store } from './state/useLayer11Store';
 import { useLayer6Store } from './state/useLayer6Store';
 import { useSpatialStore } from './state/useSpatialStore';
 
@@ -69,6 +77,7 @@ export default function App() {
   const setToast = useSpatialStore((s) => s.setToast);
   const deletedTripUndo = useTripRegistryStore((s) => s.deletedTripUndo);
   const undoDeleteTrip = useTripRegistryStore((s) => s.undoDeleteTrip);
+  const publicRoute = useLayer11Store((s) => s.publicRoute);
 
   useSpatialShortcuts({
     searchInputRef,
@@ -114,6 +123,29 @@ export default function App() {
     const t = window.setTimeout(() => setToast(null), 3600);
     return () => window.clearTimeout(t);
   }, [lastToast, setToast]);
+
+  if (publicRoute !== 'app') {
+    return (
+      <main className="relative h-screen w-screen overflow-hidden bg-[#090A0F] text-zinc-100">
+        {publicRoute === 'privacy' ? <PrivacyPage />
+          : publicRoute === 'terms' ? <TermsPage />
+          : publicRoute === 'consent' ? <OptInConsentCenter />
+          : <LandingPage onOpenPairing={() => setPairingOpen(true)} />}
+        <AuthModal />
+        <PartnerInquiryModal />
+        <MobilePairingModal open={pairingOpen} onClose={() => setPairingOpen(false)} />
+        <OnboardingWizard />
+        {lastToast && (
+          <div
+            role="status"
+            className="oasis-glass fixed bottom-6 left-1/2 -translate-x-1/2 z-50 rounded-full px-4 py-1.5 text-[12px] font-medium text-amber-200 border border-amber-400/35"
+          >
+            {lastToast}
+          </div>
+        )}
+      </main>
+    );
+  }
 
   return (
     <main className="relative h-screen w-screen overflow-hidden bg-[#090A0F] text-zinc-100">
@@ -185,6 +217,9 @@ export default function App() {
       <DigitalLifeSyncModal />
       <SweepstakesEntryDrawer />
       <SubmitListingModal />
+      <OnboardingWizard />
+      <InteractiveGestureTour />
+      <PartnerInquiryModal />
 
       <MobilePairingModal open={pairingOpen} onClose={() => setPairingOpen(false)} />
 
