@@ -4,9 +4,12 @@ import { WebSocketServer, type WebSocket } from 'ws';
 import {
   advisorBackstageDocId,
   canArchetypeAccessDocScope,
+  evaluateProactivePortfolioWatchers,
   pairwiseDmDocId,
   publicRoomDocId,
   type CrdtDocScope,
+  type ProactiveWatcherAlert,
+  type ProactiveWatcherInput,
 } from '@oasis/shared';
 import {
   decryptRoomSnapshot,
@@ -39,7 +42,14 @@ interface AuthenticatedPeer {
 }
 
 interface RelayInboundFrame {
-  type: 'join' | 'crdt_update' | 'sync_doc' | 'presence' | 'register_watcher' | 'trigger_watcher_sweep';
+  type:
+    | 'join'
+    | 'crdt_update'
+    | 'sync_doc'
+    | 'presence'
+    | 'register_watcher'
+    | 'trigger_watcher_sweep'
+    | 'run_portfolio_watchers';
   token?: string;
   docScope?: Exclude<CrdtDocScope, 'local_enclave'>;
   docId?: string;
@@ -47,6 +57,7 @@ interface RelayInboundFrame {
   updateBase64?: string;
   presence?: Record<string, unknown>;
   watcher?: Omit<LidClosedWatcherTask, 'createdAt'>;
+  portfolioWatcherInput?: ProactiveWatcherInput;
 }
 
 /**
@@ -158,6 +169,38 @@ export class CompanionRelayServer {
       }
     }
     return emitted;
+  }
+
+  /** Evaluates isomorphic MVC cartridge watchers and broadcasts or buffers alerts per trip. */
+  public runPortfolioWatcherSweep(input: ProactiveWatcherInput): ProactiveWatcherAlert[] {
+    const alerts = evaluateProactivePortfolioWatchers(input);
+    const triggeredAt = Date.now();
+    for (const alert of alerts) {
+      const kind: LidClosedWatcherTask['kind'] =
+        alert.category === 'banking_cliff'
+          ? 'banking_cliff'
+          : alert.category === 'cash_price_drop' || alert.category === 'last_minute_reprice'
+            ? 'price_drop'
+            : 'churn_match';
+      const lidAlert: LidClosedWatcherAlert = {
+        id: alert.id,
+        watcherId: `portfolio-${alert.category}`,
+        tripId: alert.tripId,
+        kind,
+        message: `[${alert.severity.toUpperCase()}][${alert.category}] ${alert.title}: ${alert.detail}`,
+        triggeredAt,
+      };
+      const delivered = this.broadcastToTrip(alert.tripId, {
+        type: 'portfolio_watcher_alert',
+        alert,
+      });
+      if (delivered === 0) {
+        const list = this.pendingAlertsByTrip.get(alert.tripId) ?? [];
+        list.push(lidAlert);
+        this.pendingAlertsByTrip.set(alert.tripId, list);
+      }
+    }
+    return alerts;
   }
 
   private handleConnection(socket: WebSocket): void {
@@ -297,6 +340,19 @@ export class CompanionRelayServer {
     if (frame.type === 'trigger_watcher_sweep') {
       const alerts = this.runWatcherSweep(peer.token.tripId);
       this.sendJson(socket, { type: 'watcher_sweep_done', count: alerts.length });
+      return;
+    }
+
+    if (frame.type === 'run_portfolio_watchers') {
+      if (!frame.portfolioWatcherInput) {
+        this.sendJson(socket, { type: 'error', reason: 'Missing portfolioWatcherInput' });
+        return;
+      }
+      const alerts = this.runPortfolioWatcherSweep({
+        ...frame.portfolioWatcherInput,
+        tripId: peer.token.tripId,
+      });
+      this.sendJson(socket, { type: 'portfolio_watcher_sweep_done', count: alerts.length, alerts });
     }
   }
 

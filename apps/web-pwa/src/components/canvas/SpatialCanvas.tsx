@@ -5,8 +5,10 @@ import {
   type LayoutRect,
   type MosaicItem,
 } from '@oasis/shared';
+import { useHorizonPrefetch } from '../../hooks/useHorizonPrefetch';
 import { useTripRegistryStore } from '../../runtime/tripRegistry';
 import { useGovernanceUiStore } from '../../state/useGovernanceUiStore';
+import { useLayer4Store } from '../../state/useLayer4Store';
 import { useSpatialStore } from '../../state/useSpatialStore';
 import {
   OASIS_CARD_MIME,
@@ -20,6 +22,7 @@ import { CardLod4Deck } from '../cards/CardLod4Deck';
 import { CompareWorkbenchOverlay } from '../cards/CompareWorkbenchOverlay';
 import { AxisRulers } from '../hud/AxisRulers';
 import { CollaboratorLayer } from '../hud/CollaboratorLayer';
+import { CanvasOverlays } from './CanvasOverlays';
 import {
   animateFlipReflow,
   animateStaggeredEntrance,
@@ -57,7 +60,6 @@ export function SpatialCanvas({ physics, worldRef }: SpatialCanvasProps) {
   const compareOverlayOpen = useSpatialStore((s) => s.compareOverlayOpen);
   const focusedItemId = useSpatialStore((s) => s.focusedItemId);
   const focusedLod = useSpatialStore((s) => s.focusedLod);
-  const zoomDetent = useSpatialStore((s) => s.zoomDetent);
   const tripSegments = useSpatialStore((s) => s.tripSegments);
   const setViewport = useSpatialStore((s) => s.setViewport);
   const toggleCompareTrayItem = useSpatialStore((s) => s.toggleCompareTrayItem);
@@ -70,6 +72,7 @@ export function SpatialCanvas({ physics, worldRef }: SpatialCanvasProps) {
   const guideHighlightSet = useMemo(() => new Set(guideHighlightedIds), [guideHighlightedIds]);
 
   const detentActions = useZoomDetent(containerRef, physics);
+  useHorizonPrefetch();
 
   // Sync viewport size cleanly
   useEffect(() => {
@@ -169,16 +172,35 @@ export function SpatialCanvas({ physics, worldRef }: SpatialCanvasProps) {
 
   const handleEliminateWithFlip = (itemId: string) => {
     prevFlipRectsRef.current = captureCardRects(worldRef.current);
-    eliminateItem(itemId);
+    const target = itemsById.get(itemId);
+    if (target) useLayer4Store.getState().eliminateItemScoped(target, 'just_this_one');
+    else eliminateItem(itemId);
   };
 
   const handleNudgeWithFlip = (dim: Parameters<typeof nudgeSalienceDimension>[0], delta: number) => {
     prevFlipRectsRef.current = captureCardRects(worldRef.current);
-    nudgeSalienceDimension(dim, delta);
+    useLayer4Store.getState().nudgeSalienceWeight(dim, delta);
   };
 
+  // Hover Backspace / Delete hotkey for scoped option elimination
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== 'Backspace' && e.key !== 'Delete') return;
+      const tag = (e.target as HTMLElement | null)?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (e.target as HTMLElement | null)?.isContentEditable) return;
+      const hoveredId = useLayer4Store.getState().getContext().hoveredCardId;
+      if (!hoveredId) return;
+      const target = itemsById.get(hoveredId);
+      if (!target) return;
+      e.preventDefault();
+      prevFlipRectsRef.current = captureCardRects(worldRef.current);
+      useLayer4Store.getState().eliminateItemScoped(target, 'just_this_one');
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [itemsById, worldRef]);
+
   const deltaScale = camera.scale / Math.max(0.01, committedScale);
-  const ringCircumference = 2 * Math.PI * 22;
 
   return (
     <div
@@ -249,6 +271,8 @@ export function SpatialCanvas({ physics, worldRef }: SpatialCanvasProps) {
                 e.dataTransfer.setData(OASIS_CARD_MIME, JSON.stringify({ itemId: item.id }));
                 e.dataTransfer.effectAllowed = 'copy';
               }}
+              onMouseEnter={() => useLayer4Store.getState().setHoveredCardId(item.id)}
+              onMouseLeave={() => useLayer4Store.getState().setHoveredCardId(null)}
               onClick={() => runViewTransition(() => setFocusedItem(item.id, 3))}
               style={{
                 position: 'absolute',
@@ -298,42 +322,10 @@ export function SpatialCanvas({ physics, worldRef }: SpatialCanvasProps) {
         })}
       </div>
 
-      {/* Sticky X & Y Live-Interpolated Axis Rulers + Collaborator Layer */}
+      {/* Sticky X & Y Live-Interpolated Axis Rulers + Collaborator Layer + Layer 4 Overlays */}
       <AxisRulers />
       <CollaboratorLayer onTeleportToPeer={(cam) => physics.glideTo(cam, 260)} />
-
-      {/* Elastic Overscroll Detent Radial SVG Cursor Progress Ring */}
-      {zoomDetent.progress > 0.02 && (
-        <div
-          data-testid="zoom-detent-ring"
-          style={{
-            left: `${zoomDetent.cursorX}px`,
-            top: `${zoomDetent.cursorY}px`,
-          }}
-          className="pointer-events-none fixed z-50 -translate-x-1/2 -translate-y-1/2 flex flex-col items-center gap-1.5"
-        >
-          <svg width="56" height="56" viewBox="0 0 56 56" className="drop-shadow-[0_0_16px_rgba(245,158,11,0.45)]">
-            <circle cx="28" cy="28" r="22" fill="rgba(9,10,15,0.75)" stroke="rgba(255,255,255,0.16)" strokeWidth="3" />
-            <circle
-              cx="28"
-              cy="28"
-              r="22"
-              fill="none"
-              stroke="#F59E0B"
-              strokeWidth="3.5"
-              strokeLinecap="round"
-              strokeDasharray={ringCircumference}
-              strokeDashoffset={ringCircumference * (1 - zoomDetent.progress)}
-              transform="rotate(-90 28 28)"
-            />
-          </svg>
-          {zoomDetent.label && (
-            <span className="rounded-full bg-[#12141C]/90 border border-amber-400/45 px-2.5 py-0.5 text-[11px] font-semibold text-amber-200 backdrop-blur-xl whitespace-nowrap">
-              {zoomDetent.label}
-            </span>
-          )}
-        </div>
-      )}
+      <CanvasOverlays />
 
       {/* LOD 3-Focus Reservation Workbench */}
       {focusedItem && focusedLod === 3 && (

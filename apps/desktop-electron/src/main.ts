@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { app, BrowserWindow, Menu, safeStorage } from 'electron';
+import { app, BrowserWindow, ipcMain, Menu, safeStorage } from 'electron';
 import { CompanionRelayServer } from '@oasis/companion-relay';
 import { AccountHomeManager } from './ai/accountHomeManager';
 import { registerAiIpcHandlers } from './ai/aiIpcHandlers';
@@ -15,8 +15,11 @@ import {
   type OasisSharePayload,
   type QuickShareTrayHandle,
 } from './share/macosShareBridge';
+import { registerScoutIpcHandlers } from './scout/scoutIpcHandlers';
+import { ScoutBotComputer } from './scout/scoutBotComputer';
 import { registerShareIpcHandlers } from './share/shareIpcHandlers';
 import { OasisSqliteStore } from './sqliteStore';
+import { registerTravelIpcHandlers } from './travel/travelIpcHandlers';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -28,6 +31,7 @@ let relayInfo: { wsUrl: string; httpUrl: string } | null = null;
 let mcpServer: OasisMcpServer | null = null;
 let aiDispose: (() => Promise<void>) | null = null;
 let trayHandle: QuickShareTrayHandle | null = null;
+let scoutComputer: ScoutBotComputer | null = null;
 
 function resolvePackagedSkillsRoot(): string {
   const candidates = [
@@ -164,6 +168,11 @@ if (process.argv.includes('--mcp-stdio')) {
     registerMcpIpcHandlers({ mcpServer });
     registerShareIpcHandlers({ sendShareToRenderer });
 
+    // Lazy Sandboxed Scout Workbot (instantiates BrowserWindow strictly on first live inspectUrl)
+    scoutComputer = new ScoutBotComputer({ userDataDir });
+    registerScoutIpcHandlers(ipcMain, scoutComputer);
+    registerTravelIpcHandlers(ipcMain, vault);
+
     trayHandle = initMacosQuickShareTray({
       onSharePayload: sendShareToRenderer,
       onNewTrip: () => mainWindow?.webContents.send('oasis:deeplink', 'oasis://action/new-trip'),
@@ -178,10 +187,12 @@ if (process.argv.includes('--mcp-stdio')) {
   });
 
   app.on('window-all-closed', () => {
+    scoutComputer?.destroy();
     if (process.platform !== 'darwin') app.quit();
   });
 
   app.on('before-quit', async () => {
+    scoutComputer?.destroy();
     trayHandle?.destroy();
     if (aiDispose) await aiDispose();
     if (mcpServer) await mcpServer.stop();

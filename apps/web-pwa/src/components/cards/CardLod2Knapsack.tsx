@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { ArrowLeftRight, MapPin, Pin, Star, X } from 'lucide-react';
+import { ArrowLeftRight, MapPin, Pin, ShieldCheck, Star, X } from 'lucide-react';
 import {
   allocateCardWidgets,
   VERTICAL_LABELS,
@@ -10,6 +10,8 @@ import {
   type SalienceDimensionKey,
   type UserArchetypeId,
 } from '@oasis/shared';
+import { useLayer4Store } from '../../state/useLayer4Store';
+import { useSpatialStore } from '../../state/useSpatialStore';
 import {
   AttributionSteeringRow,
   DualValuationLedgerRow,
@@ -58,6 +60,8 @@ export const CardLod2Knapsack = React.memo(function CardLod2Knapsack({
   onQuickPin,
 }: CardLod2KnapsackProps) {
   const [photoIdx, setPhotoIdx] = useState(0);
+  const activeTripId = useSpatialStore((s) => s.activeTripId);
+  const scoutFinding = useLayer4Store((s) => s.contexts[activeTripId]?.scoutFindings[item.id]);
   const activePhoto = item.galleryUrls[photoIdx % item.galleryUrls.length] ?? item.imageUrl;
 
   const allocation = useMemo(
@@ -95,6 +99,12 @@ export const CardLod2Knapsack = React.memo(function CardLod2Knapsack({
             >
               {ringLabel}
             </span>
+            {scoutFinding && (
+              <span className="inline-flex items-center gap-0.5 rounded-full bg-emerald-400/20 border border-emerald-400/45 px-2 py-0.5 text-[10px] font-semibold text-emerald-200">
+                <ShieldCheck className="h-2.5 w-2.5" />
+                Scout Verified
+              </span>
+            )}
           </div>
 
           <div className="flex items-center gap-1 shrink-0">

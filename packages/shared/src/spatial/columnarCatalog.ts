@@ -1,3 +1,7 @@
+import {
+  computeInteractionScoreAdjustment,
+  rebalancePortfolioMmr,
+} from '../intelligence/mmrAndCascade';
 import type {
   AttributionChip,
   EnclaveSanitizedPolicy,
@@ -280,7 +284,7 @@ export function evaluateColumnarCatalog(
     contrib[8] = ((mask & CapabilityBit.REFUNDABLE) !== 0 ? 1 : 0) * fw.refundability;
     contrib[9] = 0.55 * fw.groupConsensus;
 
-    let raw = catalog.basePriority[i] * 0.6;
+    let raw = catalog.basePriority[i] * 0.6 + computeInteractionScoreAdjustment(catalog, i, policy);
     for (let k = 0; k < 10; k++) raw += contrib[k];
 
     if (items && goals?.length) {
@@ -330,5 +334,8 @@ export function evaluateColumnarCatalog(
     evaluations[i] = { index: i, id, isFeasible: feasible, score, attributions, portfolioRole };
   }
 
+  if (n <= 1200) {
+    rebalancePortfolioMmr(evaluations, catalog, policy);
+  }
   return { evaluations, feasibleCount, durationMs: Number((performance.now() - t0).toFixed(3)) };
 }

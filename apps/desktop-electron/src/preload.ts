@@ -50,6 +50,19 @@ export interface OasisDesktopBridge {
     submitClipboard: (req?: { text?: string; title?: string; kind?: string }) => Promise<unknown>;
     onIncomingShare: (handler: (payload: unknown) => void) => () => void;
   };
+  scout: {
+    status: () => Promise<unknown>;
+    inspectUrl: (req: { itemId?: string; url: string; subTriggers?: string[]; rawHtmlOverride?: string }) => Promise<unknown>;
+    enqueueTask: (req: unknown) => Promise<unknown>;
+    setHumanAssist: (req: boolean | { visible: boolean; resume?: boolean; cleanHtmlAfterSolve?: string }) => Promise<unknown>;
+    setTokenBudget: (req: number | { tokensPerMinute: number }) => Promise<unknown>;
+  };
+  travel: {
+    hydrateLod3Offer: (req: unknown) => Promise<unknown>;
+    cancelHydration: (req?: string | { itemId?: string }) => Promise<unknown>;
+    probeDuffelHealth: () => Promise<unknown>;
+    searchPlaces: (req: { query: string; lat?: number; lng?: number; radiusKm?: number }) => Promise<unknown>;
+  };
   onDeepLink: (handler: (url: string) => void) => () => void;
 }
 
@@ -97,6 +110,19 @@ const bridge: OasisDesktopBridge = {
       ipcRenderer.on('oasis:share:incoming', listener);
       return () => ipcRenderer.removeListener('oasis:share:incoming', listener);
     },
+  },
+  scout: {
+    status: () => ipcRenderer.invoke('oasis:scout:status'),
+    inspectUrl: (req) => ipcRenderer.invoke('oasis:scout:inspectUrl', req),
+    enqueueTask: (req) => ipcRenderer.invoke('oasis:scout:enqueueTask', req),
+    setHumanAssist: (req) => ipcRenderer.invoke('oasis:scout:setHumanAssist', req),
+    setTokenBudget: (req) => ipcRenderer.invoke('oasis:scout:setTokenBudget', req),
+  },
+  travel: {
+    hydrateLod3Offer: (req) => ipcRenderer.invoke('oasis:travel:hydrateLod3Offer', req),
+    cancelHydration: (req) => ipcRenderer.invoke('oasis:travel:cancelHydration', req),
+    probeDuffelHealth: () => ipcRenderer.invoke('oasis:travel:probeDuffelHealth'),
+    searchPlaces: (req) => ipcRenderer.invoke('oasis:travel:searchPlaces', req),
   },
   onDeepLink: (handler) => {
     const listener = (_ev: Electron.IpcRendererEvent, url: string) => handler(url);

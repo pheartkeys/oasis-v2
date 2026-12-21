@@ -12,6 +12,11 @@ import { HudZoomIntelPod } from './components/hud/HudZoomIntelPod';
 import { MobilePairingModal } from './components/hud/MobilePairingModal';
 import { TripDock } from './components/hud/TripDock';
 import { useSpatialShortcuts } from './components/hud/useSpatialShortcuts';
+import { EliminationToast } from './components/layer4/EliminationToast';
+import { LoyaltyWalletModal } from './components/layer4/LoyaltyWalletModal';
+import { SalienceAndGraphDrawer } from './components/layer4/SalienceAndGraphDrawer';
+import { ScoutBotPipMonitor } from './components/layer4/ScoutBotPipMonitor';
+import { Tier3ApprovalModal } from './components/layer4/Tier3ApprovalModal';
 import { useTreemapLayout } from './hooks/useTreemapLayout';
 import { mountWindowMcpBridge } from './mcp/windowMcpBridge';
 import { useTripRegistryStore } from './runtime/tripRegistry';
@@ -73,6 +78,11 @@ export default function App() {
       <ShareDropOverlay />
 
       <ProviderHubModal />
+      <LoyaltyWalletModal />
+      <Tier3ApprovalModal />
+      <SalienceAndGraphDrawer />
+      <ScoutBotPipMonitor />
+      <EliminationToast />
 
       <MobilePairingModal open={pairingOpen} onClose={() => setPairingOpen(false)} />
 

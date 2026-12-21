@@ -9,6 +9,7 @@ interface DesktopHealthReport {
   ollama: { endpoint: string; reachable: boolean; detail: string };
   vault: { scheme: string; encrypted: boolean; isolatedPerm: string };
   mcp: { toolCount: number; windowBridgeMounted: boolean; loopbackEndpoint: string };
+  duffel: { configured: boolean; ok: boolean; detail: string };
 }
 
 function buildFallbackWebReport(): DesktopHealthReport {
@@ -36,6 +37,11 @@ function buildFallbackWebReport(): DesktopHealthReport {
       windowBridgeMounted: winMcp,
       loopbackEndpoint: 'window.__OASIS_MCP__ (100% 31-tool parity)',
     },
+    duffel: {
+      configured: false,
+      ok: false,
+      detail: 'LOD 3+ Live Offer Sandbox active (set DUFFEL_ACCESS_TOKEN in Desktop Vault for live GET /air/airlines?limit=1)',
+    },
   };
 }
 
@@ -53,6 +59,7 @@ export const LiveDiagnosticsTab = React.memo(function LiveDiagnosticsTab() {
                 oasisDesktop?: {
                   isDesktop?: boolean;
                   ai?: { runHealthCheck?: () => Promise<Record<string, unknown>> };
+                  travel?: { probeDuffelHealth?: () => Promise<Record<string, unknown>> };
                 };
                 __OASIS_MCP__?: unknown;
               }
@@ -82,6 +89,7 @@ export const LiveDiagnosticsTab = React.memo(function LiveDiagnosticsTab() {
         const ollamaObj = (raw.ollama ?? raw.localHttp ?? {}) as Record<string, unknown>;
         const vaultObj = (raw.vault ?? {}) as Record<string, unknown>;
         const mcpObj = (raw.mcp ?? {}) as Record<string, unknown>;
+        const duffelRaw = desktop.travel?.probeDuffelHealth ? await desktop.travel.probeDuffelHealth() : null;
 
         setReport({
           mode: 'desktop-electron',
@@ -100,6 +108,13 @@ export const LiveDiagnosticsTab = React.memo(function LiveDiagnosticsTab() {
             toolCount: Number(mcpObj.toolCount ?? MCP_TOOL_CATALOG.length),
             windowBridgeMounted: Boolean((window as { __OASIS_MCP__?: unknown }).__OASIS_MCP__),
             loopbackEndpoint: String(mcpObj.loopbackEndpoint ?? '127.0.0.1 loopback + --mcp-stdio'),
+          },
+          duffel: {
+            configured: Boolean(duffelRaw?.configured),
+            ok: Boolean(duffelRaw?.ok),
+            detail: duffelRaw?.ok
+              ? `Live Duffel v2 OK (${String(duffelRaw.airlineName ?? duffelRaw.iataCode ?? 'verified')} · ${Number(duffelRaw.latencyMs ?? 0)}ms)`
+              : String(duffelRaw?.error ?? 'DUFFEL_ACCESS_TOKEN not configured (Sandbox Live Offers active)'),
           },
         });
       } else {
@@ -198,6 +213,27 @@ export const LiveDiagnosticsTab = React.memo(function LiveDiagnosticsTab() {
             {report.mcp.loopbackEndpoint} · {report.mcp.windowBridgeMounted ? 'Mounted' : 'Ready'}
           </div>
         </div>
+      </div>
+
+      {/* Live Supplier Gateway (Duffel API v2 Smoke Probe) */}
+      <div className="rounded-xl bg-black/50 border border-white/12 px-3.5 py-2.5 flex items-center justify-between gap-2">
+        <div className="min-w-0">
+          <div className="text-[11px] font-semibold text-zinc-200">
+            Duffel API v2 Live Supplier Smoke Probe <span className="font-mono-tabular text-zinc-400">(GET /air/airlines?limit=1 · LOD 3+ only)</span>
+          </div>
+          <div className="text-[10.5px] text-zinc-400 truncate">{report.duffel.detail}</div>
+        </div>
+        <span
+          className={`rounded-full px-2.5 py-0.5 text-[10px] font-semibold shrink-0 ${
+            report.duffel.ok
+              ? 'bg-emerald-400/20 text-emerald-300'
+              : report.duffel.configured
+                ? 'bg-rose-400/20 text-rose-300'
+                : 'bg-amber-400/20 text-amber-200'
+          }`}
+        >
+          {report.duffel.ok ? 'Duffel Live' : report.duffel.configured ? 'Error' : 'Sandbox Ready'}
+        </span>
       </div>
     </div>
   );

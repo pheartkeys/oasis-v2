@@ -10,6 +10,7 @@ import { ingestOmnichannelPayload } from '../components/composer/omnichannelInta
 import { telemetryQueue } from '../runtime/telemetryQueue';
 import { useTripRegistryStore } from '../runtime/tripRegistry';
 import { useGovernanceUiStore } from '../state/useGovernanceUiStore';
+import { useLayer4Store } from '../state/useLayer4Store';
 import { useSpatialStore } from '../state/useSpatialStore';
 
 export interface WindowMcpApi {
@@ -62,17 +63,29 @@ const mcpHandler: McpToolHandler = async (toolName, args, ctx) => {
       sp.closeCompareOverlay();
       useSpatialStore.setState({ compareTrayIds: [] });
       return { cleared: true };
-    case 'get_salience_policy':
-      return { saliencePolicy: sp.saliencePolicy };
+    case 'get_salience_policy': {
+      const l4 = useLayer4Store.getState();
+      const ctxL4 = l4.getContext();
+      return { saliencePolicy: sp.saliencePolicy, compiledMeta: ctxL4.compiledMeta, emaTendencies: ctxL4.emaTendencies };
+    }
     case 'nudge_salience_weight': {
       const delta = Math.max(-0.25, Math.min(0.25, Number(args.delta)));
-      sp.nudgeSalienceDimension(args.dimension as SalienceDimensionKey, delta, 'ai_mcp');
-      return { dimension: args.dimension, delta };
+      useLayer4Store.getState().nudgeSalienceWeight(args.dimension as SalienceDimensionKey, delta, 'ai_mcp');
+      return { dimension: args.dimension, delta, policy: useSpatialStore.getState().saliencePolicy };
     }
     case 'explain_tile_salience': {
       const itemId = String(args.itemId);
       const item = sp.items.find((i) => i.id === itemId);
-      return { itemId, found: Boolean(item), attributions: sp.layout.rectsById[itemId]?.attributions ?? [], effectiveCost: item?.effectiveCost ?? null };
+      const rect = sp.layout.rectsById[itemId];
+      const finding = useLayer4Store.getState().getContext().scoutFindings[itemId] ?? null;
+      return {
+        itemId,
+        found: Boolean(item),
+        attributions: rect?.attributions ?? [],
+        portfolioRole: rect?.portfolioRole ?? null,
+        effectiveCost: item?.effectiveCost ?? null,
+        scoutFinding: finding,
+      };
     }
     case 'set_trip_dna': {
       const nextDna = {
@@ -160,10 +173,19 @@ const mcpHandler: McpToolHandler = async (toolName, args, ctx) => {
     }
     case 'trigger_scout_audit': {
       const ids = (args.itemIds as unknown[]).map(String);
+      const l4 = useLayer4Store.getState();
+      const findings = ids
+        .map((id) => sp.items.find((i) => i.id === id))
+        .filter((it): it is NonNullable<typeof it> => Boolean(it))
+        .map((it) => l4.runScoutAudit(it));
       const scoutBot: CrdtActor = { peerId: '@scout', displayName: '@scout', role: 'Organizer', archetype: ctx.actor.archetype };
-      rt.multiDoc.appendChannelMessage(scoutBot, '#trip-general', { body: `@scout audited ${ids.length} tile(s).`, authorKind: 'bot', authorName: '@scout' });
+      rt.multiDoc.appendChannelMessage(scoutBot, '#trip-general', {
+        body: `@scout distilled ${findings.length} tile(s) (<=900 tok/page via Tier X sandbox).`,
+        authorKind: 'bot',
+        authorName: '@scout',
+      });
       gov.bumpThreadRevision();
-      return { auditedItemIds: ids };
+      return { auditedItemIds: ids, findingsCount: findings.length };
     }
     case 'set_view_mode':
       reg.setViewMode(args.mode as ViewMode);

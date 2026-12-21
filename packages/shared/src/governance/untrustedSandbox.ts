@@ -129,7 +129,9 @@ function extractCurrencyAndPrices(text: string): {
   const symbolCurrency = text.includes('€') ? 'EUR' : text.includes('£') ? 'GBP' : text.includes('¥') ? 'JPY' : 'USD';
   const currency = sanitizeCurrency(currencyMatch?.[1] ?? symbolCurrency);
 
-  const feeMatch = text.match(/(?:resort|destination|tourist|mandatory\s+local)\s+(?:fee|tax)[^$\d]{0,16}\$?(\d{1,4})/i);
+  const feeMatch =
+    text.match(/(?:resort|destination|tourist|mandatory\s+local)\s+(?:fee|tax)[^$\n]{0,16}\$(\d{1,4})/i) ??
+    text.match(/\$(\d{1,4})\s+(?:resort|destination|tourist)\s+(?:fee|tax)/i);
   const mandatoryLocalFee = feeMatch ? Number(feeMatch[1]) : null;
 
   const withoutFee = feeMatch ? text.replace(feeMatch[0], '') : text;

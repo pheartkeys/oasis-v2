@@ -25,6 +25,7 @@ import {
   WalkTransitDriveMiniMap,
 } from './CardMicroWidgets';
 import { DecodedGlassImage } from './DecodedGlassImage';
+import { Lod3CheckoutPanel } from './Lod3CheckoutPanel';
 
 export interface CardLod3WorkbenchProps {
   item: MosaicItem;
@@ -207,6 +208,12 @@ export const CardLod3Workbench = React.memo(function CardLod3Workbench({
               item={item}
               villaLayout={villaLayout}
               onSelectLayout={setVillaLayout}
+            />
+
+            <Lod3CheckoutPanel
+              item={item}
+              villaLayout={villaLayout}
+              onSelectVillaLayout={setVillaLayout}
             />
 
             <CardCommentsBridgePanel item={item} />

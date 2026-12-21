@@ -12,6 +12,7 @@ import {
 import { LOD_STAGE_META, type CameraState } from '@oasis/shared';
 import { useTripRegistryStore } from '../../runtime/tripRegistry';
 import { useGovernanceUiStore } from '../../state/useGovernanceUiStore';
+import { useLayer4Store } from '../../state/useLayer4Store';
 import { useSpatialStore } from '../../state/useSpatialStore';
 
 interface HudZoomIntelPodProps {
@@ -172,7 +173,7 @@ export const HudZoomIntelPod = React.memo(function HudZoomIntelPod({
         {/* Wallet & Overlays */}
         <button
           type="button"
-          onClick={() => onOpenAnalytics('wallet')}
+          onClick={() => useLayer4Store.getState().setLoyaltyWalletOpen(true)}
           aria-label="Wallet and Overlays"
           title="Wallet & Overlays"
           className="inline-flex items-center gap-1 rounded-full bg-white/[0.06] hover:bg-white/15 border border-white/12 px-1.5 py-1 text-[10px] text-zinc-200 cursor-pointer whitespace-nowrap"
@@ -211,8 +212,9 @@ export const HudZoomIntelPod = React.memo(function HudZoomIntelPod({
         >
           {[
             { label: 'Model Governance & BYOS Hub', action: () => useGovernanceUiStore.getState().setProviderHubOpen(true) },
-            { label: 'Salience Mix & Policy', action: () => onOpenAnalytics('crdt') },
-            { label: 'Scout Bot PIP (Layer 4)', action: () => setToast('Sandboxed Scout PIP arrives in Layer 4') },
+            { label: 'Salience Mix & Trip Graph', action: () => useLayer4Store.getState().setSalienceDrawerOpen(true) },
+            { label: 'Scout Bot PIP Monitor', action: () => useLayer4Store.getState().setScoutPipOpen(true) },
+            { label: 'Loyalty Wallet & MVC Abound', action: () => useLayer4Store.getState().setLoyaltyWalletOpen(true) },
             { label: 'Analytics & CRDT Inspector', action: () => onOpenAnalytics('telemetry') },
             {
               label: offlineSimMode ? 'Offline Sim: ON (Reconnect)' : 'Offline Sim: OFF (Airplane)',
