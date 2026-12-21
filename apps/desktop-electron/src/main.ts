@@ -66,6 +66,21 @@ function buildNativeMenu(): void {
         },
       ],
     },
+    {
+      label: 'Demo',
+      submenu: [
+        {
+          label: 'Start / Pause 120s Narrative Showcase',
+          accelerator: 'CmdOrCtrl+Shift+D',
+          click: () => mainWindow?.webContents.send('oasis:deeplink', 'oasis://action/toggle-director'),
+        },
+        {
+          label: 'Toggle Clean Capture Chrome',
+          accelerator: 'CmdOrCtrl+Shift+H',
+          click: () => mainWindow?.webContents.send('oasis:deeplink', 'oasis://action/toggle-clean-chrome'),
+        },
+      ],
+    },
   ]);
   Menu.setApplicationMenu(menu);
 }
@@ -101,7 +116,15 @@ function createMainWindow(): void {
   mainWindow.webContents.on('did-finish-load', () => {
     if (isSmoke) {
       console.log('[OASIS_SMOKE] did-finish-load');
-      setTimeout(() => app.exit(0), 300);
+      setTimeout(() => {
+        try {
+          sqliteStore?.close();
+        } catch {
+          // ignore close errors during smoke teardown
+        }
+        app.exit(0);
+        process.exit(0);
+      }, 200);
     }
   });
 
@@ -130,6 +153,7 @@ if (process.argv.includes('--mcp-stdio')) {
 
   app.whenReady().then(async () => {
     const isSmoke = process.env.OASIS_SMOKE_TEST === '1';
+    const useEphemeralPorts = isSmoke || process.env.OASIS_E2E_TEST === '1';
     const userDataDir = process.env.OASIS_SMOKE_USER_DATA || app.getPath('userData');
     const dbPath = path.join(userDataDir, 'oasis-v2.sqlite');
 
@@ -147,7 +171,7 @@ if (process.argv.includes('--mcp-stdio')) {
 
     try {
       embeddedRelay = new CompanionRelayServer();
-      const started = await embeddedRelay.start(isSmoke ? 0 : 3848, '127.0.0.1');
+      const started = await embeddedRelay.start(useEphemeralPorts ? 0 : 3848, '127.0.0.1');
       relayInfo = { wsUrl: started.wsUrl, httpUrl: started.httpUrl };
     } catch {
       relayInfo = null;
@@ -162,7 +186,7 @@ if (process.argv.includes('--mcp-stdio')) {
 
     mcpServer = new OasisMcpServer();
     try {
-      await mcpServer.startHttpSse(isSmoke ? 0 : 3849, '127.0.0.1');
+      await mcpServer.startHttpSse(useEphemeralPorts ? 0 : 3849, '127.0.0.1');
     } catch {
       // Non-fatal if loopback port already bound by sibling desktop instance
     }
@@ -175,10 +199,12 @@ if (process.argv.includes('--mcp-stdio')) {
     registerTravelIpcHandlers(ipcMain, vault);
     registerCommsIpcHandlers(ipcMain, sqliteStore, userDataDir);
 
-    trayHandle = initMacosQuickShareTray({
-      onSharePayload: sendShareToRenderer,
-      onNewTrip: () => mainWindow?.webContents.send('oasis:deeplink', 'oasis://action/new-trip'),
-    });
+    if (!isSmoke) {
+      trayHandle = initMacosQuickShareTray({
+        onSharePayload: sendShareToRenderer,
+        onNewTrip: () => mainWindow?.webContents.send('oasis:deeplink', 'oasis://action/new-trip'),
+      });
+    }
 
     buildNativeMenu();
     createMainWindow();

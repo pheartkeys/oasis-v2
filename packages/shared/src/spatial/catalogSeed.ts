@@ -51,7 +51,7 @@ const PHOTO_POOLS: Record<Vertical, string[]> = {
     'https://images.unsplash.com/photo-1474302770737-173ee21bab63?auto=format&fit=crop&w=900&q=80',
     'https://images.unsplash.com/photo-1569629743817-70d8db6c323b?auto=format&fit=crop&w=900&q=80',
     'https://images.unsplash.com/photo-1436491865332-7a61a109cc05?auto=format&fit=crop&w=900&q=80',
-    'https://images.unsplash.com/photo-1583792487467-7b9d4c490826?auto=format&fit=crop&w=900&q=80',
+    'https://images.unsplash.com/photo-1559628233-100c798642d4?auto=format&fit=crop&w=900&q=80',
   ],
   airbnb_cabin: [
     'https://images.unsplash.com/photo-1449158743715-0a90ebb6d2d8?auto=format&fit=crop&w=900&q=80',

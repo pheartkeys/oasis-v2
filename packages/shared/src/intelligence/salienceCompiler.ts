@@ -203,6 +203,9 @@ export function compileSaliencePolicy(
       temporalRunwayBand === 'crisis_under_24h'
         ? { coreFitRatio: 0.78, paretoContrastRatio: 0.16, opportunityProbeRatio: 0.06 }
         : { coreFitRatio: 0.62, paretoContrastRatio: 0.24, opportunityProbeRatio: 0.14 },
+    ...(typeof input.agencyCuratedBoost === 'number' && input.agencyCuratedBoost > 1
+      ? { agencyCuratedBoost: Number(Math.max(1.15, Math.min(1.6, input.agencyCuratedBoost)).toFixed(2)) }
+      : {}),
     interactionWeights: interactions,
   };
 

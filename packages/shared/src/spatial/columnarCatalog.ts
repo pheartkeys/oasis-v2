@@ -301,6 +301,10 @@ export function evaluateColumnarCatalog(
       if (it.isHero) raw *= 1.12;
     }
 
+    if (policy.agencyCuratedBoost && policy.agencyCuratedBoost > 1 && (mask & CapabilityBit.CURATED_PREFERRED) !== 0) {
+      raw *= Math.max(1.15, Math.min(1.6, policy.agencyCuratedBoost));
+    }
+
     if (!feasible) raw *= 0.32;
     const score = Math.round(Math.max(0.45, Math.min(5.2, raw)) * 1000) * 0.001;
 

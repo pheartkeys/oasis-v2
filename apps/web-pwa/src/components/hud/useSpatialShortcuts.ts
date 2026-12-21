@@ -1,6 +1,8 @@
 import { useEffect } from 'react';
 import { commandBus } from '@oasis/shared';
+import { directorChoreographer } from '../../demo/directorChoreographer';
 import { useTripRegistryStore } from '../../runtime/tripRegistry';
+import { useLayer6Store } from '../../state/useLayer6Store';
 import { useSpatialStore } from '../../state/useSpatialStore';
 
 interface SpatialShortcutsOptions {
@@ -26,6 +28,24 @@ export function useSpatialShortcuts({
       const target = e.target as HTMLElement | null;
       const inInput = Boolean(target?.closest('input, textarea, select'));
       const mod = e.metaKey || e.ctrlKey;
+
+      if (mod && e.shiftKey && e.key.toLowerCase() === 'd') {
+        e.preventDefault();
+        const d = useLayer6Store.getState().director;
+        if (!d.active) directorChoreographer.start();
+        else if (d.playing) directorChoreographer.pause(false);
+        else directorChoreographer.resume();
+        return;
+      }
+
+      if (mod && e.shiftKey && e.key.toLowerCase() === 'h') {
+        e.preventDefault();
+        const clean = directorChoreographer.toggleCleanCaptureChrome();
+        useSpatialStore
+          .getState()
+          .setToast(clean ? 'Clean Capture Chrome ON (Cmd+Shift+H to restore)' : 'Clean Capture Chrome OFF');
+        return;
+      }
 
       if (mod && e.key.toLowerCase() === 'k') {
         e.preventDefault();

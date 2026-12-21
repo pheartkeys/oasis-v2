@@ -41,6 +41,7 @@ export interface SalienceCompileInput {
   hasExpiringFifoPoints?: boolean;
   emaTendencies?: Partial<Record<SalienceDimensionKey, number>>;
   userWeightNudges?: Partial<Record<SalienceDimensionKey, number>>;
+  agencyCuratedBoost?: number;
 }
 
 export interface CompiledSalienceBundle {

@@ -10,10 +10,12 @@ import {
   WifiOff,
 } from 'lucide-react';
 import { LOD_STAGE_META, type CameraState } from '@oasis/shared';
+import { directorChoreographer } from '../../demo/directorChoreographer';
 import { useTripRegistryStore } from '../../runtime/tripRegistry';
 import { useGovernanceUiStore } from '../../state/useGovernanceUiStore';
 import { useLayer4Store } from '../../state/useLayer4Store';
 import { useLayer5Store } from '../../state/useLayer5Store';
+import { useLayer6Store } from '../../state/useLayer6Store';
 import { useSpatialStore } from '../../state/useSpatialStore';
 
 interface HudZoomIntelPodProps {
@@ -160,6 +162,7 @@ export const HudZoomIntelPod = React.memo(function HudZoomIntelPod({
         {/* Consolidated Intelligence Menu */}
         <button
           type="button"
+          aria-label="Intel"
           onClick={() => setIntelOpen((o) => !o)}
           className={`inline-flex items-center gap-1 rounded-full px-2 py-1 text-[10.5px] font-semibold border cursor-pointer ${
             offlineSimMode
@@ -212,6 +215,14 @@ export const HudZoomIntelPod = React.memo(function HudZoomIntelPod({
           className="oasis-glass absolute top-12 right-0 z-50 w-56 rounded-2xl p-2 space-y-1 text-[11.5px]"
         >
           {[
+            { label: 'Role Console (7 Archetypes)', action: () => useLayer6Store.getState().setRoleConsoleOpen(true) },
+            {
+              label: 'Advisor Pro & Commission Ledger',
+              action: () => {
+                useTripRegistryStore.getState().setViewMode('advisor_pro');
+                useLayer6Store.getState().setAdvisorDrawerOpen(true);
+              },
+            },
             { label: 'Model Governance & BYOS Hub', action: () => useGovernanceUiStore.getState().setProviderHubOpen(true) },
             { label: 'Salience Mix & Trip Graph', action: () => useLayer4Store.getState().setSalienceDrawerOpen(true) },
             { label: 'Group Mediator & Villa Equity', action: () => useLayer5Store.getState().setMediatorOpen(true) },
@@ -228,7 +239,10 @@ export const HudZoomIntelPod = React.memo(function HudZoomIntelPod({
                 setToast(!offlineSimMode ? 'PWA Offline Vault queuing CRDT updates' : 'Reconnected · Reconciling CRDT queue');
               },
             },
-            { label: 'Demo Director (Layer 6)', action: () => setToast('120s Cmd+Shift+D Director Mode arrives in Layer 6') },
+            {
+              label: 'Demo Director (120s Showcase ⌘⇧D)',
+              action: () => directorChoreographer.start(),
+            },
           ].map((item) => (
             <button
               key={item.label}

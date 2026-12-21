@@ -1,6 +1,6 @@
 import {
-  buildLocalLanguageTaxiCard, buildMultilingualAllergyCard, executeMcpToolCall, generateDeterministicQrSvg,
-  MCP_TOOL_CATALOG, runZeroToolExtractionSandbox,
+  buildLocalLanguageTaxiCard, buildMultilingualAllergyCard, decodeGdsPnrText, executeMcpToolCall,
+  generateDeterministicQrSvg, MCP_TOOL_CATALOG,
   type AgentExecutionMode, type AxisKey, type ComposerTargetId, type CrdtActor, type DisruptionKind,
   type McpCallResult, type McpExecutionContext, type McpToolDefinition, type McpToolHandler,
   type SalienceDimensionKey, type SubTriggerId, type TierXExtractionResult, type TraitId,
@@ -14,6 +14,7 @@ import { useTripRegistryStore } from '../runtime/tripRegistry';
 import { useGovernanceUiStore } from '../state/useGovernanceUiStore';
 import { useLayer4Store } from '../state/useLayer4Store';
 import { useLayer5Store } from '../state/useLayer5Store';
+import { useLayer6Store } from '../state/useLayer6Store';
 import { useSpatialStore } from '../state/useSpatialStore';
 
 export interface WindowMcpApi {
@@ -233,13 +234,42 @@ const mcpHandler: McpToolHandler = async (toolName, args, ctx) => {
       const res = useLayer5Store.getState().applyAudibleOption(String(args.audibleId) as 'audible_a' | 'audible_b');
       return res;
     }
-    case 'toggle_advisor_backstage':
-      reg.setViewMode(args.visible ? 'advisor_pro' : 'planning');
-      return { backstageVisible: Boolean(args.visible) };
-    case 'decode_gds_pnr':
-      return { decoded: runZeroToolExtractionSandbox({ sourceKind: 'gds_pnr', rawText: String(args.pnrText) }) };
-    case 'get_mission_control_alerts':
-      return { tripId: rt.tripId, alerts: rt.watcherAlerts };
+    case 'toggle_advisor_backstage': {
+      const visible = Boolean(args.visible);
+      const l6 = useLayer6Store.getState();
+      reg.setViewMode(visible ? 'advisor_pro' : 'planning');
+      l6.setClientFrontstagePreview(!visible);
+      return { backstageVisible: visible, clientFrontstagePreview: !visible };
+    }
+    case 'decode_gds_pnr': {
+      const pnrText = String(args.pnrText ?? '');
+      const decoded = args.importToDock === false
+        ? decodeGdsPnrText(pnrText, rt.tripId)
+        : useLayer6Store.getState().decodeAndImportPnr(pnrText, true);
+      return {
+        recordLocator: decoded.recordLocator,
+        passengers: decoded.passengers,
+        airLegCount: decoded.airLegs.length,
+        hotelLegCount: decoded.hotelLegs.length,
+        importedSegmentCount: decoded.segments.length,
+      };
+    }
+    case 'get_mission_control_alerts': {
+      const l6 = useLayer6Store.getState();
+      const disrupted = l6.portfolioClients.filter((c) => c.status !== 'nominal');
+      return {
+        tripId: rt.tripId,
+        alerts: rt.watcherAlerts,
+        portfolioCount: l6.portfolioClients.length,
+        disruptedClients: disrupted.map((c) => ({ clientTripId: c.clientTripId, clientName: c.clientName, status: c.status, riskScore: c.riskScore })),
+        pendingAutopilotCount: l6.autopilotActions.filter((a) => a.status === 'staged_advisor_approval').length,
+      };
+    }
+    case 'approve_supervised_autopilot': {
+      const actionId = String(args.actionId ?? '');
+      const res = useLayer6Store.getState().approveAutopilotActionAsAdvisor(actionId, typeof args.tier3ApprovalToken === 'string' ? args.tier3ApprovalToken : undefined);
+      return { actionId, ...res };
+    }
     default:
       return {};
   }

@@ -3,6 +3,7 @@ import {
   filterVisibleForViewer,
   findLateralNeighbor,
   resolveCardLodStage,
+  sanitizeItemForSurface,
   type LayoutRect,
   type MosaicItem,
 } from '@oasis/shared';
@@ -11,6 +12,7 @@ import { useTripRegistryStore } from '../../runtime/tripRegistry';
 import { useGovernanceUiStore } from '../../state/useGovernanceUiStore';
 import { useLayer4Store } from '../../state/useLayer4Store';
 import { useLayer5Store } from '../../state/useLayer5Store';
+import { useLayer6Store } from '../../state/useLayer6Store';
 import { useSpatialStore } from '../../state/useSpatialStore';
 import {
   OASIS_CARD_MIME,
@@ -19,14 +21,13 @@ import {
 } from '../composer/cardChatBridge';
 import { CardLod01Compact } from '../cards/CardLod01Compact';
 import { CardLod2Knapsack } from '../cards/CardLod2Knapsack';
-import { CardLod3Workbench } from '../cards/CardLod3Workbench';
-import { CardLod4Deck } from '../cards/CardLod4Deck';
-import { CompareWorkbenchOverlay } from '../cards/CompareWorkbenchOverlay';
+import { MissionControlMosaic } from '../consoles/advisor/MissionControlMosaic';
 import { AxisRulers } from '../hud/AxisRulers';
 import { CollaboratorLayer } from '../hud/CollaboratorLayer';
 import { OnTripVectorMap } from '../modes/OnTripVectorMap';
 import { A11yMirror } from './A11yMirror';
 import { CanvasOverlays } from './CanvasOverlays';
+import { CanvasWorkbenchModals } from './CanvasWorkbenchModals';
 import {
   animateFlipReflow,
   animateStaggeredEntrance,
@@ -74,11 +75,16 @@ export function SpatialCanvas({ physics, worldRef }: SpatialCanvasProps) {
   const activeArchetype = useTripRegistryStore((s) => s.activeArchetype);
   const viewMode = useTripRegistryStore((s) => s.viewMode);
   const activeUserId = useTripRegistryStore((s) => s.activeUserId);
+  const activeUserRole = useTripRegistryStore((s) => s.getActiveUser().role);
   const activeTripId = useSpatialStore((s) => s.activeTripId);
   const tripDna = useSpatialStore((s) => s.tripDna);
   const l5Ctx = useLayer5Store((s) => s.contexts[activeTripId]);
+  const advisorSubMode = useLayer6Store((s) => s.advisorSubMode);
+  const clientFrontstagePreview = useLayer6Store((s) => s.clientFrontstagePreview);
+  const mcCompareItems = useLayer6Store((s) => s.missionControlCompareItems);
   const guideHighlightedIds = useGovernanceUiStore((s) => s.guideHighlightedIds);
   const guideHighlightSet = useMemo(() => new Set(guideHighlightedIds), [guideHighlightedIds]);
+  const isFrontstage = clientFrontstagePreview || activeUserRole === 'Viewer';
 
   const detentActions = useZoomDetent(containerRef, physics);
   useHorizonPrefetch();
@@ -151,15 +157,15 @@ export function SpatialCanvas({ physics, worldRef }: SpatialCanvasProps) {
         ) {
           continue;
         }
-        const item = itemsById.get(rect.id);
-        if (item) list.push({ rect, item });
+        const rawItem = itemsById.get(rect.id);
+        if (rawItem) list.push({ rect, item: isFrontstage ? sanitizeItemForSurface(rawItem, 'client_frontstage') : rawItem });
       }
     }
     const surprises = l5Ctx?.surprises ?? [];
     if (surprises.length === 0) return list;
     const allowedIds = new Set(filterVisibleForViewer(list.map((e) => e.item), surprises, activeUserId).map((i) => i.id));
     return list.filter((e) => allowedIds.has(e.item.id));
-  }, [activeUserId, camera.scale, camera.x, camera.y, itemsById, l5Ctx?.surprises, layout.tiles, viewport.height, viewport.width]);
+  }, [activeUserId, camera.scale, camera.x, camera.y, isFrontstage, itemsById, l5Ctx?.surprises, layout.tiles, viewport.height, viewport.width]);
 
   const atGridCap = camera.scale >= maxGridScale * 0.92;
   const focusedItem = focusedItemId ? itemsById.get(focusedItemId) ?? null : null;
@@ -344,50 +350,33 @@ export function SpatialCanvas({ physics, worldRef }: SpatialCanvasProps) {
       <CanvasOverlays />
       <A11yMirror entries={visibleEntries} />
       <OnTripVectorMap />
+      {viewMode === 'advisor_pro' && advisorSubMode === 'mission_control' && <MissionControlMosaic />}
 
-      {/* LOD 3-Focus Reservation Workbench */}
-      {focusedItem && focusedLod === 3 && (
-        <CardLod3Workbench
-          item={focusedItem}
-          rect={focusedRect}
-          effectiveCostMode={effectiveCostMode}
-          prevNeighbor={prevNeighbor}
-          nextNeighbor={nextNeighbor}
-          onShiftNeighbor={(id) => runViewTransition(() => setFocusedItem(id, 3))}
-          onOpenLod4={() => runViewTransition(() => setFocusedItem(focusedItem.id, 4))}
-          onPinSegment={(opts) => pinTripSegment(focusedItem, opts)}
-          onClose={detentActions.exitOverlayToGrid}
-        />
-      )}
-
-      {/* LOD 4 3-Tab Spatial Inspection Deck */}
-      {focusedItem && focusedLod === 4 && (
-        <CardLod4Deck
-          item={focusedItem}
-          onBackToLod3={() => runViewTransition(() => setFocusedItem(focusedItem.id, 3))}
-          onClose={detentActions.exitOverlayToGrid}
-          onPinSegment={() => pinTripSegment(focusedItem)}
-        />
-      )}
-
-      {/* LOD 3-Compare 2-3 Item Matrix or Audible A vs. B Matrix */}
-      {(compareOverlayOpen || Boolean(l5Ctx?.audibleCompareItems)) && (
-        <CompareWorkbenchOverlay
-          swapCandidates={swapCandidates}
-          overrideItems={l5Ctx?.audibleCompareItems}
-          overrideTitle={l5Ctx?.audibleCompareItems ? 'LOD 3 · Compare Audible A vs. Audible B' : undefined}
-          onSelectOverrideWinner={(it) => {
-            const id = it.id.includes('audible_b') ? 'audible_b' : 'audible_a';
-            useLayer5Store.getState().applyAudibleOption(id);
-          }}
-          onExitToGrid={() => {
-            if (l5Ctx?.audibleCompareItems) useLayer5Store.getState().closeAudibleCompareMatrix();
-            else detentActions.exitOverlayToGrid();
-          }}
-          onInspect360={(id) => runViewTransition(() => setFocusedItem(id, 4))}
-          onPinWinner={(it) => pinTripSegment(it)}
-        />
-      )}
+      <CanvasWorkbenchModals
+        focusedItem={focusedItem}
+        focusedRect={focusedRect}
+        focusedLod={focusedLod}
+        effectiveCostMode={effectiveCostMode}
+        prevNeighbor={prevNeighbor}
+        nextNeighbor={nextNeighbor}
+        compareOverlayOpen={compareOverlayOpen}
+        swapCandidates={swapCandidates}
+        overrideCompareItems={mcCompareItems ?? l5Ctx?.audibleCompareItems}
+        overrideCompareTitle={
+          mcCompareItems
+            ? 'LOD 3 · Mission Control Recovery Compare (A vs. B)'
+            : l5Ctx?.audibleCompareItems
+              ? 'LOD 3 · Compare Audible A vs. Audible B'
+              : undefined
+        }
+        onCloseOverrideCompare={() => {
+          if (mcCompareItems) useLayer6Store.getState().closeMissionControlCompare();
+          else useLayer5Store.getState().closeAudibleCompareMatrix();
+        }}
+        onSetFocusedItem={setFocusedItem}
+        onPinSegment={pinTripSegment}
+        onExitOverlayToGrid={detentActions.exitOverlayToGrid}
+      />
     </div>
   );
 }

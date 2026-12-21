@@ -3,6 +3,7 @@ import { Download, GitBranch, GitMerge, PhoneCall, Pin, Trash2, X } from 'lucide
 import { filterVisibleForViewer, VERTICAL_LABELS } from '@oasis/shared';
 import { useTripRegistryStore } from '../../runtime/tripRegistry';
 import { useLayer5Store } from '../../state/useLayer5Store';
+import { useLayer6Store } from '../../state/useLayer6Store';
 import { useSpatialStore } from '../../state/useSpatialStore';
 import {
   dropTokenToTripDock,
@@ -24,6 +25,8 @@ export const TripDock = React.memo(function TripDock() {
   const activeUserId = useTripRegistryStore((s) => s.activeUserId);
   const registryRevision = useTripRegistryStore((s) => s.registryRevision);
   const surprises = useLayer5Store((s) => s.contexts[activeTripId]?.surprises);
+  const clientFrontstagePreview = useLayer6Store((s) => s.clientFrontstagePreview);
+  const branding = useLayer6Store((s) => s.branding);
   const getActiveRuntime = useTripRegistryStore((s) => s.getActiveRuntime);
   const createBranch = useTripRegistryStore((s) => s.createBranch);
   const switchBranch = useTripRegistryStore((s) => s.switchBranch);
@@ -76,6 +79,14 @@ export const TripDock = React.memo(function TripDock() {
           <div className="text-[10px] text-zinc-400 font-mono-tabular">
             {activeBranch.name} · {segments.length} segments
           </div>
+          {clientFrontstagePreview && (
+            <div
+              data-testid="tripdock-frontstage-brand"
+              className="mt-1 inline-flex items-center gap-1 rounded-full bg-amber-400/15 border border-amber-400/35 px-2 py-0.5 text-[9.5px] font-semibold text-amber-200"
+            >
+              {branding.agencyName} · Client Frontstage
+            </div>
+          )}
         </div>
         <button
           type="button"

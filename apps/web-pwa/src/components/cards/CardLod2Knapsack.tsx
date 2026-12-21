@@ -2,6 +2,9 @@ import React, { useMemo, useState } from 'react';
 import { ArrowLeftRight, MapPin, Pin, ShieldCheck, Star, X } from 'lucide-react';
 import {
   allocateCardWidgets,
+  deriveAdvisorFinancialsForItem,
+  sanitizeAttributionChipsForFrontstage,
+  unwrapBackstageOnly,
   VERTICAL_LABELS,
   type EnclaveSanitizedPolicy,
   type LayoutRect,
@@ -12,7 +15,9 @@ import {
   type UserArchetypeId,
   type ViewMode,
 } from '@oasis/shared';
+import { useTripRegistryStore } from '../../runtime/tripRegistry';
 import { useLayer4Store } from '../../state/useLayer4Store';
+import { useLayer6Store } from '../../state/useLayer6Store';
 import { useSpatialStore } from '../../state/useSpatialStore';
 import {
   AttributionSteeringRow,
@@ -76,7 +81,25 @@ export const CardLod2Knapsack = React.memo(function CardLod2Knapsack({
   const [photoIdx, setPhotoIdx] = useState(0);
   const activeTripId = useSpatialStore((s) => s.activeTripId);
   const scoutFinding = useLayer4Store((s) => s.contexts[activeTripId]?.scoutFindings[item.id]);
+  const clientFrontstagePreview = useLayer6Store((s) => s.clientFrontstagePreview);
+  const hostSplitPercent = useLayer6Store((s) => s.hostSplitPercent);
+  const activeUserRole = useTripRegistryStore((s) => s.getActiveUser().role);
   const activePhoto = item.galleryUrls[photoIdx % item.galleryUrls.length] ?? item.imageUrl;
+
+  const isFrontstageLocked = clientFrontstagePreview || activeUserRole === 'Viewer';
+  const showBackstageMargin =
+    viewMode === 'advisor_pro' && !isFrontstageLocked && archetypeId === 'travel_agent' && activeUserRole === 'Organizer';
+
+  const advisorFin = useMemo(() => {
+    if (!showBackstageMargin && !clientFrontstagePreview && viewMode !== 'advisor_pro') return null;
+    const wrapped = deriveAdvisorFinancialsForItem(item, hostSplitPercent);
+    return unwrapBackstageOnly(wrapped, 'advisor_backstage');
+  }, [clientFrontstagePreview, hostSplitPercent, item, showBackstageMargin, viewMode]);
+
+  const safeAttributions = useMemo(
+    () => (isFrontstageLocked ? sanitizeAttributionChipsForFrontstage(rect.attributions) : rect.attributions),
+    [isFrontstageLocked, rect.attributions],
+  );
 
   const allocation = useMemo(
     () => allocateCardWidgets(widthPx, heightPx, cardStage, item, saliencePolicy, { archetypeId, viewMode, subTriggers }),
@@ -122,6 +145,22 @@ export const CardLod2Knapsack = React.memo(function CardLod2Knapsack({
             {cardStage === 'LOD 2B' && convergenceBadge && (
               <span className="rounded-full bg-sky-400/20 border border-sky-400/40 px-2 py-0.5 text-[9.5px] font-mono-tabular font-semibold text-sky-200">
                 {convergenceBadge}
+              </span>
+            )}
+            {showBackstageMargin && advisorFin && (
+              <span
+                data-testid="advisor-backstage-pill"
+                className="rounded-full bg-fuchsia-500/20 border border-fuchsia-400/45 px-2 py-0.5 text-[9.5px] font-mono-tabular font-semibold text-fuchsia-200"
+              >
+                {advisorFin.commissionPercent}% comm · Net ${advisorFin.netRate.toLocaleString()}
+              </span>
+            )}
+            {isFrontstageLocked && advisorFin && advisorFin.clientConsortiumPerks[0] && (
+              <span
+                data-testid="frontstage-perk-pill"
+                className="rounded-full bg-amber-400/20 border border-amber-400/45 px-2 py-0.5 text-[9.5px] font-semibold text-amber-200"
+              >
+                {advisorFin.clientConsortiumPerks[0]}
               </span>
             )}
           </div>
@@ -176,7 +215,7 @@ export const CardLod2Knapsack = React.memo(function CardLod2Knapsack({
           )}
           {allocation.widgetIds.has('AttributionSteeringBar') && (
             <AttributionSteeringRow
-              attributions={rect.attributions}
+              attributions={safeAttributions}
               onNudge={onNudgeSalience}
             />
           )}

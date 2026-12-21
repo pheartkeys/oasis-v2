@@ -21,6 +21,7 @@
     "start:relay": "node --experimental-strip-types apps/companion-relay/src/cli.ts",
     "preview": "npm run preview --workspace=@oasis/web-pwa",
     "test": "vitest run",
+    "test:e2e": "playwright test",
     "test:watch": "vitest"
   },
   "dependencies": {
@@ -32,6 +33,7 @@
     "zustand": "^5.0.5"
   },
   "devDependencies": {
+    "@playwright/test": "^1.66.1",
     "@tailwindcss/vite": "^4.1.7",
     "@types/node": "^22.15.0",
     "@types/react": "^19.1.4",

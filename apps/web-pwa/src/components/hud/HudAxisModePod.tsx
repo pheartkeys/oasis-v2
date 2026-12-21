@@ -7,6 +7,7 @@ import {
   type ViewMode,
 } from '@oasis/shared';
 import { useTripRegistryStore } from '../../runtime/tripRegistry';
+import { useLayer6Store } from '../../state/useLayer6Store';
 import { useSpatialStore } from '../../state/useSpatialStore';
 import { runViewTransition } from '../canvas/viewTransitions';
 
@@ -55,6 +56,10 @@ export const HudAxisModePod = React.memo(function HudAxisModePod({
   const setViewMode = useTripRegistryStore((s) => s.setViewMode);
   const toggleRouteMapMode = useTripRegistryStore((s) => s.toggleRouteMapMode);
   const togglePartnerScope = useTripRegistryStore((s) => s.togglePartnerScope);
+  const advisorSubMode = useLayer6Store((s) => s.advisorSubMode);
+  const setAdvisorSubMode = useLayer6Store((s) => s.setAdvisorSubMode);
+  const clientFrontstagePreview = useLayer6Store((s) => s.clientFrontstagePreview);
+  const setClientFrontstagePreview = useLayer6Store((s) => s.setClientFrontstagePreview);
 
   void historyRevision;
   const history = commandBus.getTripHistorySnapshot(activeTripId);
@@ -78,6 +83,37 @@ export const HudAxisModePod = React.memo(function HudAxisModePod({
           </button>
         ))}
       </div>
+
+      {viewMode === 'advisor_pro' && (
+        <div className="flex items-center gap-1 whitespace-nowrap">
+          <button
+            type="button"
+            onClick={() =>
+              runViewTransition(() =>
+                setAdvisorSubMode(advisorSubMode === 'mission_control' ? 'closing_room' : 'mission_control'),
+              )
+            }
+            className={`rounded-full px-2 py-0.5 text-[10px] font-semibold border cursor-pointer ${
+              advisorSubMode === 'mission_control'
+                ? 'bg-rose-500/25 text-rose-200 border-rose-400/50'
+                : 'bg-fuchsia-500/20 text-fuchsia-200 border-fuchsia-400/45'
+            }`}
+          >
+            {advisorSubMode === 'mission_control' ? 'Mission (14)' : 'Closing'}
+          </button>
+          <button
+            type="button"
+            onClick={() => setClientFrontstagePreview(!clientFrontstagePreview)}
+            className={`rounded-full px-2 py-0.5 text-[10px] font-semibold border cursor-pointer ${
+              clientFrontstagePreview
+                ? 'bg-emerald-500/25 text-emerald-200 border-emerald-400/50'
+                : 'bg-white/[0.06] text-zinc-200 border-white/15'
+            }`}
+          >
+            {clientFrontstagePreview ? 'Client View' : 'Backstage'}
+          </button>
+        </div>
+      )}
 
       {/* Quick Filter (Cmd+K / /) */}
       <label className="hidden 2xl:flex items-center gap-1 rounded-xl bg-[#090A0F]/80 border border-white/12 px-2 py-0.5">

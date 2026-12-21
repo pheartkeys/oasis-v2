@@ -4,6 +4,10 @@ import { useCameraPhysics } from './components/canvas/useCameraPhysics';
 import { OmniComposer } from './components/composer/OmniComposer';
 import { ShareDropOverlay } from './components/composer/ShareDropOverlay';
 import { ThreadSheet } from './components/composer/ThreadSheet';
+import { AdvisorLedgerModal } from './components/consoles/advisor/AdvisorLedgerModal';
+import { AdvisorWorkspaceDrawer } from './components/consoles/advisor/AdvisorWorkspaceDrawer';
+import { ArchetypeConsoleDrawer } from './components/consoles/ArchetypeConsoleDrawer';
+import { ArchetypeQuickStrip } from './components/consoles/ArchetypeQuickStrip';
 import { ProviderHubModal } from './components/governance/ProviderHubModal';
 import { AnalyticsInspectorModal } from './components/hud/AnalyticsInspectorModal';
 import { HudAxisModePod } from './components/hud/HudAxisModePod';
@@ -24,9 +28,12 @@ import { VoiceHuddleBar } from './components/layer5/VoiceHuddleBar';
 import { AudibleAlertDrawer } from './components/modes/AudibleAlertDrawer';
 import { NowLockedBar } from './components/modes/NowLockedBar';
 import { OnTripTimeScrubberBar } from './components/modes/OnTripTimeScrubberBar';
+import { directorChoreographer } from './demo/directorChoreographer';
+import { DirectorHudBar } from './demo/DirectorHudBar';
 import { useTreemapLayout } from './hooks/useTreemapLayout';
 import { mountWindowMcpBridge } from './mcp/windowMcpBridge';
 import { useTripRegistryStore } from './runtime/tripRegistry';
+import { useLayer6Store } from './state/useLayer6Store';
 import { useSpatialStore } from './state/useSpatialStore';
 
 export default function App() {
@@ -53,6 +60,25 @@ export default function App() {
 
   useEffect(() => {
     mountWindowMcpBridge();
+    const desktopBridge = (
+      window as Window & { oasisDesktop?: { onDeepLink?: (cb: (url: string) => void) => () => void } }
+    ).oasisDesktop;
+    const unsubDeepLink = desktopBridge?.onDeepLink?.((url: string) => {
+      if (url === 'oasis://action/new-trip') {
+        const reg = useTripRegistryStore.getState();
+        reg.createTrip({ title: `New Trip #${reg.getTripsForActiveUser().length + 1}`, destination: 'Kyoto, Japan' });
+      } else if (url === 'oasis://action/toggle-director') {
+        const d = useLayer6Store.getState().director;
+        if (!d.active) directorChoreographer.start();
+        else if (d.playing) directorChoreographer.pause(false);
+        else directorChoreographer.resume();
+      } else if (url === 'oasis://action/toggle-clean-chrome') {
+        directorChoreographer.toggleCleanCaptureChrome();
+      }
+    });
+    return () => {
+      unsubDeepLink?.();
+    };
   }, []);
 
   useEffect(() => {
@@ -77,6 +103,7 @@ export default function App() {
 
       <SpatialCanvas physics={physics} worldRef={worldRef} />
 
+      <ArchetypeQuickStrip />
       <OnTripTimeScrubberBar />
       <NowLockedBar />
       <AudibleAlertDrawer />
@@ -87,6 +114,11 @@ export default function App() {
       <ThreadSheet />
       <OmniComposer />
       <ShareDropOverlay />
+
+      <ArchetypeConsoleDrawer />
+      <AdvisorWorkspaceDrawer />
+      <AdvisorLedgerModal />
+      <DirectorHudBar />
 
       <ProviderHubModal />
       <LoyaltyWalletModal />

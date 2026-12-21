@@ -342,6 +342,23 @@ export class OasisSqliteStore {
     }));
   }
 
+  public saveAdvisorPortfolio(clients: Array<{ clientTripId: string } & Record<string, unknown>>): void {
+    const stmt = this.db.prepare(
+      `INSERT INTO advisor_portfolio_trips (client_trip_id, payload_json, updated_at)
+       VALUES (?, ?, ?)
+       ON CONFLICT(client_trip_id) DO UPDATE SET payload_json = excluded.payload_json, updated_at = excluded.updated_at`,
+    );
+    const now = Date.now();
+    for (const c of clients) stmt.run(c.clientTripId, JSON.stringify(c), now);
+  }
+
+  public loadAdvisorPortfolio(): Array<Record<string, unknown>> {
+    const rows = this.db
+      .prepare('SELECT payload_json FROM advisor_portfolio_trips ORDER BY updated_at DESC')
+      .all() as Array<{ payload_json: string }>;
+    return rows.map((r) => JSON.parse(r.payload_json) as Record<string, unknown>);
+  }
+
   public close(): void {
     this.db.close();
   }

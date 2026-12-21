@@ -4,7 +4,7 @@ export interface SqliteMigration {
   sql: string;
 }
 
-export const LATEST_SQLITE_SCHEMA_VERSION = 3;
+export const LATEST_SQLITE_SCHEMA_VERSION = 4;
 
 export const SQLITE_MIGRATIONS: readonly SqliteMigration[] = [
   {
@@ -88,6 +88,17 @@ export const SQLITE_MIGRATIONS: readonly SqliteMigration[] = [
     name: 'layer5_outbound_comms_logs',
     sql: `
       ALTER TABLE trip_workspaces ADD COLUMN comms_log_json TEXT NOT NULL DEFAULT '[]';
+    `,
+  },
+  {
+    version: 4,
+    name: 'layer6_advisor_portfolio',
+    sql: `
+      CREATE TABLE IF NOT EXISTS advisor_portfolio_trips (
+        client_trip_id TEXT PRIMARY KEY,
+        payload_json TEXT NOT NULL,
+        updated_at INTEGER NOT NULL
+      );
     `,
   },
 ];

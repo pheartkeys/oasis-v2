@@ -275,6 +275,8 @@ export interface SaliencePolicyPayload {
     paretoContrastRatio: number;
     opportunityProbeRatio: number;
   };
+  /** Optional Travel Advisor Curated Library boost (`1.15` to `1.60`) applied to `CURATED_PREFERRED` tiles. */
+  agencyCuratedBoost?: number;
 }
 
 export interface SearchFilters {
