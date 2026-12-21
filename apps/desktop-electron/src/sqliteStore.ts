@@ -389,6 +389,8 @@ export class OasisSqliteStore {
     return rows.map((r) => JSON.parse(r.payload_json) as Record<string, unknown>);
   }
 
+  public getDatabase(): DatabaseSync { return this.db; }
+
   public close(): void {
     this.db.close();
   }

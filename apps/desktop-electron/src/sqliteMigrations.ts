@@ -4,7 +4,7 @@ export interface SqliteMigration {
   sql: string;
 }
 
-export const LATEST_SQLITE_SCHEMA_VERSION = 5;
+export const LATEST_SQLITE_SCHEMA_VERSION = 6;
 
 export const SQLITE_MIGRATIONS: readonly SqliteMigration[] = [
   {
@@ -108,9 +108,59 @@ export const SQLITE_MIGRATIONS: readonly SqliteMigration[] = [
       ALTER TABLE trip_workspaces ADD COLUMN shortlist_json TEXT NOT NULL DEFAULT '[]';
     `,
   },
+  {
+    version: 6,
+    name: 'layer7_auth_vault_invites',
+    sql: `
+      CREATE TABLE IF NOT EXISTS auth_sessions (
+        session_id TEXT PRIMARY KEY,
+        user_id TEXT NOT NULL,
+        email TEXT NOT NULL,
+        display_name TEXT NOT NULL,
+        archetype TEXT NOT NULL,
+        token_hash TEXT NOT NULL,
+        refresh_handle TEXT NOT NULL,
+        revoked INTEGER NOT NULL DEFAULT 0,
+        expires_at INTEGER NOT NULL,
+        created_at INTEGER NOT NULL
+      );
+
+      CREATE INDEX IF NOT EXISTS idx_auth_sessions_user_revoked
+        ON auth_sessions(user_id, revoked);
+
+      CREATE TABLE IF NOT EXISTS vault_items_encrypted (
+        item_id TEXT PRIMARY KEY,
+        user_id TEXT NOT NULL,
+        category TEXT NOT NULL CHECK (category IN ('login', 'card', 'gift_card', 'loyalty')),
+        label TEXT NOT NULL,
+        envelope_json TEXT NOT NULL,
+        updated_at INTEGER NOT NULL
+      );
+
+      CREATE INDEX IF NOT EXISTS idx_vault_items_encrypted_user_category
+        ON vault_items_encrypted(user_id, category);
+
+      CREATE TABLE IF NOT EXISTS workspace_invites (
+        invite_id TEXT PRIMARY KEY,
+        trip_id TEXT NOT NULL,
+        inviter_user_id TEXT NOT NULL,
+        role TEXT NOT NULL CHECK (role IN ('Organizer', 'Editor', 'Viewer')),
+        token_hash TEXT NOT NULL,
+        recipient_email TEXT,
+        accepted_by_user_id TEXT,
+        revoked INTEGER NOT NULL DEFAULT 0,
+        expires_at INTEGER NOT NULL,
+        created_at INTEGER NOT NULL
+      );
+
+      CREATE INDEX IF NOT EXISTS idx_workspace_invites_trip_expires
+        ON workspace_invites(trip_id, expires_at);
+    `,
+  },
 ];
 
-const SENSITIVE_KEY_RE = /email|phone|passport|card|pan|secret|token|password|whisperSender/i;
+const SENSITIVE_KEY_RE =
+  /email|phone|passport|card|pan|secret|token|password|whisperSender|cvv|cvc|pin|totp|passphrase/i;
 
 export function redactPiiPayload(input: Record<string, unknown>): Record<string, unknown> {
   const out: Record<string, unknown> = {};

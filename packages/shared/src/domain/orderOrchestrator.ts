@@ -116,6 +116,7 @@ export class OrderOrchestrator {
       holdType: isAirOrCharter(seg) ? 'supplier_gds_hold' : 'preauth_escrow',
       amountUsd: round2(Math.max(0, seg.price)),
       paymentTokens: activeParticipants.map((p, pIdx) =>
+        p.vaultCardTokenHandle ??
         mintOpaquePaymentToken(`share_${sanitizeTokenPart(p.userId)}_${segIdx + 1}_${pIdx + 1}_${this.seq++}`),
       ),
       status: 'staged',

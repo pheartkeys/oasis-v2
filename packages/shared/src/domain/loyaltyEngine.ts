@@ -1,4 +1,6 @@
 import type { AboundTierId, MosaicItem, PointBuckets } from '../types';
+import { computeVaultEffectiveCostAdjustment } from '../vault/vaultCostAdjustment';
+import type { VaultItem } from '../vault/vaultTypes';
 import type {
   EffectiveCostBreakdown,
   FifoBurnPlan,
@@ -48,7 +50,7 @@ const AIRLINE_WAIVER_USD: Record<Exclude<LoyaltyWalletProfile['airlineEliteTier'
 export function computeEffectiveCostBreakdown(
   item: MosaicItem,
   wallet: LoyaltyWalletProfile = DEFAULT_LOYALTY_WALLET,
-  options?: { nights?: number; applyPointsOrFna?: boolean },
+  options?: { nights?: number; applyPointsOrFna?: boolean; vaultItems?: readonly VaultItem[] },
 ): EffectiveCostBreakdown {
   const nights = Math.max(1, options?.nights ?? (item.vertical === 'experience' ? 1 : 5));
   const retailPrice = Math.max(0, item.price);
@@ -111,8 +113,21 @@ export function computeEffectiveCostBreakdown(
     notes.push(`Airline ${wallet.airlineEliteTier} Elite: -$${waiver} bag & seat fee waiver`);
   }
 
+  let giftCardOffset = 0;
+  let vaultLoyaltyOffset = 0;
+  if (options?.vaultItems && options.vaultItems.length > 0) {
+    const vaultAdj = computeVaultEffectiveCostAdjustment(options.vaultItems, item);
+    giftCardOffset = vaultAdj.giftCardOffsetUsd;
+    vaultLoyaltyOffset = vaultAdj.loyaltyOffsetUsd;
+    cardCreditOffset += vaultAdj.cardCreditOffsetUsd;
+    pointsOrFnaOffset += vaultAdj.loyaltyOffsetUsd;
+    for (const n of vaultAdj.notes) notes.push(`Vault · ${n}`);
+  }
+
   const grossAllIn = retailPrice + mandatoryLocalFee;
-  const netEffectiveCost = round2(Math.max(0, grossAllIn - cardCreditOffset - elitePerkValue - pointsOrFnaOffset));
+  const netEffectiveCost = round2(
+    Math.max(0, grossAllIn - cardCreditOffset - elitePerkValue - pointsOrFnaOffset - giftCardOffset),
+  );
   return {
     itemId: item.id,
     retailPrice: round2(retailPrice),
@@ -120,6 +135,8 @@ export function computeEffectiveCostBreakdown(
     cardCreditOffset: round2(cardCreditOffset),
     elitePerkValue: round2(elitePerkValue),
     pointsOrFnaOffset: round2(pointsOrFnaOffset),
+    giftCardOffset: round2(giftCardOffset),
+    vaultLoyaltyOffset: round2(vaultLoyaltyOffset),
     netEffectiveCost,
     savingsTotal: round2(Math.max(0, grossAllIn - netEffectiveCost)),
     notes,

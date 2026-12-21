@@ -70,6 +70,39 @@ export interface OasisDesktopBridge {
     saveLogs: (req: { tripId: string; entries: unknown[] }) => Promise<unknown>;
     saveExportArtifact: (req: { fileName: string; content: string }) => Promise<unknown>;
   };
+  vault: {
+    wrapMasterKey: (
+      req: string | { userId?: string; keyId?: string; masterKeyBase64?: string; masterKey?: string },
+    ) => Promise<unknown>;
+    unwrapMasterKey: (req?: string | { userId?: string; secretId?: string }) => Promise<unknown>;
+    saveItem: (item: unknown) => Promise<unknown>;
+    listItems: (
+      req: string | { userId: string; category?: 'login' | 'card' | 'gift_card' | 'loyalty' },
+    ) => Promise<unknown[]>;
+    deleteItem: (req: string | { itemId: string }) => Promise<unknown>;
+  };
+  auth: {
+    saveSession: (session: unknown) => Promise<unknown>;
+    listSessions: (req?: string | { userId?: string }) => Promise<unknown[]>;
+    revokeAllSessions: (req: string | { userId: string }) => Promise<unknown>;
+  };
+  invites: {
+    save: (invite: unknown) => Promise<unknown>;
+    list: (req?: string | { tripId?: string }) => Promise<unknown[]>;
+    accept: (req: { inviteId: string; userId: string }) => Promise<unknown>;
+  };
+  push: {
+    notify: (req: {
+      id?: string;
+      title: string;
+      body: string;
+      category?: string;
+      tripId?: string;
+      urgent?: boolean;
+      silent?: boolean;
+    }) => Promise<unknown>;
+    listHistory: () => Promise<unknown[]>;
+  };
   onDeepLink: (handler: (url: string) => void) => () => void;
 }
 
@@ -137,6 +170,27 @@ const bridge: OasisDesktopBridge = {
     listLogs: (tripId) => ipcRenderer.invoke('oasis:comms:listLogs', tripId),
     saveLogs: (req) => ipcRenderer.invoke('oasis:comms:saveLogs', req),
     saveExportArtifact: (req) => ipcRenderer.invoke('oasis:comms:saveExportArtifact', req),
+  },
+  vault: {
+    wrapMasterKey: (req) => ipcRenderer.invoke('oasis:vault:wrapMasterKey', req),
+    unwrapMasterKey: (req) => ipcRenderer.invoke('oasis:vault:unwrapMasterKey', req),
+    saveItem: (item) => ipcRenderer.invoke('oasis:vault:saveItem', item),
+    listItems: (req) => ipcRenderer.invoke('oasis:vault:listItems', req),
+    deleteItem: (req) => ipcRenderer.invoke('oasis:vault:deleteItem', req),
+  },
+  auth: {
+    saveSession: (session) => ipcRenderer.invoke('oasis:auth:saveSession', session),
+    listSessions: (req) => ipcRenderer.invoke('oasis:auth:listSessions', req),
+    revokeAllSessions: (req) => ipcRenderer.invoke('oasis:auth:revokeAllSessions', req),
+  },
+  invites: {
+    save: (invite) => ipcRenderer.invoke('oasis:invites:save', invite),
+    list: (req) => ipcRenderer.invoke('oasis:invites:list', req),
+    accept: (req) => ipcRenderer.invoke('oasis:invites:accept', req),
+  },
+  push: {
+    notify: (req) => ipcRenderer.invoke('oasis:push:notify', req),
+    listHistory: () => ipcRenderer.invoke('oasis:push:listHistory'),
   },
   onDeepLink: (handler) => {
     const listener = (_ev: Electron.IpcRendererEvent, url: string) => handler(url);

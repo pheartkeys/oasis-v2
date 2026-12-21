@@ -164,7 +164,56 @@ test.describe('Oasis v2.0 — Desktop Web, Mobile PWA Offline & Electron E2E Flo
     await page.keyboard.press('Meta+z');
     await expect(page.locator(`[data-item-id="${centerCardId}"]`)).toBeVisible();
 
-    // 7. Pan/zoom GPU frame-pacing assertion (24 RAF ticks)
+    // 7. Layer 7: AuthModal (Sign Up, Forgot Password, Invite link) + Zero-Knowledge Vault (Gift Card + Loyalty -> Effective Cost)
+    await page.getByTestId('open-auth-modal-btn').click();
+    await expect(page.getByTestId('auth-modal')).toBeVisible();
+    await page.getByTestId('auth-tab-signup').click();
+    await page.getByTestId('signup-name-input').fill('Jordan Blake');
+    await page.getByTestId('signup-email-input').fill('jordan.e2e@oasis.travel');
+    await page.getByTestId('signup-password-input').fill('OasisPass2027!');
+    await page.getByTestId('signup-submit-btn').click();
+    await expect(page.getByTestId('auth-signed-in-summary')).toContainText('Jordan Blake');
+
+    await page.getByTestId('auth-tab-forgot').click();
+    await page.getByTestId('forgot-email-input').fill('jordan.e2e@oasis.travel');
+    await page.getByTestId('forgot-request-btn').click();
+    await expect(page.getByTestId('dev-inbox-panel')).toBeVisible();
+    await page.getByTestId('dev-inbox-use-token-btn').first().click();
+    await page.getByTestId('reset-new-password-input').fill('RotatedPass2028!');
+    await page.getByTestId('reset-confirm-btn').click();
+
+    await page.getByTestId('auth-tab-invite').click();
+    await page.getByTestId('create-invite-btn').click();
+    await expect(page.getByTestId('generated-invite-card').first()).toContainText('oasis://invite?token=');
+    await page.getByRole('button', { name: 'Close authentication modal' }).click();
+
+    const beforeVaultTicks = await page.getByTestId('x-axis-ticks').innerText();
+    await page.getByTestId('open-vault-modal-btn').click();
+    await expect(page.getByTestId('vault-modal')).toBeVisible();
+    await page.getByTestId('vault-demo-passphrase-btn').click();
+    await page.getByTestId('vault-unlock-btn').click();
+    await expect(page.getByTestId('vault-savings-estimate')).toBeVisible();
+
+    await page.getByTestId('vault-tab-gift_card').click();
+    await page.getByTestId('vault-gc-merchant-input').fill('Marriott');
+    await page.getByTestId('vault-gc-face-input').fill('400');
+    await page.getByTestId('vault-gc-balance-input').fill('400');
+    await page.getByTestId('vault-gc-code-input').fill('MRRT-••••-9021');
+    await page.getByTestId('vault-gc-add-btn').click();
+
+    await page.getByTestId('vault-tab-loyalty').click();
+    await page.getByTestId('vault-loyalty-program-input').fill('Marriott Bonvoy');
+    await page.getByTestId('vault-loyalty-member-input').fill('MB-94820112');
+    await page.getByTestId('vault-loyalty-tier-input').fill('Titanium');
+    await page.getByTestId('vault-loyalty-points-input').fill('120000');
+    await page.getByTestId('vault-loyalty-add-btn').click();
+    await expect(page.getByTestId('vault-savings-estimate')).not.toHaveText('$0');
+    await page.getByRole('button', { name: 'Close vault modal' }).click();
+    await page.waitForTimeout(200);
+    const afterVaultTicks = await page.getByTestId('x-axis-ticks').innerText();
+    expect(afterVaultTicks).not.toBe(beforeVaultTicks);
+
+    // 8. Pan/zoom GPU frame-pacing assertion (24 RAF ticks)
     const pacing = await page.evaluate(
       () =>
         new Promise<{ medianMs: number; frames: number }>((resolve) => {
@@ -240,7 +289,7 @@ test.describe('Oasis v2.0 — Desktop Web, Mobile PWA Offline & Electron E2E Flo
     await context.close();
   });
 
-  test('Electron Desktop (_electron.launch): preload bridge, SQLite v4 WAL, 19 packaged skills & 0 renderer errors', async () => {
+  test('Electron Desktop (_electron.launch): preload bridge, SQLite v6 WAL, 19 packaged skills & 0 renderer errors', async () => {
     const tmpUserData = fs.mkdtempSync(path.join(os.tmpdir(), 'oasis-e2e-electron-'));
     const errors: string[] = [];
     const mainEntry = path.join(ROOT_DIR, 'dist-electron/main.mjs');
@@ -280,7 +329,7 @@ test.describe('Oasis v2.0 — Desktop Web, Mobile PWA Offline & Electron E2E Flo
       });
 
       expect(desktopInfo?.isDesktop).toBe(true);
-      expect(desktopInfo?.dbMeta.userVersion).toBe(5);
+      expect(desktopInfo?.dbMeta.userVersion).toBe(6);
       expect(desktopInfo?.dbMeta.journalMode).toBe('wal');
       expect(desktopInfo?.skillsInfo.exists).toBe(true);
       expect(desktopInfo?.skillsInfo.fileCount).toBe(19);

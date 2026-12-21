@@ -10,5 +10,8 @@ export const DEFAULT_RELAY_CONFIG: CompanionRelayConfig = {
   supportsLidClosedWatchers: true,
 };
 
+export * from './authRoutes';
+export * from './e2eeKeyExchange';
+export * from './pushNotificationService';
 export * from './relayAuthAndCrypto';
 export * from './relayServer';

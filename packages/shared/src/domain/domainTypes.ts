@@ -122,6 +122,7 @@ export interface SplitPayParticipant {
   roomTier?: 'master_king' | 'guest_queen' | 'studio_lockoff';
   customPct?: number;
   sponsoredItemIds?: string[];
+  vaultCardTokenHandle?: OpaquePaymentToken;
 }
 
 export interface SplitPayShare {
@@ -182,6 +183,7 @@ export interface LoyaltyWalletProfile {
 export interface EffectiveCostBreakdown {
   itemId: string; retailPrice: number; mandatoryLocalFee: number;
   cardCreditOffset: number; elitePerkValue: number; pointsOrFnaOffset: number;
+  giftCardOffset?: number; vaultLoyaltyOffset?: number;
   netEffectiveCost: number; savingsTotal: number; notes: string[];
 }
 

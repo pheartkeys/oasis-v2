@@ -3,16 +3,19 @@ import {
   ArrowLeftRight,
   Cpu,
   Crosshair,
+  Lock,
   Minus,
   Pin,
   Plus,
   RotateCcw,
+  ShieldCheck,
   Wallet,
   WifiOff,
 } from 'lucide-react';
 import { cameraReturnStack, LOD_STAGE_META } from '@oasis/shared';
 import { directorChoreographer } from '../../demo/directorChoreographer';
 import { useTripRegistryStore } from '../../runtime/tripRegistry';
+import { useAuthVaultStore } from '../../state/useAuthVaultStore';
 import { useGestureStore } from '../../state/useGestureStore';
 import { useGovernanceUiStore } from '../../state/useGovernanceUiStore';
 import { useLayer4Store } from '../../state/useLayer4Store';
@@ -50,6 +53,9 @@ export const HudZoomIntelPod = React.memo(function HudZoomIntelPod({
   const comparePillFlash = useGestureStore((s) => s.comparePillFlash);
   const minimapOpen = useGestureStore((s) => s.minimapOpen);
   const toggleMinimap = useGestureStore((s) => s.toggleMinimap);
+  const vaultUnlocked = useAuthVaultStore((s) => s.vaultUnlocked);
+  const setVaultModalOpen = useAuthVaultStore((s) => s.setVaultModalOpen);
+  const setAuthModalOpen = useAuthVaultStore((s) => s.setAuthModalOpen);
 
   const [intelOpen, setIntelOpen] = useState(false);
 
@@ -134,6 +140,23 @@ export const HudZoomIntelPod = React.memo(function HudZoomIntelPod({
           <span className="hidden 2xl:inline">Wallet</span>
         </button>
 
+        {/* Zero-Knowledge Encrypted Vault */}
+        <button
+          type="button"
+          data-testid="open-vault-modal-btn"
+          onClick={() => setVaultModalOpen(true)}
+          aria-label="Zero-Knowledge Vault"
+          title={vaultUnlocked ? 'Vault Unlocked (AES-256-GCM)' : 'Open Zero-Knowledge Vault'}
+          className={`inline-flex items-center gap-1 rounded-full border px-1.5 py-1 text-[10px] cursor-pointer whitespace-nowrap ${
+            vaultUnlocked
+              ? 'bg-emerald-500/20 text-emerald-200 border-emerald-400/45'
+              : 'bg-white/[0.06] hover:bg-white/15 text-zinc-200 border-white/12'
+          }`}
+        >
+          {vaultUnlocked ? <ShieldCheck className="h-3 w-3 text-emerald-400" /> : <Lock className="h-3 w-3 text-emerald-400" />}
+          <span className="hidden 2xl:inline">Vault</span>
+        </button>
+
         {compareTrayIds.length >= 1 && (
           <button
             type="button"
@@ -180,6 +203,8 @@ export const HudZoomIntelPod = React.memo(function HudZoomIntelPod({
           className="oasis-glass absolute top-12 right-0 z-50 w-56 rounded-2xl p-2 space-y-1 text-[11.5px]"
         >
           {[
+            { label: 'Zero-Knowledge Vault', action: () => setVaultModalOpen(true) },
+            { label: 'Account & Trip Invites', action: () => setAuthModalOpen(true, 'signin') },
             { label: 'Role Console (7 Archetypes)', action: () => useLayer6Store.getState().setRoleConsoleOpen(true) },
             {
               label: 'Advisor Pro & Commission Ledger',

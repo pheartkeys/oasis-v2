@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
-import { commandBus } from '@oasis/shared';
+import { commandBus, parseInviteTokenFromUrl } from '@oasis/shared';
+import { AuthModal } from './components/auth/AuthModal';
+import { InviteAcceptModal } from './components/auth/InviteAcceptModal';
 import { SpatialCanvas } from './components/canvas/SpatialCanvas';
 import { useCameraPhysics } from './components/canvas/useCameraPhysics';
 import { OmniComposer } from './components/composer/OmniComposer';
@@ -32,11 +34,13 @@ import { VoiceHuddleBar } from './components/layer5/VoiceHuddleBar';
 import { AudibleAlertDrawer } from './components/modes/AudibleAlertDrawer';
 import { NowLockedBar } from './components/modes/NowLockedBar';
 import { OnTripTimeScrubberBar } from './components/modes/OnTripTimeScrubberBar';
+import { VaultModal } from './components/vault/VaultModal';
 import { directorChoreographer } from './demo/directorChoreographer';
 import { DirectorHudBar } from './demo/DirectorHudBar';
 import { useTreemapLayout } from './hooks/useTreemapLayout';
 import { mountWindowMcpBridge } from './mcp/windowMcpBridge';
 import { useTripRegistryStore } from './runtime/tripRegistry';
+import { useAuthVaultStore } from './state/useAuthVaultStore';
 import { useLayer6Store } from './state/useLayer6Store';
 import { useSpatialStore } from './state/useSpatialStore';
 
@@ -78,8 +82,19 @@ export default function App() {
         else directorChoreographer.resume();
       } else if (url === 'oasis://action/toggle-clean-chrome') {
         directorChoreographer.toggleCleanCaptureChrome();
+      } else {
+        const inviteToken = parseInviteTokenFromUrl(url);
+        if (inviteToken) {
+          useAuthVaultStore.getState().setInviteModalOpen(true, inviteToken);
+        }
       }
     });
+    if (typeof window !== 'undefined') {
+      const urlInviteToken = parseInviteTokenFromUrl(window.location.href);
+      if (urlInviteToken) {
+        useAuthVaultStore.getState().setInviteModalOpen(true, urlInviteToken);
+      }
+    }
     return () => {
       unsubDeepLink?.();
     };
@@ -140,6 +155,9 @@ export default function App() {
       <DirectorHudBar />
 
       <ProviderHubModal />
+      <AuthModal />
+      <InviteAcceptModal />
+      <VaultModal />
       <LoyaltyWalletModal />
       <Tier3ApprovalModal />
       <SalienceAndGraphDrawer />

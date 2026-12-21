@@ -1,21 +1,10 @@
 import React, { useState } from 'react';
 import {
-  Copy,
-  GitBranch,
-  Pencil,
-  Plus,
-  QrCode,
-  Sparkles,
-  Star,
-  Trash2,
-  Users,
+  Copy, GitBranch, LogIn, Pencil, Plus, QrCode, Sparkles, Star, Trash2, UserPlus, Users,
 } from 'lucide-react';
-import {
-  ALL_USER_ARCHETYPES,
-  ARCHETYPE_REGISTRY,
-  type UserArchetypeId,
-} from '@oasis/shared';
+import { ALL_USER_ARCHETYPES, ARCHETYPE_REGISTRY, type UserArchetypeId } from '@oasis/shared';
 import { useTripRegistryStore } from '../../runtime/tripRegistry';
+import { useAuthVaultStore } from '../../state/useAuthVaultStore';
 import { useGestureStore } from '../../state/useGestureStore';
 
 interface HudWorkspacePodProps {
@@ -50,6 +39,9 @@ export const HudWorkspacePod = React.memo(function HudWorkspacePod({
   const shortlistIds = useGestureStore((s) => s.shortlistByTrip[activeTripId]);
   const shortlistDrawerOpen = useGestureStore((s) => s.shortlistDrawerOpen);
   const setShortlistDrawerOpen = useGestureStore((s) => s.setShortlistDrawerOpen);
+  const currentUser = useAuthVaultStore((s) => s.currentUser);
+  const setAuthModalOpen = useAuthVaultStore((s) => s.setAuthModalOpen);
+  const setInviteModalOpen = useAuthVaultStore((s) => s.setInviteModalOpen);
   const shortlistCount = shortlistIds?.length ?? 0;
 
   void registryRevision;
@@ -98,7 +90,7 @@ export const HudWorkspacePod = React.memo(function HudWorkspacePod({
           <div className="flex h-6 w-6 items-center justify-center rounded-lg bg-amber-400 text-[#090A0F] shrink-0">
             <Sparkles className="h-3.5 w-3.5" />
           </div>
-          <div className="min-w-0 max-w-[112px]">
+          <div className="min-w-0 max-w-[84px] 2xl:max-w-[112px]">
             <div className="truncate text-[11px] font-bold text-white group-hover:text-amber-300 transition leading-tight">
               {activeRt.title}
             </div>
@@ -127,7 +119,7 @@ export const HudWorkspacePod = React.memo(function HudWorkspacePod({
           type="button"
           onClick={handleForkBranch}
           title="Fork current itinerary into a new Scenario Branch"
-          className="hidden sm:inline-flex items-center gap-1 rounded-full bg-white/[0.06] hover:bg-white/15 border border-white/12 px-1.5 py-0.5 text-[10px] text-zinc-200 cursor-pointer whitespace-nowrap"
+          className="hidden 2xl:inline-flex items-center gap-1 rounded-full bg-white/[0.06] hover:bg-white/15 border border-white/12 px-1.5 py-0.5 text-[10px] text-zinc-200 cursor-pointer whitespace-nowrap"
         >
           <GitBranch className="h-3 w-3 text-amber-400" />
           <span>Fork ({branches.length})</span>
@@ -167,14 +159,25 @@ export const HudWorkspacePod = React.memo(function HudWorkspacePod({
           onClick={toggleSimulateCoPlanners}
           data-testid="simulate-coplanners-btn"
           title="Toggle Simulated Co-Planners (Sarah & Marcus)"
-          className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold border cursor-pointer whitespace-nowrap ${
+          className={`inline-flex items-center gap-1 rounded-full px-1.5 py-0.5 text-[10px] font-semibold border cursor-pointer whitespace-nowrap ${
             simActive
               ? 'bg-sky-400/20 text-sky-200 border-sky-400/50'
               : 'bg-white/[0.06] text-zinc-300 border-white/12 hover:border-white/25'
           }`}
         >
           <Users className="h-3 w-3" />
-          <span>{simActive ? `${peers.length} Live` : 'Peers'}</span>
+          <span className={simActive ? '' : 'hidden 2xl:inline'}>{simActive ? `${peers.length} Live` : 'Peers'}</span>
+        </button>
+
+        <button
+          type="button" data-testid="open-auth-modal-btn" onClick={() => setAuthModalOpen(true, 'signin')}
+          title={currentUser ? `Signed in as ${currentUser.email}` : 'Sign In, Passkey, or OAuth'}
+          className={`inline-flex items-center gap-1 rounded-full px-1.5 py-0.5 text-[10px] font-semibold border cursor-pointer whitespace-nowrap ${
+            currentUser ? 'bg-emerald-500/20 text-emerald-200 border-emerald-400/45' : 'bg-amber-400/15 text-amber-200 border-amber-400/40 hover:bg-amber-400/25'
+          }`}
+        >
+          <LogIn className="h-3 w-3 shrink-0" />
+          <span className="truncate max-w-[54px]">{currentUser ? currentUser.displayName.split(' ')[0] : 'Sign In'}</span>
         </button>
       </div>
 
@@ -186,8 +189,21 @@ export const HudWorkspacePod = React.memo(function HudWorkspacePod({
         >
           {/* User Account Switcher */}
           <div className="space-y-1">
-            <div className="text-[10px] uppercase tracking-wider text-zinc-400 font-semibold">
-              User Account & Role
+            <div className="flex items-center justify-between">
+              <div className="text-[10px] uppercase tracking-wider text-zinc-400 font-semibold">
+                User Account &amp; Role
+              </div>
+              <button
+                type="button"
+                data-testid="open-invite-modal-btn"
+                onClick={() => {
+                  setMenuOpen(false);
+                  setInviteModalOpen(true);
+                }}
+                className="inline-flex items-center gap-1 rounded-full bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/40 px-2 py-0.5 text-[10px] font-semibold text-emerald-200 cursor-pointer"
+              >
+                <UserPlus className="h-3 w-3" /> Invite to Trip
+              </button>
             </div>
             <div className="grid grid-cols-2 gap-1">
               {users.map((u) => (

@@ -61,6 +61,30 @@ export class VoiceHuddleController {
     };
   }
 
+  public async configureFromRelayIceConfig(
+    relayHttpUrl: string,
+    bearerToken?: string,
+  ): Promise<{ configured: boolean; livekitUrl: string | null; iceServers: RTCIceServer[] }> {
+    const base = relayHttpUrl.replace(/\/+$/, '');
+    try {
+      const headers: Record<string, string> = {};
+      if (bearerToken) headers.Authorization = `Bearer ${bearerToken}`;
+      const res = await fetch(`${base}/api/rtc/ice-config`, { headers });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = (await res.json()) as {
+        livekitUrl?: string | null;
+        iceServers?: RTCIceServer[];
+      };
+      const iceServers = data.iceServers?.length ? data.iceServers : DEFAULT_ICE_SERVERS;
+      const livekitUrl = data.livekitUrl ?? null;
+      this.configure({ livekitUrl, iceServers });
+      return { configured: true, livekitUrl, iceServers };
+    } catch {
+      const fallback = this.config.iceServers?.length ? this.config.iceServers : DEFAULT_ICE_SERVERS;
+      return { configured: false, livekitUrl: this.config.livekitUrl ?? null, iceServers: fallback };
+    }
+  }
+
   public async joinHuddle(opts?: Partial<VoiceHuddleConfig>): Promise<{
     joined: boolean;
     transport: VoiceTransportMode;

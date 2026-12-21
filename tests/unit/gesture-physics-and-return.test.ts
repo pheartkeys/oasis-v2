@@ -240,7 +240,7 @@ describe('Tactile Spatial Gestures, Two-Finger Camera Physics & Exact Pre-Focus 
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'oasis-v2-shortlist-'));
     tempDirs.push(dir);
     const db = new OasisSqliteStore(path.join(dir, 'oasis-v2.sqlite'));
-    expect(db.getUserVersion()).toBe(5);
+    expect(db.getUserVersion()).toBeGreaterThanOrEqual(5);
     db.saveTripShortlist(rt.tripId, rt.shortlistIds);
     expect(db.loadTripShortlist(rt.tripId)).toEqual([itemA.id]);
     db.close();

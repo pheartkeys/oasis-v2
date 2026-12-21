@@ -20,7 +20,9 @@ import { registerScoutIpcHandlers } from './scout/scoutIpcHandlers';
 import { ScoutBotComputer } from './scout/scoutBotComputer';
 import { registerShareIpcHandlers } from './share/shareIpcHandlers';
 import { OasisSqliteStore } from './sqliteStore';
+import { AuthVaultSqliteStore } from './authVaultStore';
 import { registerTravelIpcHandlers } from './travel/travelIpcHandlers';
+import { registerVaultIpcHandlers } from './vault/vaultIpcHandlers';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -178,9 +180,11 @@ if (process.argv.includes('--mcp-stdio')) {
     }
 
     const vault = new SecretStorageVault(userDataDir, safeStorage);
+    const authVaultStore = new AuthVaultSqliteStore(sqliteStore);
     const homeManager = new AccountHomeManager(userDataDir);
 
     registerDesktopIpcHandlers({ db: sqliteStore, skillsRoot, getRelayInfo: () => relayInfo });
+    registerVaultIpcHandlers({ ipcMain, authVaultStore, vault, isSmoke });
     const aiReg = registerAiIpcHandlers({ db: sqliteStore, vault, homeManager, skillsRoot });
     aiDispose = aiReg.dispose;
 

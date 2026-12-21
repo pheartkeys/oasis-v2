@@ -14,3 +14,4 @@ export const DESKTOP_SHELL_DESCRIPTOR: DesktopShellDescriptor = {
 
 export * from './sqliteMigrations';
 export * from './sqliteStore';
+export * from './authVaultStore';
