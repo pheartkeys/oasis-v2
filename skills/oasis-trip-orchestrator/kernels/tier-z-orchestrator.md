@@ -15,4 +15,5 @@ You receive pre-computed, privacy-sanitized deterministic state from Oasis's Typ
      - **Audible B (Goal-Aligned Pivot):** Reslots disrupted activity and substitutes a verified nearby alternative matching `TripConstitution`.
    - Attach required Tier 1/2/3 comms actions and EU261/UK261/DOT eligibility flags.
 4. **Spatial & Chat Output Contract:**
-   - Emit structured `TierZDecisionResult` JSON containing concise user-facing prose, optional non-mutating `mcpActions` (`guide_highlight`, `compare_items`, `pin_to_trip`, `add_card_comment`), staged Tier 2 drafts, and explicit `tier3GateRequired` flags for any financial, cancellation, or irreversible point action.
+   - Emit structured `TierZDecisionResult` JSON containing concise user-facing prose, optional non-mutating `mcpActions` (`guide_highlight`, `compare_items`, `pin_to_trip`, `add_card_comment`), staged Tier 2 drafts, and explicit `tier3GateRequired` flags for payments, bookings, cancellations, point transfers or sharing personal data.
+   - Use `mosaicPriorities` for up to 5 cards that need the most space and one-tap actions in the centre. Put safety first, then fixed arrivals, hard constraints, expiring value and preferences. Never boost paid placement.

@@ -90,6 +90,31 @@ function stripBackstageFields(obj: unknown): { sanitized: unknown; redacted: boo
   return { sanitized: out, redacted };
 }
 
+// Keep complete card lines in priority order and drop fields that would break the budget.
+function compactHud(hud: Record<string, unknown>, budget: number): string {
+  const { commandSource, cards, ...fields } = hud;
+  const slice: Record<string, unknown> = {};
+  if (commandSource === 'voice' || commandSource === 'text') slice.commandSource = commandSource;
+  const lines: string[] = [];
+  if (Array.isArray(cards)) {
+    slice.cards = lines;
+    for (const line of cards) {
+      if (typeof line !== 'string') continue;
+      lines.push(line);
+      if (JSON.stringify(slice).length > budget) {
+        lines.pop();
+        break;
+      }
+    }
+  }
+  for (const [key, value] of Object.entries(fields)) {
+    slice[key] = value;
+    if (JSON.stringify(slice).length > budget) delete slice[key];
+  }
+  const json = JSON.stringify(slice);
+  return json.length <= budget ? json : '';
+}
+
 export interface AssembleSkillPromptParams {
   tier: GovernanceTier;
   loader: SkillFileLoader;
@@ -172,26 +197,26 @@ export function assembleTierSlicedPrompt(params: AssembleSkillPromptParams): Sta
     };
   }
 
+  const hud = targetSurface === 'advisor_backstage'
+    ? { sanitized: hudSummary, redacted: false }
+    : stripBackstageFields(hudSummary);
   if (tier === 'small_fast') {
     const kernel = load('kernels/tier-y-spatial-steer.md');
+    const cards = hudSummary?.cards;
+    const flight = Array.isArray(cards) && cards.some((line) => typeof line === 'string' && /^#[1-9]\d*\b/.test(line))
+      ? load('kernels/freefall-flight.md') : '';
     const contractsRaw = load('references/output-contracts.json');
     const schemaStr = extractContractDef(contractsRaw, 'TierYSpatialSteerResult');
-    const compactHud = JSON.stringify({
+    const header = [kernel, flight, `## Output Contract (TierYSpatialSteerResult)\n${schemaStr}`, '## HUD Slice\n']
+      .filter(Boolean).join('\n\n');
+    const systemPrompt = header + compactHud({
       archetype: tripDna.userArchetype,
       velocityMode: tripDna.velocityMode,
       activeTraits: tripDna.activeTraits,
       goals: tripDna.tripConstitution.goals.slice(0, 4),
       pace: tripDna.tripConstitution.pace,
-      ...(hudSummary ?? {}),
-    });
-
-    const header = `${kernel}\n\n## Output Contract (TierYSpatialSteerResult)\n${schemaStr}\n\n## HUD Slice\n`;
-    const maxChars = 1200 * 4;
-    const allowedHudChars = Math.max(80, maxChars - header.length);
-    let systemPrompt = header + compactHud.slice(0, allowedHudChars);
-    if (estimateTokenCount(systemPrompt) > 1200) {
-      systemPrompt = systemPrompt.slice(0, maxChars);
-    }
+      ...(hud.sanitized as Record<string, unknown> | undefined),
+    }, 1200 * 4 - header.length);
 
     return {
       tier,
@@ -211,6 +236,11 @@ export function assembleTierSlicedPrompt(params: AssembleSkillPromptParams): Sta
   const sections: string[] = [];
   const kernelZ = load('kernels/tier-z-orchestrator.md');
   if (kernelZ) sections.push(kernelZ);
+  const flight = load('kernels/freefall-flight.md');
+  if (flight) sections.push(flight);
+  const contract = extractContractDef(load('references/output-contracts.json'), 'TierZDecisionResult');
+  sections.push(`## Output Contract (TierZDecisionResult)\n${contract}`);
+  if (hud.sanitized) sections.push(`## HUD Summary\n${JSON.stringify(hud.sanitized)}`);
 
   const botsDoc = load('bots/bot-personas.md');
   if (botsDoc) {
@@ -240,13 +270,13 @@ export function assembleTierSlicedPrompt(params: AssembleSkillPromptParams): Sta
     }
   }
 
-  let backstageRedacted = false;
+  let backstageRedacted = hud.redacted;
   if (computedContext) {
     let payload: unknown = computedContext;
     if (targetSurface !== 'advisor_backstage') {
       const stripped = stripBackstageFields(computedContext);
       payload = stripped.sanitized;
-      backstageRedacted = stripped.redacted;
+      backstageRedacted ||= stripped.redacted;
     }
     sections.push(`<computed_context>\n${JSON.stringify(payload)}\n</computed_context>`);
   }

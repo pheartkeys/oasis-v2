@@ -1,6 +1,6 @@
 ---
 name: oasis-trip-orchestrator
-version: "2.0.0"
+version: "2.1.0"
 description: >
   Tier-sliced spatial travel orchestration, multi-model governance, group mediation,
   partner-cartridge optimization, and real-time on-trip recovery for Oasis v2.
@@ -14,8 +14,8 @@ description: >
 Do NOT load this entire directory into a single prompt. `skillAssembler.ts` slices modules strictly by invocation tier, active bot, user archetype, and active Trip DNA:
 - **Tier 0 (`reflex_zero`):** Deterministic local grammar & `SaliencePolicyVector` math (`0` LLM tokens).
 - **Tier X (`gem2_jev_extract`):** Load ONLY `kernels/tier-x-untrusted-extractor.md` + `references/output-contracts.json` (`TierXExtractionResult`). Zero tool privileges.
-- **Tier Y (`small_fast`):** Load ONLY `kernels/tier-y-spatial-steer.md` + `references/output-contracts.json` (`TierYSpatialSteerResult`) + compact HUD summary (`<= 1,200` total tokens).
-- **Tier Z (`frontier_reasoning`):** Load `kernels/tier-z-orchestrator.md` + active bot brief (`bots/bot-personas.md`) + active `userArchetype` section (`archetypes/archetype-framing.md`) + ONLY matching `traits/*.md` + matching `partners/<slug>/strategy.md` + pre-computed deterministic outputs from TypeScript engines (`loyaltyEngine`, `splitStayArbitrage`, `tripGraph`, `groupMediator`).
+- **Tier Y (`small_fast`):** Load ONLY `kernels/tier-y-spatial-steer.md` + `references/output-contracts.json` (`TierYSpatialSteerResult`) + `kernels/freefall-flight.md` when the HUD has numbered cards + compact HUD summary (`<= 1,200` total tokens).
+- **Tier Z (`frontier_reasoning`):** Load `kernels/tier-z-orchestrator.md` + `kernels/freefall-flight.md` + `TierZDecisionResult` from `references/output-contracts.json` + HUD summary + active bot brief (`bots/bot-personas.md`) + active `userArchetype` section (`archetypes/archetype-framing.md`) + ONLY matching `traits/*.md` + matching `partners/<slug>/strategy.md` + pre-computed deterministic outputs from TypeScript engines (`loyaltyEngine`, `splitStayArbitrage`, `tripGraph`, `groupMediator`).
 
 ## 2. Deterministic vs. Reasoning Boundary
 - **Owned by Code (Never Re-Derive in Prose):** `Effective Cost` netting, FIFO point-bucket burn totals, 7-tier discount/deadline tables (`cartridge.json`), Least-Misery treemap weights, timezone/MCT/date-line graph checks, multi-currency FX math, and Frontstage/Enclave privacy redaction.
@@ -48,3 +48,6 @@ Lock the tightest inventory bottleneck first—never follow a fixed `Flights -> 
   - *Tier 1 (Auto-Execute):* Hold-queue waiting, factual hours/dimension/pet-quota checks, read-only inbox checks.
   - *Tier 2 (Draft & 1-Tap Approve):* Outbound vendor SMS/emails, chef allergy briefs, room-continuity requests.
   - *Tier 3 (Hard Human Confirmation — Un-Bypassable):* Any payment capture, non-refundable commitment, irreversible point transfer/banking election, PNR cancellation, or PII/passport transmission.
+
+## 6. Mosaic and Freefall
+Use `mosaicPriorities` for at most 5 cards that should sit large in the centre with the most one-tap actions. Use a HUD number or item ID for `ref`. Set `urgency` from 0 to 1 following section 3, with no boost for paid placement. Give each card a plain reason in 60 characters or fewer. Follow `kernels/freefall-flight.md` for commands before the JSON.

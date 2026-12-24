@@ -8,9 +8,12 @@ import {
   allocateEscalatedFrontier,
   buildLocalTierYResult,
   buildLocalTierZResult,
+  delegateFrontier,
+  delegateModel,
   runMultiModelFanoutDag,
   runSpeculativeDualTrack,
   type GovernanceModelExecutor,
+  type ModelExecutorOutput,
 } from './governanceDagExecutor';
 import {
   CANDIDATE_MODELS,
@@ -184,7 +187,7 @@ export class ModelGovernanceEngine {
       tripDna: req.tripDna,
       activeBot: req.activeBot ?? '@oasis',
       targetSurface: req.targetSurface,
-      hudSummary: req.hudSummary,
+      hudSummary: req.commandSource ? { ...req.hudSummary, commandSource: req.commandSource } : req.hudSummary,
       computedContext: req.computedContext,
       untrustedPayload: tier === 'gem2_jev_extract' ? req.userInput : undefined,
       containsRawEnclavePii: req.tripContext.containsRawEnclavePii,
@@ -222,9 +225,12 @@ export class ModelGovernanceEngine {
     let escalatedToFrontier = false;
     let escalationReason: string | null = null;
     let replyText = '';
+    let output: ModelExecutorOutput = {};
+    const delegation = { req, stage2, stage3, executor: this.executor };
 
     if (pattern === 'multi_model_fanout_dag') {
-      const dag = await runMultiModelFanoutDag({ req, stage2, stage3, executor: this.executor });
+      const dag = await runMultiModelFanoutDag(delegation);
+      output = dag.output;
       nodes.push(...dag.nodes);
       tierXResult = dag.tierXResult;
       tierYResult = dag.tierYResult;
@@ -232,13 +238,8 @@ export class ModelGovernanceEngine {
       replyText = dag.replyText;
     } else if (pattern === 'speculative_dual_track') {
       const yCfg = this.configure(req, 'small_fast');
-      const dual = await runSpeculativeDualTrack({
-        req,
-        stage2,
-        stage3,
-        yTokens: yCfg.estimatedTokens,
-        executor: this.executor,
-      });
+      const dual = await runSpeculativeDualTrack({ ...delegation, yTokens: yCfg.estimatedTokens });
+      output = dual.output;
       nodes.push(...dual.nodes);
       tierYResult = dual.tierYResult;
       tierZResult = dual.tierZResult;
@@ -277,24 +278,14 @@ export class ModelGovernanceEngine {
       }
       replyText = tierZResult?.summary ?? `Extracted ${tierXResult.items.length} structured item(s).`;
     } else if (stage1.tier === 'small_fast') {
-      const execOut = this.executor
-        ? await this.executor({
-            tier: 'small_fast',
-            modelId: stage3.modelId,
-            provider: stage3.provider,
-            accountId: stage3.accountId,
-            systemPrompt: stage2.systemPrompt,
-            userInput: req.userInput,
-            temperature: stage2.temperature,
-            toolsAllowed: true,
-          })
-        : null;
-      tierYResult = execOut?.tierY ?? buildLocalTierYResult(req);
+      const fallback = buildLocalTierYResult(req);
+      output = await delegateModel(delegation, { tierY: fallback });
+      tierYResult = output.tierY ?? fallback;
       nodes.push({
         nodeId: 'direct-tier-y',
         label: 'Tier Y Spatial Steer',
         tier: 'Tier Y',
-        modelId: stage3.modelId,
+        modelId: output.answeredBy?.modelId ?? stage3.modelId,
         provider: stage3.provider,
         durationMs: Number((performance.now() - t0).toFixed(2)),
         status: 'completed',
@@ -304,39 +295,30 @@ export class ModelGovernanceEngine {
       if (esc.escalate) {
         escalatedToFrontier = true;
         escalationReason = esc.reason;
+        const started = performance.now();
         const zAlloc = allocateEscalatedFrontier(this.pool, req);
-        tierZResult = buildLocalTierZResult(req);
+        ({ output, tierZResult } = await delegateFrontier({
+          ...delegation, stage2: this.configure(req, 'frontier_reasoning'), stage3: zAlloc,
+        }));
         nodes.push({
           nodeId: 'escalated-tier-z',
           label: 'Self-Escalated Tier Z',
           tier: 'Tier Z',
-          modelId: zAlloc.modelId,
+          modelId: output.answeredBy?.modelId ?? zAlloc.modelId,
           provider: zAlloc.provider,
-          durationMs: 1.2,
+          durationMs: Number((performance.now() - started).toFixed(2)),
           status: 'escalated',
           summary: esc.reason ?? 'Self-escalated from Tier Y',
         });
       }
       replyText = tierZResult?.summary ?? tierYResult.shortReply ?? 'Updated spatial view.';
     } else if (stage1.tier === 'frontier_reasoning') {
-      const execOut = this.executor
-        ? await this.executor({
-            tier: 'frontier_reasoning',
-            modelId: stage3.modelId,
-            provider: stage3.provider,
-            accountId: stage3.accountId,
-            systemPrompt: stage2.systemPrompt,
-            userInput: req.userInput,
-            temperature: stage2.temperature,
-            toolsAllowed: true,
-          })
-        : null;
-      tierZResult = execOut?.tierZ ?? buildLocalTierZResult(req);
+      ({ output, tierZResult } = await delegateFrontier(delegation));
       nodes.push({
         nodeId: 'direct-tier-z',
         label: 'Tier Z Frontier Orchestrator',
         tier: 'Tier Z',
-        modelId: stage3.modelId,
+        modelId: output.answeredBy?.modelId ?? stage3.modelId,
         provider: stage3.provider,
         durationMs: Number((performance.now() - t0).toFixed(2)),
         status: 'completed',
@@ -360,6 +342,8 @@ export class ModelGovernanceEngine {
     const trace: Stage4DelegationTrace = {
       traceId: `gov-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
       tripId: req.tripId,
+      answeredBy: output.answeredBy ?? null,
+      note: output.note ?? null,
       pattern,
       stage1,
       stage2,

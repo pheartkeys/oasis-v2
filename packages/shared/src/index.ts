@@ -6,6 +6,7 @@ export * from './crdt/multiDocTripRoom';
 export * from './crdt/presenceHub';
 export * from './governance/governanceTypes';
 export * from './governance/subscriptions';
+export * from './governance/subscriptionExecutor';
 export * from './governance/untrustedSandbox';
 export * from './governance/skillAssembler';
 export * from './governance/accountPool';
