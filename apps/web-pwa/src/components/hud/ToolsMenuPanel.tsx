@@ -108,7 +108,7 @@ export const ToolsMenuPanel = React.memo(function ToolsMenuPanel({ onOpenAnalyti
   ];
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-3">
       <RoleShortcuts />
 
       <Segmented
@@ -119,7 +119,7 @@ export const ToolsMenuPanel = React.memo(function ToolsMenuPanel({ onOpenAnalyti
         hint={`${FREEFALL_MODE_META[executionMode].description} Paying always needs your approval.`}
       />
 
-      <div className="space-y-4">
+      <div className="space-y-3">
         {groups.map((group) => (
           <section key={group.title}>
             <h2 className={PANEL_HEADING}>{group.title}</h2>
@@ -134,7 +134,7 @@ export const ToolsMenuPanel = React.memo(function ToolsMenuPanel({ onOpenAnalyti
                 className="-mx-2 flex w-[calc(100%+1rem)] items-center justify-between gap-2 rounded-xl px-2 py-1.5 text-left hover:bg-sunk cursor-pointer"
               >
                 <span className="min-w-0">
-                  <span className="block text-[14px] font-medium leading-snug">{item.label}</span>
+                  <span className="block text-[13px] font-medium leading-snug">{item.label}</span>
                   <span className="block text-[12px] leading-snug text-muted">{item.hint}</span>
                 </span>
                 {item.on !== undefined && (

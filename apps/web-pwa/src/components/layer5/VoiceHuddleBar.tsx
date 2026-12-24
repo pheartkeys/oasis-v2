@@ -131,7 +131,7 @@ export const VoiceHuddleBar = React.memo(function VoiceHuddleBar() {
     <section
       aria-label="Talk to Oasis"
       data-testid="voice-huddle-bar"
-      className="smoke dock-center fixed bottom-28 z-[45] w-[min(calc(100vw-1rem),400px)] space-y-3 rounded-3xl p-4 text-[13px]"
+      className="smoke dock-center fixed bottom-[calc(var(--hud-bottom)+3rem)] z-[45] w-[min(calc(100vw-1rem),400px)] space-y-3 rounded-3xl p-3 text-[13px]"
     >
       <div className="flex items-start gap-3">
         <button
@@ -139,29 +139,29 @@ export const VoiceHuddleBar = React.memo(function VoiceHuddleBar() {
           aria-pressed={voice.listening}
           aria-label={voice.listening ? 'Stop listening' : 'Start listening'}
           onClick={voice.listening ? voice.stop : voice.start}
-          className={`flex h-12 w-12 shrink-0 items-center justify-center cursor-pointer ${voice.listening ? 'btn-primary animate-pulse' : 'btn-glass'}`}
+          className={`flex h-9 w-9 shrink-0 items-center justify-center cursor-pointer ${voice.listening ? 'btn-primary animate-pulse' : 'btn-glass'}`}
         >
-          <Mic className="h-5 w-5" />
+          <Mic className="h-4 w-4" />
         </button>
         <div className="min-w-0 flex-1 pt-0.5">
-          <h2 className="text-[15px] font-semibold">Talk to Oasis</h2>
+          <h2 className="text-[14px] font-semibold">Talk to Oasis</h2>
           <p role="status" className="text-ink-soft">{status}</p>
         </div>
         <button
           type="button"
           aria-label="Close voice"
           onClick={() => setVoiceBarOpen(false)}
-          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-ink-soft hover:bg-white/15 hover:text-ink cursor-pointer"
+          className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-ink-soft hover:bg-white/15 hover:text-ink cursor-pointer"
         >
           <X className="h-4 w-4" />
         </button>
       </div>
 
-      {reply && <p className="rounded-xl border border-line bg-surface p-3">{reply}</p>}
+      {reply && <p className="rounded-xl border border-line bg-surface p-2.5">{reply}</p>}
 
       <form
         onSubmit={(e) => { e.preventDefault(); runReflex(utterance); }}
-        className="flex items-center rounded-full border border-line-strong bg-surface p-1 pl-3.5 focus-within:border-ink"
+        className="flex items-center rounded-full border border-line-strong bg-surface p-0.5 pl-3 focus-within:border-ink"
       >
         <input
           type="text"
@@ -169,16 +169,16 @@ export const VoiceHuddleBar = React.memo(function VoiceHuddleBar() {
           onChange={(e) => setUtterance(e.target.value)}
           placeholder="Or type it"
           aria-label="Type a command or question"
-          className="h-8 min-w-0 flex-1 bg-transparent text-[14px] outline-none placeholder:text-muted"
+          className="h-7 min-w-0 flex-1 bg-transparent text-[13px] outline-none placeholder:text-muted pointer-coarse:-my-1.5 pointer-coarse:h-10 pointer-coarse:text-[16px]"
         />
-        <button type="submit" aria-label="Run" className="btn-glass flex h-8 w-8 items-center justify-center cursor-pointer">
+        <button type="submit" aria-label="Run" className="btn-glass flex h-7 w-7 items-center justify-center cursor-pointer">
           <ArrowUp className="h-4 w-4" />
         </button>
       </form>
 
       <div className="flex flex-wrap gap-1.5">
         {COMMANDS.map(([label, phrase]) => (
-          <button key={phrase} type="button" onClick={() => runReflex(phrase)} className="btn-glass min-h-8 px-3 text-[13px] font-medium cursor-pointer">
+          <button key={phrase} type="button" onClick={() => runReflex(phrase)} className="btn-glass min-h-6 px-2.5 text-[12px] font-medium cursor-pointer">
             {label}
           </button>
         ))}
@@ -192,13 +192,13 @@ export const VoiceHuddleBar = React.memo(function VoiceHuddleBar() {
         </summary>
         <div className="mt-2.5 space-y-2.5">
           <div className="flex flex-wrap gap-1.5">
-            <button type="button" onClick={handleToggleJoin} className="btn-glass min-h-8 px-3 cursor-pointer">
+            <button type="button" onClick={handleToggleJoin} className="btn-glass min-h-6 px-2.5 text-[12px] cursor-pointer">
               {inCall ? 'Leave call' : 'Join call'}
             </button>
-            <button type="button" aria-pressed={ctx.aiCopilotInvited} onClick={handleToggleCopilot} className="btn-glass min-h-8 px-3 cursor-pointer">
+            <button type="button" aria-pressed={ctx.aiCopilotInvited} onClick={handleToggleCopilot} className="btn-glass min-h-6 px-2.5 text-[12px] cursor-pointer">
               {ctx.aiCopilotInvited ? 'Remove Oasis' : 'Add Oasis'}
             </button>
-            <button type="button" onClick={handleVadBargeIn} className="btn-glass min-h-8 px-3 cursor-pointer">
+            <button type="button" onClick={handleVadBargeIn} className="btn-glass min-h-6 px-2.5 text-[12px] cursor-pointer">
               Interrupt{ctx.vadBargeInCount > 0 ? ` (${ctx.vadBargeInCount})` : ''}
             </button>
           </div>

@@ -61,7 +61,7 @@ export const AdvisorWorkspaceDrawer = React.memo(function AdvisorWorkspaceDrawer
       aria-label="Travel Advisor Pro Workspace"
       data-testid="advisor-workspace-drawer"
       data-scroll-isolated="true"
-      className="fixed top-(--hud-top) right-2 bottom-13 z-40 w-full max-w-[475px] flex flex-col overflow-hidden rounded-3xl smoke text-[13px] text-ink"
+      className="fixed top-(--hud-top) right-2 bottom-(--hud-bottom) z-40 w-full max-w-[475px] flex flex-col overflow-hidden rounded-3xl smoke text-[13px] text-ink"
     >
       <div className="border-b border-line px-4 py-3 space-y-2.5">
         <div className="flex items-center justify-between gap-2">

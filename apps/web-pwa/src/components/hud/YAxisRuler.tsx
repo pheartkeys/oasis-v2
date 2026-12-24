@@ -8,6 +8,12 @@ import {
   UNIFIED_AXIS_GROUPS,
 } from './axisRulerMath';
 
+/** The axes are loose chips over the photos, like v1: no strip behind them. */
+export const AXIS_CHIP =
+  'pointer-events-auto relative flex h-5 items-center gap-1 border border-line bg-chip px-2 text-[11px] font-semibold text-ink hover:border-line-strong focus-within:outline-2 focus-within:outline-ink';
+export const AXIS_SELECT = 'absolute inset-0 w-full cursor-pointer opacity-0 pointer-coarse:w-auto';
+export const TICK_CHIP = 'font-mono-tabular whitespace-nowrap rounded border border-line bg-[rgb(9_14_19/0.8)] px-1.5 text-[11px] leading-4 text-ink';
+
 /** Left edge of the chart: what bottom-to-top means, with the value beside each point. */
 export const YAxisRuler = React.memo(function YAxisRuler() {
   const yBreakpoints = useSpatialStore((s) => s.layout.yBreakpoints);
@@ -31,19 +37,19 @@ export const YAxisRuler = React.memo(function YAxisRuler() {
   return (
     <div
       data-testid="y-axis-ruler"
-      className="smoke fixed bottom-13 left-2 top-(--hud-top) max-sm:bottom-[calc(var(--zoom-y)+3rem)] z-[25] flex w-14 flex-col overflow-hidden rounded-3xl sm:w-[76px]"
+      className="on-photo pointer-events-none fixed bottom-(--hud-bottom) left-0 top-(--hud-top) z-[25] flex flex-col items-start max-sm:bottom-[calc(var(--zoom-y)+3rem)]"
     >
-      {/* The strip is narrow, so it shows the short name while the real picker sits on top of it. */}
-      <label className="relative m-1 flex h-8 items-center justify-center gap-0.5 rounded-full text-[12px] font-semibold text-ink hover:bg-surface focus-within:outline-2 focus-within:outline-ink sm:text-[13px]">
-        <ArrowUp className="h-3.5 w-3.5 shrink-0 text-muted max-sm:hidden" />
-        <span aria-hidden="true" className="truncate">{AXIS_META[yAxis].shortLabel}</span>
+      {/* A small chip with the short name; the real picker lies on top of it, a little bigger on touch screens. */}
+      <label className={`${AXIS_CHIP} ml-2 rounded-xl`}>
+        <ArrowUp className="h-3 w-3 shrink-0 text-muted" />
+        <span aria-hidden="true">{AXIS_META[yAxis].shortLabel}</span>
         <select
           data-testid="y-axis-ruler-select"
           aria-label="Bottom to top: what the cards are sorted by"
           title={`${AXIS_META[yAxis].label}: cards further up have more of this`}
           value={yAxis}
           onChange={(e) => applyUnifiedAxisSelection({ yAxis: e.target.value as AxisKey })}
-          className="absolute inset-0 w-full cursor-pointer opacity-0"
+          className={`${AXIS_SELECT} pointer-coarse:-inset-x-3 pointer-coarse:-top-1.5 pointer-coarse:-bottom-5`}
         >
           {UNIFIED_AXIS_GROUPS.map((group) => (
             <optgroup key={group.id} label={group.label}>
@@ -55,15 +61,16 @@ export const YAxisRuler = React.memo(function YAxisRuler() {
         </select>
       </label>
 
-      {/* Numbers sit at their height on the screen; the box starts under the picker (2.5rem) and cuts off any that would cover it. */}
-      <div data-testid="y-axis-ticks" className="pointer-events-none relative flex-1 overflow-hidden mask-y-from-[calc(100%-1.25rem)] font-mono-tabular text-[12px] text-ink-soft">
+      {/* Numbers float at their height on the screen; the box starts under the picker (1.25rem) and fades out any that would cover it. */}
+      <div data-testid="y-axis-ticks" className="relative w-24 flex-1 overflow-hidden mask-y-from-[calc(100%-0.75rem)]">
         {ticks.map((tick) => (
           <span
             key={`y-tick-${tick.index}`}
-            style={{ top: `calc(${tick.fraction * viewportHeight}px - var(--hud-top) - 2.5rem - 1px)` }}
-            className="absolute inset-x-0 -translate-y-1/2 border-r-[3px] border-ink/50 pr-1.5 text-right"
+            style={{ top: `calc(${tick.fraction * viewportHeight}px - var(--hud-top) - 1.25rem)` }}
+            className="absolute left-0 flex -translate-y-1/2 items-center gap-1.5"
           >
-            {tick.label}
+            <i className="h-px w-2 bg-white/70" />
+            <span className={TICK_CHIP}>{tick.label}</span>
           </span>
         ))}
       </div>

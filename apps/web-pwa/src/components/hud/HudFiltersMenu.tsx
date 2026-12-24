@@ -68,7 +68,7 @@ export const HudFiltersMenu = React.memo(function HudFiltersMenu() {
         </>
       }
     >
-      <div className="space-y-4">
+      <div className="space-y-3">
         <fieldset className="space-y-1.5">
           <legend className="text-[13px] font-semibold">What you're looking for</legend>
           <div className="flex flex-wrap gap-1.5">
@@ -80,7 +80,7 @@ export const HudFiltersMenu = React.memo(function HudFiltersMenu() {
                   type="button"
                   aria-pressed={on}
                   onClick={() => toggleVertical(v)}
-                  className={`min-h-8 rounded-full border px-3 text-[13px] font-medium cursor-pointer ${
+                  className={`min-h-6 rounded-full border px-2.5 text-[12px] font-medium cursor-pointer ${
                     on ? HUD_BUTTON_ON : 'border-line-strong bg-surface text-ink hover:bg-sunk'
                   }`}
                 >
@@ -96,7 +96,7 @@ export const HudFiltersMenu = React.memo(function HudFiltersMenu() {
           <select
             value={filters.maxPrice ?? ''}
             onChange={(e) => updateFilters({ maxPrice: e.target.value ? Number(e.target.value) : null })}
-            className="h-9 rounded-xl border border-line-strong bg-surface px-2.5 text-[13px] cursor-pointer"
+            className="h-7 rounded-xl border border-line-strong bg-surface px-2.5 text-[13px] cursor-pointer"
           >
             <option value="">Any price</option>
             {caps.map((cap) => (
@@ -108,7 +108,7 @@ export const HudFiltersMenu = React.memo(function HudFiltersMenu() {
         <fieldset className="space-y-0.5">
           <legend className="text-[13px] font-semibold">Must have</legend>
           {MUST_HAVES.map(([key, label]) => (
-            <label key={key} className="flex min-h-8 items-center gap-2.5 text-[14px] cursor-pointer">
+            <label key={key} className="tap flex min-h-8 items-center gap-2.5 text-[13px] cursor-pointer">
               <input
                 type="checkbox"
                 checked={filters[key]}
@@ -118,7 +118,7 @@ export const HudFiltersMenu = React.memo(function HudFiltersMenu() {
               {label}
             </label>
           ))}
-          <label className="flex min-h-8 items-center gap-2.5 text-[14px] cursor-pointer">
+          <label className="tap flex min-h-8 items-center gap-2.5 text-[13px] cursor-pointer">
             <input
               type="checkbox"
               data-testid="hud-partner-scope-toggle"
@@ -148,7 +148,7 @@ export const HudFiltersMenu = React.memo(function HudFiltersMenu() {
             type="button"
             data-testid="clear-filters-btn"
             onClick={(e) => { clearAll(); closeHudMenu(e); }}
-            className="h-9 w-full rounded-xl border border-line-strong text-[13px] font-semibold hover:bg-sunk cursor-pointer"
+            className="h-7 w-full rounded-xl border border-line-strong text-[13px] font-semibold hover:bg-sunk cursor-pointer"
           >
             {hiddenCount > 0 ? `Clear filters and bring back ${hiddenCount} hidden` : 'Clear filters'}
           </button>
