@@ -1,4 +1,5 @@
 import type { ByosProviderId } from '@oasis/shared';
+import { programDirs, programEnv } from '../subscriptions/programs';
 import {
   defaultCliCommandRunner,
   PROVIDER_DRIVERS,
@@ -67,6 +68,10 @@ const ALL_BYOS_PROVIDERS: readonly ByosProviderId[] = [
 ];
 
 const OLLAMA_PROBE_TIMEOUT_MS = 1200;
+
+/** Looks in the same folders as the subscriptions do, so an app opened from Finder finds the programs too. */
+const runWithLoginPath: CliCommandRunner = async (command, args, opts) =>
+  defaultCliCommandRunner(command, args, { ...opts, env: programEnv(await programDirs()) });
 
 function inspectKeyStatus(
   keyName: string,
@@ -152,7 +157,7 @@ export async function runLiveProviderHealthCheck(
 ): Promise<LiveDiagnosticsReport> {
   const {
     vault,
-    runner = defaultCliCommandRunner,
+    runner = runWithLoginPath,
     ollamaUrl = 'http://127.0.0.1:11434',
     env = process.env,
     fetchImpl = fetch,

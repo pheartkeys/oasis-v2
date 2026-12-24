@@ -29,6 +29,7 @@ import { MarketplaceSqliteStore } from './marketplaceStore';
 import { registerMarketplaceIpcHandlers } from './marketplace/marketplaceIpcHandlers';
 import { ConsentOnboardingSqliteStore } from './consentOnboardingStore';
 import { registerConsentAndOnboardingIpcHandlers } from './consent/consentIpcHandlers';
+import { registerSubscriptionsIpcHandlers } from './subscriptions/subscriptionsIpcHandlers';
 import { registerTelecomAndDigitalLifeIpcHandlers } from './telecom/telecomIpcHandlers';
 import { registerTravelIpcHandlers } from './travel/travelIpcHandlers';
 import { registerVaultIpcHandlers } from './vault/vaultIpcHandlers';
@@ -42,6 +43,7 @@ let embeddedRelay: CompanionRelayServer | null = null;
 let relayInfo: { wsUrl: string; httpUrl: string } | null = null;
 let mcpServer: OasisMcpServer | null = null;
 let aiDispose: (() => Promise<void>) | null = null;
+let subscriptionsDispose: (() => void) | null = null;
 let trayHandle: QuickShareTrayHandle | null = null;
 let scoutComputer: ScoutBotComputer | null = null;
 
@@ -202,8 +204,10 @@ if (process.argv.includes('--mcp-stdio')) {
     registerTelecomAndDigitalLifeIpcHandlers({ ipcMain, store: digitalLifeStore, vault, isSmoke });
     registerMarketplaceIpcHandlers({ ipcMain, store: marketplaceStore });
     registerConsentAndOnboardingIpcHandlers({ ipcMain, store: consentOnboardingStore });
-    const aiReg = registerAiIpcHandlers({ db: sqliteStore, vault, homeManager, skillsRoot });
+    const page = process.env.ELECTRON_START_URL || path.resolve(__dirname, '../dist/index.html');
+    const aiReg = registerAiIpcHandlers({ db: sqliteStore, vault, homeManager, skillsRoot, page });
     aiDispose = aiReg.dispose;
+    subscriptionsDispose = registerSubscriptionsIpcHandlers({ ipcMain, userDataDir, page }).dispose;
 
     mcpServer = new OasisMcpServer();
     try {
@@ -242,6 +246,7 @@ if (process.argv.includes('--mcp-stdio')) {
   });
 
   app.on('before-quit', async () => {
+    subscriptionsDispose?.(); // First: quitting doesn't wait for anything after an await.
     scoutComputer?.destroy();
     trayHandle?.destroy();
     if (aiDispose) await aiDispose();
