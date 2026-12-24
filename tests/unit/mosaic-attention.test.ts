@@ -309,6 +309,34 @@ describe('Mosaic placement by attention', () => {
     expect(layout.yBreakpoints.length).toBeGreaterThan(0);
   });
 
+  it('keeps the cabin lead largest when distance and travel time cluster together', () => {
+    const layout = buildMicroQuantileTreemap({
+      ...request, filters: { verticals: ['airbnb_cabin'] }, xAxis: 'distanceToCenterMi', yAxis: 'liveGpsTransitMin',
+    });
+    const lead = layout.rectsById[layout.leadItemId!];
+    const others = Object.values(layout.rectsById).filter(r => r !== lead);
+    expect(Math.max(...others.map(area)) / area(lead)).toBeLessThanOrEqual(1);
+  });
+
+  it('keeps the lead in the centre when a sparse outer row would give it the whole tile', () => {
+    const layout = buildMicroQuantileTreemap({
+      ...request, filters: { query: 'North America' }, xAxis: 'distanceToCenterMi', yAxis: 'liveGpsTransitMin',
+    });
+    expect(layout.rectsById[layout.leadItemId!]).toMatchObject({ tileX: 1, tileY: 1 });
+  });
+
+  it('uses only finite values on short and full rulers', () => {
+    for (const count of [150, 20]) {
+      const items = CATALOG_ITEMS.slice(0, count).map((item, i) =>
+        i % 7 ? item : { ...item, effectiveCost: NaN, rating: Infinity });
+      const layout = buildMicroQuantileTreemap({ ...request, items });
+      for (const axis of [layout.xBreakpoints, layout.yBreakpoints]) {
+        expect(axis).toHaveLength(count === 20 ? 2 : 3);
+        expect(axis.every(b => Number.isFinite(b.minValue) && Number.isFinite(b.maxValue))).toBe(true);
+      }
+    }
+  });
+
   it('honours reflow and elimination even for a safety signal', () => {
     const attention = { ...context, signals: [signal(first, 'safety', 1), signal(second, 'safety', 1)] };
     const layout = buildMicroQuantileTreemap({

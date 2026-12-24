@@ -28,7 +28,7 @@ import { ingestOmnichannelPayload, OMNICHANNEL_PRESETS } from './omnichannelInta
 import { ReplyPill } from './ReplyPill';
 
 const PICKER = 'h-7 w-full rounded-full border border-line-strong bg-surface px-3 text-[13px] text-ink cursor-pointer';
-const ROW = 'flex min-h-8 w-full items-center gap-2.5 rounded-xl px-2.5 text-left text-[13px] hover:bg-white/15 cursor-pointer';
+const ROW = 'flex min-h-8 pointer-coarse:min-h-10 w-full items-center gap-2.5 rounded-xl px-2.5 text-left text-[13px] hover:bg-white/15 cursor-pointer';
 const PILL = 'smoke flex max-w-full items-center gap-2 self-center rounded-full py-0.5 pl-3 pr-0.5 text-[12px]';
 
 const targetName = (target: ComposerTargetId) =>

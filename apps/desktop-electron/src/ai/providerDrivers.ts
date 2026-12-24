@@ -1,9 +1,9 @@
-import { execFile } from 'node:child_process';
 import type { ByosProviderId } from '@oasis/shared';
-import { buildIsolatedChildEnv, createEphemeralAntigravityUsageHome } from './accountHomeManager';
+import { endGroup, spawnGroup } from '../subscriptions/processGroups';
+import { programEnv } from '../subscriptions/programs';
+import { buildIsolatedChildEnv } from './accountHomeManager';
 
-export type ProviderAuthMode = 'oauth' | 'device_code' | 'api_key' | 'local';
-export type ProviderProtocol = 'cli_json' | 'jsonrpc_stdio' | 'acp_stdio' | 'http_openai';
+export type ProviderProtocol = 'cli_json' | 'acp_stdio' | 'http_openai';
 
 export interface CliCommandResult {
   ok: boolean;
@@ -36,13 +36,13 @@ export interface ProviderLaunchSpec {
   command: string;
   args: string[];
   env: Record<string, string>;
-  initialFrames?: string[];
   endpointUrl?: string;
 }
 
+/** `null` means unknown. Oasis doesn't read real usage from these programs yet. */
 export interface ProviderRateLimitReading {
-  shortWindowRemainingPct: number;
-  longWindowRemainingPct: number;
+  shortWindowRemainingPct: number | null;
+  longWindowRemainingPct: number | null;
   source: string;
 }
 
@@ -50,7 +50,6 @@ export interface ProviderLaunchOptions {
   homeDir: string;
   modelId: string;
   prompt?: string;
-  authMode?: ProviderAuthMode;
   baseEnv?: NodeJS.ProcessEnv;
   apiKeyMap?: Record<string, string>;
   endpointUrl?: string;
@@ -60,69 +59,35 @@ export interface ProviderDriver {
   readonly providerId: ByosProviderId;
   detectCapabilities(runner?: CliCommandRunner): Promise<CliCapabilityReport>;
   buildLaunchSpec(opts: ProviderLaunchOptions): ProviderLaunchSpec;
-  readRateLimits(opts: { homeDir: string; runner?: CliCommandRunner }): Promise<ProviderRateLimitReading>;
+  readRateLimits(): ProviderRateLimitReading;
 }
 
 const DEFAULT_TIMEOUT_MS = 3500;
+const MAX_OUTPUT_CHARS = 1024 * 1024;
 const LOCAL_HTTP_DEFAULT_URL = 'http://127.0.0.1:11434/v1';
 
+/** Runs a command to its end with only the variables a program needs. Nothing it starts outlives it or Oasis. */
 export const defaultCliCommandRunner: CliCommandRunner = (command, args, opts = {}) =>
   new Promise((resolve) => {
-    execFile(
-      command,
-      args,
-      {
-        env: opts.env,
-        cwd: opts.cwd,
-        timeout: opts.timeoutMs ?? DEFAULT_TIMEOUT_MS,
-        maxBuffer: 1024 * 1024,
-        windowsHide: true,
-      },
-      (err, stdout, stderr) => {
-        if (!err) {
-          resolve({ ok: true, exitCode: 0, stdout: String(stdout), stderr: String(stderr) });
-          return;
-        }
-        const e = err as NodeJS.ErrnoException & { killed?: boolean; code?: number | string };
-        resolve({
-          ok: false,
-          exitCode: typeof e.code === 'number' ? e.code : null,
-          stdout: String(stdout ?? ''),
-          stderr: String(stderr || e.message || ''),
-          timedOut: Boolean(e.killed),
-        });
-      },
-    );
+    const child = spawnGroup(command, args, { env: opts.env ?? programEnv(), cwd: opts.cwd });
+    let stdout = '';
+    let stderr = '';
+    const done = (exitCode: number | null, problem = '', timedOut = false): void => {
+      clearTimeout(timer);
+      endGroup(child);
+      resolve({ ok: exitCode === 0, exitCode, stdout, stderr: stderr || problem, ...(timedOut ? { timedOut } : {}) });
+    };
+    const timer = setTimeout(() => done(null, 'Timed out', true), opts.timeoutMs ?? DEFAULT_TIMEOUT_MS);
+    child.stdin.end();
+    child.stdout.setEncoding('utf8').on('data', (data: string) => {
+      stdout = (stdout + data).slice(0, MAX_OUTPUT_CHARS);
+    });
+    child.stderr.setEncoding('utf8').on('data', (data: string) => {
+      stderr = (stderr + data).slice(0, MAX_OUTPUT_CHARS);
+    });
+    child.once('error', (err) => done(null, err.message));
+    child.once('close', (code) => done(code));
   });
-
-export function buildJsonRpcFrame(
-  method: string,
-  params: Record<string, unknown> = {},
-  id: number | string = 1,
-): string {
-  return JSON.stringify({ jsonrpc: '2.0', id, method, params });
-}
-
-export function buildAcpPromptFrames(opts: {
-  modelId: string;
-  prompt?: string;
-  clientName?: string;
-}): string[] {
-  const frames: string[] = [
-    buildJsonRpcFrame(
-      'initialize',
-      { protocolVersion: 1, clientInfo: { name: opts.clientName ?? 'oasis-v2', version: '2.0.0' }, capabilities: {} },
-      1,
-    ),
-    buildJsonRpcFrame('session/new', { model: opts.modelId }, 2),
-  ];
-  if (opts.prompt) {
-    frames.push(
-      buildJsonRpcFrame('session/prompt', { sessionId: 'active', prompt: [{ type: 'text', text: opts.prompt }] }, 3),
-    );
-  }
-  return frames;
-}
 
 async function probeBinaryHandshake(
   providerId: ByosProviderId,
@@ -157,21 +122,11 @@ async function probeBinaryHandshake(
   };
 }
 
-function clampPct(value: unknown, fallback: number): number {
-  const num = Number(value);
-  return Number.isFinite(num) ? Math.max(0, Math.min(100, Math.round(num))) : fallback;
-}
-
-function parseUsagePercentages(rawJson: string, fallbackShort: number, fallbackLong: number) {
-  try {
-    const p = JSON.parse(rawJson) as Record<string, unknown>;
-    const shortPct = clampPct(p.shortWindowRemainingPct ?? p.fiveHourRemainingPct ?? p.remainingPct, fallbackShort);
-    const longPct = clampPct(p.longWindowRemainingPct ?? p.weeklyRemainingPct ?? p.dailyRemainingPct ?? shortPct, fallbackLong);
-    return { shortPct, longPct };
-  } catch {
-    return { shortPct: fallbackShort, longPct: fallbackLong };
-  }
-}
+const unknownRateLimits = (): ProviderRateLimitReading => ({
+  shortWindowRemainingPct: null,
+  longWindowRemainingPct: null,
+  source: 'unknown',
+});
 
 const claudeDriver: ProviderDriver = {
   providerId: 'claude',
@@ -187,82 +142,39 @@ const claudeDriver: ProviderDriver = {
       env: buildIsolatedChildEnv('claude', opts.homeDir, opts.baseEnv, opts.apiKeyMap),
     };
   },
-  async readRateLimits({ homeDir, runner = defaultCliCommandRunner }) {
-    const res = await runner('claude', ['--version'], { env: buildIsolatedChildEnv('claude', homeDir), timeoutMs: 2500 });
-    return {
-      shortWindowRemainingPct: res.ok ? 82 : 0,
-      longWindowRemainingPct: res.ok ? 86 : 0,
-      source: res.ok ? 'claude_cli_probe' : 'claude_unavailable',
-    };
-  },
+  readRateLimits: unknownRateLimits,
 };
 
 const codexDriver: ProviderDriver = {
   providerId: 'codex',
   detectCapabilities: (runner = defaultCliCommandRunner) =>
-    probeBinaryHandshake('codex', 'codex', 'jsonrpc_stdio', ['app-server', '--model'], runner),
+    probeBinaryHandshake('codex', 'codex', 'acp_stdio', ['app-server', '--model'], runner),
   buildLaunchSpec(opts) {
-    const loginMode = opts.authMode === 'device_code' ? 'device_code' : 'browser_oauth';
-    const initialFrames = [
-      buildJsonRpcFrame('initialize', { clientInfo: { name: 'oasis-v2', version: '2.0.0' } }, 1),
-      buildJsonRpcFrame('account/login/start', { mode: loginMode }, 2),
-      buildJsonRpcFrame('account/rateLimits/read', {}, 3),
-    ];
-    if (opts.prompt) {
-      initialFrames.push(buildJsonRpcFrame('turn/start', { model: opts.modelId, prompt: opts.prompt }, 4));
-    }
     return {
       providerId: 'codex',
-      protocol: 'jsonrpc_stdio',
-      command: 'codex',
-      args: ['app-server'],
+      protocol: 'acp_stdio',
+      command: 'codex-acp',
+      args: [],
       env: buildIsolatedChildEnv('codex', opts.homeDir, opts.baseEnv, opts.apiKeyMap),
-      initialFrames,
     };
   },
-  async readRateLimits({ homeDir, runner = defaultCliCommandRunner }) {
-    const res = await runner('codex', ['--version'], { env: buildIsolatedChildEnv('codex', homeDir), timeoutMs: 2500 });
-    const parsed = parseUsagePercentages(res.stdout, res.ok ? 85 : 0, res.ok ? 88 : 0);
-    return {
-      shortWindowRemainingPct: parsed.shortPct,
-      longWindowRemainingPct: parsed.longPct,
-      source: res.ok ? 'codex_app_server' : 'codex_unavailable',
-    };
-  },
+  readRateLimits: unknownRateLimits,
 };
 
 const antigravityDriver: ProviderDriver = {
   providerId: 'antigravity',
   detectCapabilities: (runner = defaultCliCommandRunner) =>
-    probeBinaryHandshake('antigravity', 'antigravity', 'acp_stdio', ['acp', 'usage', '--json'], runner),
+    probeBinaryHandshake('antigravity', 'agy', 'acp_stdio', ['acp'], runner),
   buildLaunchSpec(opts) {
     return {
       providerId: 'antigravity',
       protocol: 'acp_stdio',
-      command: 'antigravity',
+      command: 'agy',
       args: ['acp'],
       env: buildIsolatedChildEnv('antigravity', opts.homeDir, opts.baseEnv, opts.apiKeyMap),
-      initialFrames: buildAcpPromptFrames({ modelId: opts.modelId, prompt: opts.prompt }),
     };
   },
-  async readRateLimits({ homeDir, runner = defaultCliCommandRunner }) {
-    const ephemeral = createEphemeralAntigravityUsageHome(homeDir);
-    try {
-      const env = buildIsolatedChildEnv('antigravity', ephemeral.tempHomeDir);
-      const res = await runner('antigravity', ['usage', '--json'], { env, timeoutMs: 3000 });
-      if (!res.ok) {
-        return { shortWindowRemainingPct: 0, longWindowRemainingPct: 0, source: 'antigravity_unavailable' };
-      }
-      const parsed = parseUsagePercentages(res.stdout, 88, 91);
-      return {
-        shortWindowRemainingPct: parsed.shortPct,
-        longWindowRemainingPct: parsed.longPct,
-        source: 'antigravity_ephemeral_usage_json',
-      };
-    } finally {
-      ephemeral.cleanup();
-    }
-  },
+  readRateLimits: unknownRateLimits,
 };
 
 const grokDriver: ProviderDriver = {
@@ -276,17 +188,9 @@ const grokDriver: ProviderDriver = {
       command: 'grok',
       args: ['--no-auto-update', '--permission-mode', 'default', 'agent', 'stdio'],
       env: buildIsolatedChildEnv('grok', opts.homeDir, opts.baseEnv, opts.apiKeyMap),
-      initialFrames: buildAcpPromptFrames({ modelId: opts.modelId, prompt: opts.prompt }),
     };
   },
-  async readRateLimits({ homeDir, runner = defaultCliCommandRunner }) {
-    const res = await runner('grok', ['--version'], { env: buildIsolatedChildEnv('grok', homeDir), timeoutMs: 2500 });
-    return {
-      shortWindowRemainingPct: res.ok ? 81 : 0,
-      longWindowRemainingPct: res.ok ? 86 : 0,
-      source: res.ok ? 'grok_acp_probe' : 'grok_unavailable',
-    };
-  },
+  readRateLimits: unknownRateLimits,
 };
 
 const localHttpDriver: ProviderDriver = {
@@ -303,7 +207,7 @@ const localHttpDriver: ProviderDriver = {
       env: buildIsolatedChildEnv('local_http', opts.homeDir, opts.baseEnv, opts.apiKeyMap),
     };
   },
-  readRateLimits: async () => ({
+  readRateLimits: () => ({
     shortWindowRemainingPct: 100,
     longWindowRemainingPct: 100,
     source: 'local_http_unlimited',

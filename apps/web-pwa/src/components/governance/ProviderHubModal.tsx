@@ -2,11 +2,13 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Activity, ChevronDown, Cpu, ShieldAlert, Sliders, Users, X } from 'lucide-react';
 import { useCommandModelsStore } from '../../state/useCommandModelsStore';
 import { useGovernanceUiStore } from '../../state/useGovernanceUiStore';
+import { useLayer4Store } from '../../state/useLayer4Store';
+import { useLayer5Store } from '../../state/useLayer5Store';
 import { AccountsPoolTab } from './AccountsPoolTab';
 import { CommandModelsPart } from './CommandModelsPart';
 import { GovernanceDagTab } from './GovernanceDagTab';
 import { LiveDiagnosticsTab } from './LiveDiagnosticsTab';
-import { ObjectiveMatrixTab } from './ObjectiveMatrixTab';
+import { ObjectiveMatrixTab, plainId, plainWords } from './ObjectiveMatrixTab';
 import { TOUCH } from './ModelPicker';
 import { SubscriptionsPart } from './SubscriptionsPart';
 
@@ -33,50 +35,59 @@ export const ProviderHubModal = React.memo(function ProviderHubModal({
 }: ProviderHubModalProps) {
   const [tab, setTab] = useState<ProviderHubTabId>(initialTab);
   const [advancedOpen, setAdvancedOpen] = useState(false);
-  const panelRef = useRef<HTMLDivElement>(null);
+  const dialogRef = useRef<HTMLDialogElement>(null);
   const storeOpen = useGovernanceUiStore((s) => s.providerHubOpen);
   const setProviderHubOpen = useGovernanceUiStore((s) => s.setProviderHubOpen);
   const agentExecutionMode = useGovernanceUiStore((s) => s.agentExecutionMode);
   const pendingTier3Approvals = useGovernanceUiStore((s) => s.pendingTier3Approvals);
   const dismissTier3Gate = useGovernanceUiStore((s) => s.dismissTier3Gate);
 
-  const isOpen = open ?? storeOpen;
+  // A modal dialog covers everything else on the page, so this screen steps aside for anything that opens while
+  // it is up: an approval for a booking or payment first of all, and export or the group mediator opened by voice.
+  const approvalOpen = useLayer4Store((s) => s.tier3ModalOpen);
+  const steppingAside = useLayer5Store((s) => s.exportModalOpen || s.mediatorOpen) || approvalOpen;
+
+  const handleClose = (leaveFocus = false) => {
+    setProviderHubOpen(false);
+    onClose?.();
+    // The dialog hands focus back to what opened it. The menus that open this screen close as they do, so that
+    // button is usually gone: go to the header button that leads back to them instead of nowhere. When this
+    // screen steps aside, focus belongs to what it stepped aside for.
+    if (!leaveFocus && document.activeElement === document.body) document.querySelector<HTMLElement>('[data-testid="hud-trip-btn"]')?.focus();
+  };
+
+  const isOpen = (open ?? storeOpen) && !steppingAside;
+  useEffect(() => {
+    if (steppingAside && (open ?? storeOpen)) handleClose(true);
+  });
   useEffect(() => {
     if (!isOpen) return;
-    panelRef.current?.focus();
+    // A native modal dialog keeps Tab inside, closes on Escape and hands focus back to where it came from.
+    const dialog = dialogRef.current;
+    if (dialog && !dialog.open) dialog.showModal();
     void useCommandModelsStore.getState().refresh();
   }, [isOpen]);
   if (!isOpen) return null;
 
-  const handleClose = () => {
-    setProviderHubOpen(false);
-    onClose?.();
-  };
-
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
+    <dialog
+      ref={dialogRef}
       aria-labelledby="ai-models-title"
       data-testid="ai-models-dialog"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-ink/35 backdrop-blur-sm p-3"
-      onClick={handleClose}
-      onKeyDown={(e) => {
-        if (e.key === 'Escape') handleClose();
+      data-scroll-isolated="true"
+      onClose={() => handleClose()}
+      // Only the dimmed area around the panel is the dialog element itself.
+      onClick={(e) => {
+        if (e.target === e.currentTarget) e.currentTarget.close();
       }}
+      className="smoke m-auto max-h-[88dvh] w-[calc(100%-1.5rem)] max-w-[680px] overflow-hidden rounded-2xl p-0 text-ink outline-none backdrop:bg-ink/35 backdrop:backdrop-blur-sm"
     >
-      <div
-        ref={panelRef}
-        tabIndex={-1}
-        data-scroll-isolated="true"
-        onClick={(e) => e.stopPropagation()}
-        className="smoke flex max-h-[88dvh] w-full max-w-[680px] flex-col overflow-hidden rounded-2xl outline-none"
-      >
+      <div className="flex max-h-[88dvh] flex-col">
         <div className="flex items-center justify-between gap-2 border-b border-line py-1.5 pl-3.5 pr-2">
           <h2 id="ai-models-title" className="text-[13px] font-semibold text-ink">AI models</h2>
           <button
             type="button"
-            onClick={handleClose}
+            onClick={() => dialogRef.current?.close()}
             aria-label="Close AI models"
             className="btn-glass relative flex h-7 w-7 items-center justify-center cursor-pointer pointer-coarse:after:absolute pointer-coarse:after:-inset-[7px]"
           >
@@ -91,7 +102,7 @@ export const ProviderHubModal = React.memo(function ProviderHubModal({
               <div key={gate.id} className="flex items-center justify-between gap-2 text-[12px]">
                 <span className="inline-flex items-center gap-1.5 text-ink">
                   <ShieldAlert className="h-3.5 w-3.5 shrink-0 text-ink-soft" />
-                  <span><strong>Needs your OK ({gate.toolName}):</strong> {gate.reason}</span>
+                  <span><strong>Needs your OK ({plainId(gate.toolName)}):</strong> {plainWords(gate.reason)}</span>
                 </span>
                 <button
                   type="button"
@@ -147,6 +158,6 @@ export const ProviderHubModal = React.memo(function ProviderHubModal({
           </details>
         </div>
       </div>
-    </div>
+    </dialog>
   );
 });

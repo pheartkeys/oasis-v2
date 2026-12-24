@@ -58,7 +58,7 @@ export const HudModePod = React.memo(function HudModePod({ searchInputRef }: Hud
         ))}
       </nav>
       {/* The pill shows the stage; the real picker lies on top of it, a little bigger than it looks. */}
-      <label className="relative flex h-7 shrink-0 items-center gap-1 rounded-full bg-on px-2.5 text-[12px] font-semibold text-on-ink sm:hidden">
+      <label className="relative flex h-7 shrink-0 items-center gap-1 rounded-full bg-on px-2.5 text-[12px] font-semibold text-on-ink focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-ink sm:hidden">
         <span aria-hidden="true">{MODES.find((m) => m.id === viewMode)?.label}</span>
         <ChevronDown className="h-3 w-3" />
         <select
@@ -71,7 +71,7 @@ export const HudModePod = React.memo(function HudModePod({ searchInputRef }: Hud
         </select>
       </label>
 
-      <label className="tap flex h-7 min-w-24 flex-1 items-center gap-1.5 rounded-full border border-line-strong bg-surface px-2.5 focus-within:border-ink">
+      <label className="flex h-7 min-w-24 flex-1 items-center gap-1.5 rounded-full border border-line-strong bg-surface px-2.5 focus-within:border-ink">
         <Search className="h-3.5 w-3.5 shrink-0 text-muted" />
         <input
           ref={searchInputRef}
@@ -80,7 +80,7 @@ export const HudModePod = React.memo(function HudModePod({ searchInputRef }: Hud
           onChange={(e) => setDraft(e.target.value)}
           placeholder="Search a place, hotel or activity"
           aria-label="Search places, hotels and activities"
-          className="w-full min-w-0 text-ellipsis bg-transparent text-[13px] text-ink outline-none placeholder:text-muted"
+          className="w-full min-w-0 text-ellipsis bg-transparent text-[13px] text-ink outline-none placeholder:text-muted pointer-coarse:-my-1.5 pointer-coarse:h-10 pointer-coarse:text-[16px]"
         />
         <kbd aria-hidden="true" className="hidden shrink-0 rounded-md bg-sunk px-1.5 font-sans text-[11px] text-muted 2xl:inline">⌘K</kbd>
       </label>

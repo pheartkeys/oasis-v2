@@ -45,7 +45,7 @@ test('a typed question streams, sorts the cards and names the model, and Esc twi
   await page.keyboard.press('Escape');
   await page.keyboard.press('Escape');
   await expect(pill).toHaveText('Stopped');
-  expect((await page.evaluate(calls)).at(-1)).toBe('cancel');
+  expect((await page.evaluate(calls)).at(-1)).toBe('cancel:one');
   // The model hasn't heard yet and goes on for two seconds. None of it may show or move anything.
   await expect(pill).toBeHidden();
   await page.waitForTimeout(500);

@@ -5,8 +5,8 @@ import { useTripRegistryStore } from '../../runtime/tripRegistry';
 import { useAuthVaultStore } from '../../state/useAuthVaultStore';
 import { closeHudMenu, PANEL_HEADING } from './HudMenu';
 
-const ACTION = 'btn-glass inline-flex min-h-8 items-center justify-center gap-1.5 px-2.5 text-[13px] cursor-pointer';
-const ICON_ACTION = 'flex h-8 w-8 items-center justify-center rounded-full text-ink-soft hover:bg-white/15 hover:text-ink cursor-pointer';
+const ACTION = 'btn-glass inline-flex min-h-8 pointer-coarse:min-h-10 items-center justify-center gap-1.5 px-2.5 text-[13px] cursor-pointer';
+const ICON_ACTION = 'flex h-8 w-8 pointer-coarse:mx-1 items-center justify-center rounded-full text-ink-soft hover:bg-white/15 hover:text-ink cursor-pointer';
 
 /** Your trips, who's on them, and who you're planning as. */
 export const TripsPanel = React.memo(function TripsPanel({ onOpenPairing }: { onOpenPairing: () => void }) {
@@ -67,7 +67,7 @@ export const TripsPanel = React.memo(function TripsPanel({ onOpenPairing }: { on
                     value={draftTitle}
                     onChange={(e) => setDraftTitle(e.target.value)}
                     onKeyDown={(e) => { if (e.key === 'Enter') commitRename(); }}
-                    className="h-8 min-w-0 flex-1 rounded-xl border border-ink/50 bg-surface px-3 text-[13px] outline-none"
+                    className="h-8 min-w-0 flex-1 rounded-xl border border-ink/50 bg-surface px-3 text-[13px] outline-none pointer-coarse:h-10 pointer-coarse:text-[16px]"
                   />
                   <button type="button" onClick={commitRename} className="btn-primary h-8 rounded-full px-3 text-[13px] cursor-pointer">
                     Save
@@ -157,7 +157,7 @@ export const TripsPanel = React.memo(function TripsPanel({ onOpenPairing }: { on
               type="button"
               aria-pressed={u.id === activeUserId}
               onClick={() => switchUser(u.id)}
-              className={`flex min-h-8 items-center gap-2 rounded-xl border px-2 text-left text-[13px] font-medium cursor-pointer ${
+              className={`flex min-h-8 pointer-coarse:min-h-10 items-center gap-2 rounded-xl border px-2 text-left text-[13px] font-medium cursor-pointer ${
                 u.id === activeUserId ? 'border-white/70 bg-white/15' : 'border-line hover:bg-white/10'
               }`}
             >

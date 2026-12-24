@@ -65,7 +65,7 @@ export const LoyaltyWalletModal = React.memo(function LoyaltyWalletModal() {
       <div data-scroll-isolated="true" onClick={(e) => e.stopPropagation()}
         className="w-full max-w-[860px] max-h-[86vh] flex flex-col overflow-hidden rounded-3xl smoke text-[13px]"
       >
-        <div className="flex items-center justify-between border-b border-line px-3 py-2">
+        <div className="flex items-center justify-between gap-3 border-b border-line px-3 py-2">
           <div className="flex items-center gap-2">
             <button type="button" onClick={() => setTab('cards')}
               className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[13px] font-semibold cursor-pointer ${tab === 'cards' ? 'bg-on text-on-ink' : 'bg-ink/[0.06] text-ink-soft hover:text-ink'}`}

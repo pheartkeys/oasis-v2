@@ -1,7 +1,7 @@
 import React from 'react';
 import { CircleAlert } from 'lucide-react';
 import { SUBSCRIPTION_IDS, SUBSCRIPTION_META, type SubscriptionId, type SubscriptionInfo } from '@oasis/shared';
-import { getSubscriptionsBridge, useCommandModelsStore } from '../../state/useCommandModelsStore';
+import { getSubscriptionsBridge, isChecking, useCommandModelsStore } from '../../state/useCommandModelsStore';
 import { PANEL_HEADING } from '../hud/HudMenu';
 import { TOUCH } from './ModelPicker';
 
@@ -24,7 +24,7 @@ function describe(id: SubscriptionId, info: SubscriptionInfo | undefined): { sta
         state: 'Needs a small connector',
         button: 'Add connector',
         action: 'installConnector',
-        note: `Add connector downloads ${info.connector ? `${info.connector.name} ${info.connector.version}` : 'a small helper program'} from npm (registry.npmjs.org) into Oasis's own folder. Nothing else on your Mac changes.`,
+        note: `Add connector downloads ${info.connector ? `${info.connector.name} ${info.connector.version}` : 'a small helper program'} from npm (registry.npmjs.org) into Oasis's own folder.`,
       };
     case 'not_installed':
       return { state: `${app} isn't on this Mac`, button: 'Try again', action: 'recheck', note: `Install ${app} and sign in to it, then try again.` };
@@ -35,19 +35,23 @@ function describe(id: SubscriptionId, info: SubscriptionInfo | undefined): { sta
   }
 }
 
-const BUTTON = `h-7 shrink-0 px-3 text-[12px] cursor-pointer ${TOUCH}`;
+const BUTTON = `h-7 shrink-0 px-3 text-[12px] cursor-pointer aria-disabled:opacity-45 ${TOUCH}`;
 
 export const SubscriptionsPart = React.memo(function SubscriptionsPart() {
   const subscriptions = useCommandModelsStore((s) => s.subscriptions);
   const loaded = useCommandModelsStore((s) => s.loaded);
   const listError = useCommandModelsStore((s) => s.listError);
   const busy = useCommandModelsStore((s) => s.busy);
+  const checking = useCommandModelsStore((s) => s.checking);
   const errors = useCommandModelsStore((s) => s.errors);
   const hasBridge = getSubscriptionsBridge() !== null;
 
   const rows = SUBSCRIPTION_IDS.map((id) => {
     const info = subscriptions.find((s) => s.id === id);
-    return { id, info, ...describe(id, info) };
+    // Not looked for yet, or connected with its models still coming (the first seconds of every launch):
+    // nothing to say or press until its own check settles.
+    const loading = isChecking(info, checking);
+    return { id, info, loading, ...describe(id, info), ...(loading ? { button: undefined, action: undefined } : {}) };
   });
   // One coral button at most: the first thing to do when nothing is connected yet.
   const noneReady = !subscriptions.some((s) => s.status === 'ready');
@@ -55,8 +59,8 @@ export const SubscriptionsPart = React.memo(function SubscriptionsPart() {
 
   const run = (id: SubscriptionId, action: RowAction) => {
     const store = useCommandModelsStore.getState();
-    if (action === 'recheck') void store.refresh(true);
-    else void store[action](id);
+    if (store.busy[id]) return; // the button stays focusable while it works, so it guards itself
+    void store[action](id);
   };
 
   return (
@@ -70,17 +74,18 @@ export const SubscriptionsPart = React.memo(function SubscriptionsPart() {
       {listError && (
         <p role="alert" className="mb-1.5 flex flex-wrap items-center gap-2 text-[12px] text-rose-800">
           {listError}
-          <button type="button" onClick={() => void useCommandModelsStore.getState().refresh(true)} className={`btn-glass ${BUTTON}`}>
+          <button type="button" onClick={() => void useCommandModelsStore.getState().refresh()} className={`btn-glass ${BUTTON}`}>
             Check again
           </button>
         </p>
       )}
 
       <ul className="divide-y divide-line rounded-2xl border border-line bg-surface">
-        {rows.map(({ id, info, state, button, action, note }) => {
+        {rows.map(({ id, info, loading, state, button, action, note }) => {
           const working = busy[id] === true;
           const problem = errors[id] ?? (info?.status === 'error' ? info.detail : null);
-          const more = problem ? null : (info?.detail ?? note);
+          // The download notice always shows, whatever else the Mac app has to say about this row.
+          const detail = info?.detail && info.detail !== problem ? info.detail : null;
           return (
             <li key={id} data-testid={`subscription-row-${id}`} className="px-3 py-1.5">
               {/* Phone: name, state, button, then the hint on its own line. Wider: name, hint, state, button. */}
@@ -92,13 +97,13 @@ export const SubscriptionsPart = React.memo(function SubscriptionsPart() {
                 {hasBridge && (
                   <span className="inline-flex flex-1 items-center gap-1.5 text-[12px] text-ink sm:flex-none" aria-live="polite">
                     {info?.status === 'ready' && <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-emerald-700" />}
-                    {working ? 'Working…' : loaded ? state : listError ? 'Not checked' : 'Checking…'}
+                    {working ? 'Working…' : loading || checking[id] ? 'Checking…' : loaded ? state : listError ? 'Not checked' : 'Checking…'}
                   </span>
                 )}
                 {hasBridge && button && action && (
                   <button
                     type="button"
-                    disabled={working}
+                    aria-disabled={working}
                     aria-label={`${button} ${SUBSCRIPTION_META[id].name}`}
                     onClick={() => run(id, action)}
                     className={`${id === mainId ? 'btn-primary' : 'btn-glass'} ${BUTTON}`}
@@ -113,7 +118,8 @@ export const SubscriptionsPart = React.memo(function SubscriptionsPart() {
                   {problem}
                 </p>
               )}
-              {hasBridge && more && <p className="mt-0.5 text-[11px] text-ink-soft">{more}</p>}
+              {hasBridge && note && <p data-testid={`subscription-note-${id}`} className="mt-0.5 text-[11px] text-ink-soft">{note}</p>}
+              {hasBridge && detail && <p className="mt-0.5 text-[11px] text-ink-soft">{detail}</p>}
             </li>
           );
         })}

@@ -1,4 +1,5 @@
 import { contextBridge, ipcRenderer } from 'electron';
+import type { SubscriptionsBridge } from '@oasis/shared';
 import type {
   CustomPartnerCartridgeRow,
   SponsoredListingRow,
@@ -54,6 +55,7 @@ export interface OasisDesktopBridge {
     invokeGovernance: (req: unknown) => Promise<unknown>;
     startSignInRelay: () => Promise<unknown>;
   };
+  subscriptions: SubscriptionsBridge;
   mcp: {
     listTools: () => Promise<unknown[]>;
     callTool: (req: { toolName: string; args?: Record<string, unknown>; context?: unknown }) => Promise<unknown>;
@@ -198,6 +200,10 @@ export interface OasisDesktopBridge {
   onDeepLink: (handler: (url: string) => void) => () => void;
 }
 
+/** For what only the person may start. The page has no other way to reach `ipcRenderer`. */
+const fromClick = <T>(run: () => Promise<T>): Promise<T> =>
+  navigator.userActivation.isActive ? run() : Promise.reject(new Error('This needs a click.'));
+
 const bridge: OasisDesktopBridge = {
   isDesktop: true,
   platform: process.platform,
@@ -226,10 +232,28 @@ const bridge: OasisDesktopBridge = {
     listAccounts: () => ipcRenderer.invoke('oasis:ai:listAccounts'),
     createAccount: (input) => ipcRenderer.invoke('oasis:ai:createAccount', input),
     removeAccount: (accountId) => ipcRenderer.invoke('oasis:ai:removeAccount', accountId),
-    setSecret: (secretId, value) => ipcRenderer.invoke('oasis:ai:setSecret', { secretId, value }),
+    setSecret: (secretId, value) => ipcRenderer.invoke('oasis:ai:setSecret', { id: secretId, value }),
     runHealthCheck: () => ipcRenderer.invoke('oasis:ai:runHealthCheck'),
     invokeGovernance: (req) => ipcRenderer.invoke('oasis:ai:invokeGovernance', req),
     startSignInRelay: () => ipcRenderer.invoke('oasis:ai:startSignInRelay'),
+  },
+  subscriptions: {
+    list: () => ipcRenderer.invoke('oasis:subscriptions:list'),
+    refresh: (id) => ipcRenderer.invoke('oasis:subscriptions:refresh', id),
+    connect: (id) => fromClick(() => ipcRenderer.invoke('oasis:subscriptions:connect', id)),
+    disconnect: (id) => ipcRenderer.invoke('oasis:subscriptions:disconnect', id),
+    installConnector: (id) => fromClick(() => ipcRenderer.invoke('oasis:subscriptions:installConnector', id)),
+    efforts: (id, modelId) => ipcRenderer.invoke('oasis:subscriptions:efforts', id, modelId),
+    prewarm: (choice) => ipcRenderer.invoke('oasis:subscriptions:prewarm', choice),
+    prompt: (req) => ipcRenderer.invoke('oasis:subscriptions:prompt', req),
+    cancel: (requestId) => ipcRenderer.invoke('oasis:subscriptions:cancel', requestId),
+    onChunk: (handler) => {
+      const listener = (_ev: Electron.IpcRendererEvent, chunk: { requestId: string; text: string }) => handler(chunk);
+      ipcRenderer.on('oasis:subscriptions:chunk', listener);
+      return () => {
+        ipcRenderer.removeListener('oasis:subscriptions:chunk', listener);
+      };
+    },
   },
   mcp: {
     listTools: () => ipcRenderer.invoke('oasis:mcp:listTools'),
