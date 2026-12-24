@@ -45,7 +45,7 @@ export function bestDay(item: MosaicItem, checkIn: string): { label: string; sav
 }
 
 /** Puts the card in the message box for the person to send. Nothing goes out by itself. */
-function stageCard(item: MosaicItem, target: ComposerTargetId, byPointer: boolean): void {
+function stageCard({ item, onAsk }: CardActionHandlers, target: ComposerTargetId, byPointer: boolean): void {
   const { activeComposerTarget, setActiveComposerTarget, stageCardToken, stagedCardTokens } = useGovernanceUiStore.getState();
   const { setToast } = useSpatialStore.getState();
   const box = messageBox();
@@ -54,6 +54,7 @@ function stageCard(item: MosaicItem, target: ComposerTargetId, byPointer: boolea
     setToast(`Send or clear your message to ${targetName(activeComposerTarget)} first`);
     return;
   }
+  onAsk?.();
   setActiveComposerTarget(target);
   stageCardToken(toCardTokenPayload(item));
   // In the box, a second or a held Enter would send. So the keyboard stays on the card, and hears where the card went.
@@ -117,10 +118,7 @@ export function CompareButton({ item, active, onToggle, text = false }: {
 /** What a tap does: the words, the icon and the handler for one action. */
 function describe(id: CardActionId, h: CardActionHandlers, { day, previewed, togglePreview }: CardActions) {
   const { title } = h.item;
-  const ask = (target: ComposerTargetId) => (byPointer: boolean) => {
-    h.onAsk?.();
-    stageCard(h.item, target, byPointer);
-  };
+  const ask = (target: ComposerTargetId) => (byPointer: boolean) => stageCard(h, target, byPointer);
   switch (id) {
     case 'add_to_trip': {
       const text = h.isPinned ? 'In trip' : 'Add to trip';

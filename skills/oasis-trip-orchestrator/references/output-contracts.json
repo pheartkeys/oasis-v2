@@ -150,9 +150,6 @@
             "type": "string"
           }
         },
-        "filters": {
-          "type": "object"
-        },
         "spatialSteer": {
           "type": "object",
           "properties": {

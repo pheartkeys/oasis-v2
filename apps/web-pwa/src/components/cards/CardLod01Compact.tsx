@@ -5,7 +5,7 @@ import { reasonToShow } from '../../state/attentionSignals';
 import { useLayer10Store } from '../../state/useLayer10Store';
 import { SponsoredCardBadge } from '../marketplace/SponsoredCardBadge';
 import { actionRowsPx, CardActionIcons, CardActionRow, iconsThatFit, TOUCH, useCardActions } from './CardActionRow';
-import { fadePx, LABEL_ROW, MemberPill, StatusPill, VerticalPill } from './cardLabels';
+import { fadePx, LABEL_ROW, MemberPill, priceSize, StatusPill, VerticalPill } from './cardLabels';
 import { DecodedGlassImage } from './DecodedGlassImage';
 import { LiveCountdownEtaRow } from './OnTripCardWidgets';
 
@@ -52,15 +52,28 @@ export const CardLod01Compact = React.memo(function CardLod01Compact({
   const spare = heightPx - (beside ? 150 : 185) - (reason ? 20 : 0);
   const actions = useCardActions(item, rect.attention, (beside ? widthPx * (featured ? 0.66 : 0.6) : widthPx) - 24, spare);
   const handlers = { item, isPinned, isShortlisted, isInCompareTray, onToggleCompare, onEliminate, onQuickPin };
-  const displayPrice = Math.max(0, (effectiveCostMode ? item.effectiveCost : item.price) - (actions.previewed?.saving ?? 0));
-  const labelByTitle = beside && heightPx >= 118;
+  const price = `$${Math.max(0, (effectiveCostMode ? item.effectiveCost : item.price) - (actions.previewed?.saving ?? 0)).toLocaleString()}`;
   const longCard = showLod1 && widthPx >= 230 && heightPx >= 210;
-  const twoLineTitle = heightPx >= (beside ? 100 : 190);
+  // The card without its edge, a one-line title and the lines that must show. The photo, the price (21px) and the 8px under it share the rest.
+  const spareH = heightPx - 26 - actionRowsPx(actions.rows)
+    - (showLod1 && roomy ? 22 : 0) - (longCard ? 22 : 0) - (reason ? 20 : 0) - (paid ? 24 : 0) - (viewMode === 'on_trip' && roomy ? 26 : 0);
+  const twoLineTitle = beside ? heightPx >= 100 && spareH >= 47 : heightPx >= 190;
+  const labelByTitle = beside && heightPx >= 118 && spareH >= 72;
+  const priceRoomH = spareH - (twoLineTitle ? 18 : 0) - (labelByTitle && !paid ? 25 : 0);
   // The part of the photo that the words leave free. Buttons stay inside it, in one row.
   const photoW = beside ? Math.floor(widthPx * (featured ? 0.34 : 0.4)) : widthPx;
   const textW = widthPx - (beside ? photoW : 0);
-  const photoH = beside ? heightPx : heightPx - 55 - actionRowsPx(actions.rows)
-    - (twoLineTitle ? 18 : 0) - (showLod1 && roomy ? 22 : 0) - (longCard ? 22 : 0) - (reason ? 20 : 0) - (paid ? 24 : 0) - (viewMode === 'on_trip' && roomy ? 26 : 0);
+  const photoH = beside ? heightPx : priceRoomH - 29;
+  // "$19,020" cut to "$19,0" is another price. So a price gets smaller in a small card, and is left out before it is ever cut.
+  const sidePx = widthPx < 80 ? 4 : 10;
+  const wordsW = textW - 2 * sidePx - 2;
+  // A low card's lines close up, for 4px more, or 6px with an ad label.
+  const tight = priceRoomH < 23;
+  const priceAndEdgeH = priceRoomH + (tight ? (paid ? 6 : 4) : 0);
+  const priceH = Math.min(21, priceAndEdgeH - 2);
+  const maxSize = Math.min(15, Math.floor(priceH / 1.22));
+  const rated = widthPx >= 125 && priceSize(price, wordsW - 52, maxSize) >= Math.min(13, maxSize);
+  const pricePx = priceSize(price, wordsW - (rated ? 52 : 0), maxSize);
   const showActions = (showLod1 || featured) && widthPx >= 110 && photoH >= (TOUCH ? 48 : 40);
   const buttonsStay = TOUCH || lead || isInCompareTray || isShortlisted;
   const badges = Number(isPinned) + Number(isShortlisted);
@@ -98,8 +111,11 @@ export const CardLod01Compact = React.memo(function CardLod01Compact({
         )}
       </div>
 
-      <div className={`photo-fade min-w-0 px-2.5 pb-2 pt-1 ${beside ? 'photo-fade-side flex flex-1 flex-col justify-center gap-1' : 'shrink-0 space-y-0.5'}`}>
-        {paid && <SponsoredCardBadge itemId={item.id} labelOnlyPx={textW - 20} />}
+      <div
+        className={`photo-fade min-w-0 ${beside ? 'photo-fade-side flex flex-1 flex-col justify-center' : 'shrink-0'} ${tight ? 'pt-0.5' : beside ? 'gap-1 pt-1' : 'space-y-0.5 pt-1'}`}
+        style={{ paddingInline: sidePx, paddingBottom: Math.max(2, Math.min(8, priceAndEdgeH - 21)) }}
+      >
+        {paid && <SponsoredCardBadge itemId={item.id} labelOnlyPx={textW - 2 * sidePx} />}
         {labelByTitle && !paid && <div className={LABEL_ROW}><VerticalPill vertical={item.vertical} /><MemberPill item={item} /></div>}
         {viewMode === 'on_trip' && roomy && <LiveCountdownEtaRow item={item} />}
         <div
@@ -110,23 +126,23 @@ export const CardLod01Compact = React.memo(function CardLod01Compact({
           {item.title}
         </div>
         {showLod1 && roomy && <div className="truncate text-[13px] text-muted">{item.location}</div>}
-        <div className="flex items-baseline justify-between gap-1.5 whitespace-nowrap">
-          <span className="font-mono-tabular text-[15px] font-bold text-ink">
-            ${displayPrice.toLocaleString()}
-            {actions.previewed && <span className="ml-1 text-[12px] font-medium text-ink-soft">on {actions.previewed.label}</span>}
-            {showLod1 && roomy && textW >= 200 && effectiveCostMode && savings > 80 && !actions.previewed && (
-              <s className="ml-1.5 text-[13px] font-normal text-muted">
-                <span className="sr-only">Before perks </span>${item.price.toLocaleString()}
-              </s>
-            )}
-          </span>
-          {widthPx >= 125 && (
-            <span className="inline-flex items-center gap-1 font-mono-tabular text-[13px] font-medium text-ink-soft">
-              <Star className="h-3 w-3 fill-star text-star" />
-              {item.rating.toFixed(2)}
+        {pricePx === 0 ? <span className="sr-only">{price}</span> : (
+          <div className="flex items-baseline justify-between gap-1.5 whitespace-nowrap" style={{ lineHeight: `${priceH}px` }}>
+            <span className={`${LABEL_ROW} items-baseline font-mono-tabular before:self-start`} style={{ height: priceH }}>
+              <span className="font-bold text-ink" style={{ fontSize: pricePx }}>{price}</span>
+              {actions.previewed && <span className="text-[12px] font-medium text-ink-soft">on {actions.previewed.label}</span>}
+              {showLod1 && roomy && textW >= 200 && effectiveCostMode && savings > 80 && !actions.previewed && (
+                <s className="text-[13px] font-normal text-muted"><span className="sr-only">Before perks </span>{`$${item.price.toLocaleString()}`}</s>
+              )}
             </span>
-          )}
-        </div>
+            {rated && (
+              <span className="inline-flex items-center gap-1 font-mono-tabular text-[13px] font-medium text-ink-soft">
+                <Star className="h-3 w-3 fill-star text-star" />
+                {item.rating.toFixed(2)}
+              </span>
+            )}
+          </div>
+        )}
         {longCard && (
           <div className="truncate text-[13px] text-muted">
             {item.durationHours}h flight · {item.avgTempF}°F

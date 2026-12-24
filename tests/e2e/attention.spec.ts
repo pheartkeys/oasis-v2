@@ -13,7 +13,7 @@ async function middleCard(page: Page): Promise<{ card: Locator; off: number }> {
   return { card: page.locator(`[data-testid="spatial-world"] > [data-item-id="${id}"]`), off };
 }
 
-/** Buttons on top of a card's words, buttons past an edge or cut off by one, and labels cut part of the way through. */
+/** Buttons on top of a card's words, buttons past an edge or cut off by one, and labels and prices cut part of the way through. */
 function cardProblems(): string[] {
   type Box = Pick<DOMRect, 'left' | 'right' | 'top' | 'bottom'>;
   const hit = (a: Box, b: Box) => a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1;
@@ -39,6 +39,18 @@ function cardProblems(): string[] {
       const box = left(range.getBoundingClientRect(), on);
       if (!empty(box)) words.push({ node, box });
     }
+    // "$19,020" cut to "$19,0" reads as another price, so one is drawn whole or not at all.
+    for (const on of card.querySelectorAll('span, s')) {
+      const own = [...on.childNodes].filter((n) => n.nodeType === Node.TEXT_NODE);
+      if (!/^\$[\d,]+/.test(own.map((n) => n.nodeValue).join('')) || on.closest('.sr-only, button') || !seen(on)) continue;
+      const range = document.createRange();
+      range.setStartBefore(own[0]);
+      range.setEndAfter(own.at(-1)!);
+      const box = range.getBoundingClientRect(), shown = left(box, on);
+      if (!empty(shown) && !whole(box, shown)) say(`the price "${range}" is cut to ${Math.round(shown.right - shown.left)}x${Math.round(shown.bottom - shown.top)} of ${Math.round(box.width)}x${Math.round(box.height)}`);
+      if (parseFloat(getComputedStyle(on).fontSize) < 10) say(`the price "${range}" is too small`);
+    }
+    if (!/\$[\d,]+/.test(card.textContent!)) say('no price, not even for a screen reader');
     for (const button of card.querySelectorAll('button')) {
       if (!button.offsetWidth || !seen(button)) continue;
       const box = button.getBoundingClientRect(), name = button.getAttribute('aria-label') ?? button.textContent;
@@ -261,13 +273,49 @@ for (const phone of [false, true]) {
   });
 }
 
+for (const width of [360, 390, 1440]) {
+  test(`a price is drawn whole or not at all, in shortlists of 20 down to 2 cards, ${width} wide`, async ({ page }) => {
+    test.setTimeout(120_000);
+    await page.goto('/');
+    await expect(page.getByTestId('card-action-row').first()).toBeVisible();
+    const hearts = page.getByTestId('spatial-world').getByRole('button', { name: /to shortlist$/ });
+    const cards = page.locator('[data-testid="spatial-world"] > [data-item-id]');
+    const pill = page.getByTestId('hud-shortlist-pill');
+    // Long prices such as $19,020, and short ones in between.
+    const search = page.getByPlaceholder('Search a place, hotel or activity');
+    let have = 0;
+    for (const words of ['jet', '', 'yacht', 'cruise', 'jet']) {
+      await search.fill(words);
+      await page.waitForTimeout(700);
+      for (let i = 0; i < 4; i += 1) {
+        await hearts.nth(i * 3).evaluate((el: HTMLElement) => el.click());
+        await expect(pill).toHaveText(`Shortlist ${(have += 1)}`);
+      }
+    }
+    await search.fill('');
+    await openPanelTab(page, 'panel-tab-shortlist');
+    await page.getByTestId('shortlist-filter-toggle').click();
+    await page.setViewportSize({ width, height: 844 });
+    const found: Record<number, string[]> = {};
+    for (; have >= 2; have -= 1) {
+      await expect(pill).toHaveText(`Shortlist ${have}`);
+      await expect.poll(() => cards.count()).toBeLessThanOrEqual(have);
+      await page.waitForTimeout(700);
+      const problems = await page.evaluate(cardProblems);
+      if (problems.length) found[have] = problems;
+      await page.getByTestId('side-panel').getByRole('button', { name: /from shortlist$/ }).nth(have % 3 % have).evaluate((el: HTMLElement) => el.click());
+    }
+    expect(found).toEqual({});
+  });
+}
+
 test('a paid card says so in full at every size', async ({ page }) => {
   await page.goto('/');
   await expect(page.getByTestId('card-action-row').first()).toBeVisible();
   await openTools(page);
   await page.getByTestId('intel-submit-listing-btn').click();
   await page.getByTestId('listing-title-input').fill('Sunset Poke Tasting');
-  await page.getByTestId('listing-price-input').fill('120');
+  await page.getByTestId('listing-price-input').fill('19020');
   await page.getByTestId('listing-submit-btn').click();
   await page.getByRole('button', { name: 'Close submit listing modal' }).click();
 
@@ -315,6 +363,24 @@ test('an opened card has every quick action, and asking about it goes back to th
   await actions.getByRole('button', { name: /^Ask Oasis about/ }).click();
   await expect(page.getByTestId('lod3-workbench')).toHaveCount(0);
   await expect(page.locator(`[data-testid="chat-card-token-${id}"]`)).toBeVisible();
+});
+
+test('an opened card stays open when it can\'t be asked about, and says why', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.getByTestId('card-action-row').first()).toBeVisible();
+  await page.getByTestId('composer-plus-btn').click();
+  await page.getByTestId('composer-target-select').selectOption({ label: 'Elena (Advisor)' });
+  await page.keyboard.press('Escape');
+  await page.getByTestId('composer-input').fill('my limit is 420, do not tell the others');
+  const { card } = await middleCard(page);
+  await card.click({ position: { x: 30, y: 60 } });
+  const open = page.getByTestId('lod3-workbench');
+  for (const name of [/^Ask group about/, /^Ask Oasis about/]) {
+    await open.getByRole('group', { name: 'Quick actions' }).getByRole('button', { name }).click();
+    await expect(page.getByRole('status').filter({ hasText: 'message to Elena' })).toBeVisible();
+    await expect(open).toBeVisible();
+  }
+  await expect(page.locator('[data-testid^="chat-card-token-"]')).toHaveCount(0);
 });
 
 test('on touch, Boost and Lower have 28px to tap', async ({ browser, baseURL }) => {

@@ -235,7 +235,7 @@ export const VoiceHuddleBar = React.memo(function VoiceHuddleBar() {
       </div>
 
       {/* On a short screen this part scrolls. The microphone and Close stay in view above it. */}
-      <div className="quiet-scroll -m-1 min-h-0 space-y-3 overflow-y-auto p-1">
+      <div className="quiet-scroll @container -m-1 min-h-0 space-y-3 overflow-y-auto p-1">
       <ReplyArea showSuggested={false} className="rounded-xl border border-line bg-surface py-1.5 pl-3 pr-1.5" />
 
       <form

@@ -125,7 +125,7 @@ export const CardLod3Workbench = React.memo(function CardLod3Workbench({
       aria-modal="true"
       aria-label={`${item.title}: details and booking`}
       data-testid="lod3-workbench"
-      className="fixed inset-0 z-40 flex items-center justify-center bg-night/45 p-4 pb-[calc(1rem+var(--reply))] backdrop-blur-sm sm:p-6 sm:pb-[calc(1.5rem+var(--reply))] lg:pb-[calc(92px+var(--reply))]"
+      className="fixed inset-0 z-40 flex items-center justify-center bg-night/45 p-4 pb-[calc(1rem+var(--reply))] backdrop-blur-sm sm:p-6 sm:pb-[calc(1.5rem+var(--reply))] lg:pb-[calc(92px+var(--message)+var(--reply))]"
       onClick={onClose}
     >
       {prevNeighbor && (

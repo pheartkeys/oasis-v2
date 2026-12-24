@@ -32,7 +32,7 @@ import {
   WalkTransitDriveMiniMap,
 } from './CardMicroWidgets';
 import { actionRowsPx, CardActionIcons, CardActionRow, iconsThatFit, useCardActions } from './CardActionRow';
-import { fadePx, LABEL_ROW, MemberPill, StatusPill, VerticalPill } from './cardLabels';
+import { fadePx, LABEL_ROW, MemberPill, priceWidth, StatusPill, VerticalPill } from './cardLabels';
 import { DecodedGlassImage } from './DecodedGlassImage';
 import { SponsoredCardBadge } from '../marketplace/SponsoredCardBadge';
 import {
@@ -134,7 +134,10 @@ export const CardLod2Knapsack = React.memo(function CardLod2Knapsack({
     [packW, packH, cardStage, item, saliencePolicy, archetypeId, viewMode, subTriggers],
   );
 
-  const displayPrice = Math.max(0, (effectiveCostMode ? item.effectiveCost : item.price) - (actions.previewed?.saving ?? 0));
+  const priceText = `$${Math.max(0, (effectiveCostMode ? item.effectiveCost : item.price) - (actions.previewed?.saving ?? 0)).toLocaleString()}`;
+  // What a long price leaves on its line. The day and the rating show whole or not at all.
+  const besidePrice = frame.panelWidthPx - 26 - (addInRow ? 0 : 105) - priceWidth(priceText) * 16;
+  const showDay = actions.previewed !== null && besidePrice >= 68;
   const showCompareText = widthPx >= (frame.photoBeside ? 480 : 380);
   const icons = actions.icons.filter((id) => id !== 'add_to_trip')
     .slice(0, iconsThatFit((frame.photoBeside ? frame.photoPx : widthPx) - 20 - (showCompareText ? 60 : 0)));
@@ -152,8 +155,8 @@ export const CardLod2Knapsack = React.memo(function CardLod2Knapsack({
   );
   const price = (
     <span className="whitespace-nowrap font-mono-tabular text-[16px] font-bold text-ink">
-      ${displayPrice.toLocaleString()}
-      {actions.previewed && <span className="ml-1 text-[12px] font-medium text-ink-soft">on {actions.previewed.label}</span>}
+      {priceText}
+      {showDay && <span className="ml-1 text-[12px] font-medium text-ink-soft">on {actions.previewed!.label}</span>}
     </span>
   );
   const why = reason && (
@@ -284,7 +287,7 @@ export const CardLod2Knapsack = React.memo(function CardLod2Knapsack({
             <div className="flex items-center gap-2.5">
               {addToTrip}
               {price}
-              {rating}
+              {besidePrice - (showDay ? 68 : 0) >= 56 && rating}
             </div>
             {actionRow}
           </div>

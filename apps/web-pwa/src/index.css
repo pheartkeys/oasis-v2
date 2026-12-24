@@ -86,6 +86,9 @@
   }
 }
 
+/* A phone held sideways. */
+@custom-variant sideways (@media (40rem <= width < 64rem) and (height < 30rem));
+
 /* Things along the bottom that make way for the side panel. */
 @utility dock-center {
   left: calc((100% - var(--dock)) / 2);
@@ -289,6 +292,29 @@
   background: var(--color-line-strong);
   border: 2px solid var(--color-surface);
   border-radius: 9999px;
+}
+
+/* The bottom edge of a scrolling text fades while more of it follows. */
+@property --more {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+
+@keyframes moreBelow {
+  0%,
+  95% {
+    --more: 10px;
+  }
+  100% {
+    --more: 0px;
+  }
+}
+
+.more-below {
+  mask-image: linear-gradient(to top, transparent, #000 var(--more));
+  animation: moreBelow linear both;
+  animation-timeline: scroll(self);
 }
 
 @media (prefers-reduced-motion: reduce) {
