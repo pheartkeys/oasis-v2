@@ -281,6 +281,7 @@ export class ModelGovernanceEngine {
       const fallback = buildLocalTierYResult(req);
       output = await delegateModel(delegation, { tierY: fallback });
       tierYResult = output.tierY ?? fallback;
+      replyText = tierYResult.shortReply ?? 'Updated spatial view.';
       nodes.push({
         nodeId: 'direct-tier-y',
         label: 'Tier Y Spatial Steer',
@@ -297,21 +298,27 @@ export class ModelGovernanceEngine {
         escalationReason = esc.reason;
         const started = performance.now();
         const zAlloc = allocateEscalatedFrontier(this.pool, req);
-        ({ output, tierZResult } = await delegateFrontier({
+        const frontier = await delegateFrontier({
           ...delegation, stage2: this.configure(req, 'frontier_reasoning'), stage3: zAlloc,
-        }));
+        });
+        tierZResult = frontier.tierZResult;
+        if (frontier.output.answeredBy || !output.answeredBy) {
+          output = frontier.output;
+          replyText = tierZResult.summary;
+        } else {
+          output = { ...output, note: frontier.output.note ?? output.note };
+        }
         nodes.push({
           nodeId: 'escalated-tier-z',
           label: 'Self-Escalated Tier Z',
           tier: 'Tier Z',
-          modelId: output.answeredBy?.modelId ?? zAlloc.modelId,
+          modelId: frontier.output.answeredBy?.modelId ?? zAlloc.modelId,
           provider: zAlloc.provider,
           durationMs: Number((performance.now() - started).toFixed(2)),
           status: 'escalated',
           summary: esc.reason ?? 'Self-escalated from Tier Y',
         });
       }
-      replyText = tierZResult?.summary ?? tierYResult.shortReply ?? 'Updated spatial view.';
     } else if (stage1.tier === 'frontier_reasoning') {
       ({ output, tierZResult } = await delegateFrontier(delegation));
       nodes.push({

@@ -1,6 +1,12 @@
+import { FLIGHT_VERBS } from '../handsfree/flightTypes';
 import { ALL_AXIS_KEYS } from '../spatial/axisUtils';
 import type { MosaicPriority, TierYSpatialSteerResult, TierZDecisionResult } from '../types';
-import { buildLocalTierYResult, buildLocalTierZResult, type GovernanceModelExecutor } from './governanceDagExecutor';
+import {
+  buildLocalTierYResult,
+  buildLocalTierZResult,
+  DEFAULT_STEER_CONFIDENCE,
+  type GovernanceModelExecutor,
+} from './governanceDagExecutor';
 import type {
   CommandKind,
   CommandModelChoice,
@@ -26,19 +32,19 @@ export function createSubscriptionExecutor(deps: {
         requestId, choice, system: systemPrompt, text: userInput, timeoutMs: TIMEOUT_MS[commandKind],
       });
     } catch {
-      return { note: 'I couldn’t reach your model, so I used the built-in answer.' };
+      return { note: 'I couldn’t reach your model.' };
     }
     if (!result.ok || !result.text.trim()) {
-      return { note: 'Your model didn’t reply, so I used the built-in answer.' };
+      return { note: 'Your model didn’t reply.' };
     }
 
+    const local = tier === 'small_fast'
+      ? fallback?.tierY ?? buildLocalTierYResult(invocation)
+      : fallback?.tierZ ?? buildLocalTierZResult(invocation);
+    const reply = readReply(tier, result.text, local);
+    if (!reply) return { note: 'I couldn’t read your model’s reply.' };
     const answeredBy = { subscription: choice.subscription, modelId: result.modelId || choice.modelId };
-    if (tier === 'small_fast') {
-      const tierY = parseModelReply(tier, result.text, fallback?.tierY ?? buildLocalTierYResult(invocation));
-      return { tierY, answeredBy };
-    }
-    const tierZ = parseModelReply(tier, result.text, fallback?.tierZ ?? buildLocalTierZResult(invocation));
-    return { tierZ, answeredBy };
+    return 'intentMode' in reply ? { tierY: reply, answeredBy } : { tierZ: reply, answeredBy };
   };
 }
 
@@ -48,34 +54,80 @@ function isObject(value: unknown): value is Fields {
   return value !== null && typeof value === 'object' && !Array.isArray(value);
 }
 
-// Track string escapes and nesting so a brace in a reply or a truncated later draft
-// cannot displace the most recent complete result.
+// Pair braces first. A line starting with an object can restart a cut-off draft,
+// but stays nested when the surrounding pretty-printed object actually closes.
+// Only disjoint ranges are parsed, even for long runs of unmatched braces.
 function lastObject(text: string): Fields | undefined {
-  let last: Fields | undefined;
-  let start = 0;
-  let depth = 0;
+  const ranges: { start: number; end: number }[] = [];
+  const opens: number[] = [];
+  const inlineObject = /\{\s*["}]/y;
   let quoted = false;
+  let lineStart = true;
   for (let i = 0; i < text.length; i++) {
     const ch = text[i];
+    if (ch === '\n' || ch === '\r') {
+      lineStart = true;
+      quoted = false;
+      continue;
+    }
+    if (lineStart && /\s/.test(ch)) continue;
     if (quoted) {
-      if (ch === '\\') i++;
-      else if (ch === '"' || ch === '\n') quoted = false;
-    } else if (ch === '"') {
+      if (ch === '\\' && text[i + 1] !== '\n' && text[i + 1] !== '\r') i++;
+      else if (ch === '"') quoted = false;
+    } else if (ch === '"' && opens.length) {
       quoted = true;
     } else if (ch === '{') {
-      if (depth++ === 0) start = i;
-    } else if (ch === '}' && depth > 0) {
-      depth--;
-      if (depth > 0) continue;
-      try {
-        last = JSON.parse(text.slice(start, i + 1), (key, value) =>
-          key === '__proto__' || key === 'constructor' || key === 'prototype' ? undefined : value);
-      } catch {
-        // Ignore non-JSON fragments in the surrounding text.
+      if (!lineStart && !opens.length) {
+        inlineObject.lastIndex = i;
+        if (!inlineObject.test(text)) continue;
       }
+      if (lineStart || !opens.length) {
+        opens.push(ranges.length);
+        ranges.push({ start: i, end: 0 });
+      } else {
+        opens.push(-1);
+      }
+    } else if (ch === '}' && opens.length) {
+      const index = opens.pop()!;
+      if (index >= 0) ranges[index].end = i + 1;
+    }
+    lineStart = false;
+  }
+
+  let last: Fields | undefined;
+  let consumed = 0;
+  for (const { start, end } of ranges) {
+    if (!end || start < consumed) continue;
+    consumed = end;
+    try {
+      last = JSON.parse(text.slice(start, end), (key, value) =>
+        key === '__proto__' || key === 'constructor' || key === 'prototype' ? undefined : value);
+    } catch {
+      // Ignore non-JSON fragments in the surrounding text.
     }
   }
   return last;
+}
+
+function splitReply(text: string) {
+  const lines = text.split(/\r\n?|\n/);
+  const prose: string[] = [];
+  let spoken = '';
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i].trim();
+    if (line.startsWith('{') || line.startsWith('```') || line.startsWith('~~~')) break;
+    const command = line.replace(/^[->]\s+/, '').replace(/\.$/, '');
+    const [verb, arg] = command.split(/\s+/, 2);
+    const commandArgs = !arg || /^[#"]/.test(arg) || /^(axis|filter|zoom|pan|mode)$/.test(verb);
+    if (commandArgs && FLIGHT_VERBS.some((v) => v === verb)) {
+      const match = /^(?:say|done)\s+"((?:[^"\\]|\\.)*)"$/.exec(command);
+      if (match) spoken = match[1].replace(/\\"/g, '"').trim();
+      lines[i] = '';
+      continue;
+    }
+    prose.push(lines[i]);
+  }
+  return { object: lastObject(lines.join('\n')), prose: prose.join('\n').trim() || spoken };
 }
 
 function clamp(value: number, min = 0, max = 1): number {
@@ -98,8 +150,8 @@ function priorities(entries: unknown[]): MosaicPriority[] {
   return result;
 }
 
-function readSteer(data: Fields, fallback: TierYSpatialSteerResult): TierYSpatialSteerResult {
-  const result = { ...fallback };
+function readSteer(data: Fields): Partial<TierYSpatialSteerResult> {
+  const result: Partial<TierYSpatialSteerResult> = {};
   const { intentMode, velocityMode, spatialSteer, salienceNudges, shortReply, escalationReason } = data;
   if (intentMode === 'spatial_steer' || intentMode === 'ai_guide' || intentMode === 'group_message' || intentMode === 'compound_dag') {
     result.intentMode = intentMode;
@@ -130,13 +182,20 @@ function readSteer(data: Fields, fallback: TierYSpatialSteerResult): TierYSpatia
     }
   }
   if (typeof data.needsFrontierEscalation === 'boolean') result.needsFrontierEscalation = data.needsFrontierEscalation;
-  if (typeof escalationReason === 'string' || escalationReason === null) result.escalationReason = escalationReason?.slice(0, 60) ?? null;
+  if (typeof escalationReason === 'string' || escalationReason === null) result.escalationReason = escalationReason;
   if (typeof shortReply === 'string' || shortReply === null) result.shortReply = shortReply?.slice(0, 160) ?? null;
   return result;
 }
 
-function readDecision(data: Fields, fallback: TierZDecisionResult): TierZDecisionResult {
-  const result = { ...fallback };
+function approvalReason(reason: string): string {
+  if (reason.length <= 200) return reason;
+  const prefix = reason.slice(0, 200);
+  if (/\s/.test(reason[200])) return prefix.trimEnd();
+  return prefix.replace(/\S+$/, '').trimEnd() || prefix;
+}
+
+function readDecision(data: Fields): Partial<TierZDecisionResult> {
+  const result: Partial<TierZDecisionResult> = {};
   const { decisionKind, summary, tier3Reason } = data;
   if (decisionKind === 'arbitrage_synthesis' || decisionKind === 'scenario_branch_compare' ||
       decisionKind === 'group_mediation' || decisionKind === 'disruption_audibles' || decisionKind === 'supervised_autopilot') {
@@ -147,8 +206,39 @@ function readDecision(data: Fields, fallback: TierZDecisionResult): TierZDecisio
     const entries = data[key];
     if (Array.isArray(entries)) result[key] = entries.filter(isObject);
   }
-  result.tier3GateRequired = fallback.tier3GateRequired || data.tier3GateRequired === true;
-  if (typeof tier3Reason === 'string' || tier3Reason === null) result.tier3Reason = tier3Reason?.slice(0, 60) ?? null;
+  if (typeof data.tier3GateRequired === 'boolean') result.tier3GateRequired = data.tier3GateRequired;
+  if (typeof tier3Reason === 'string') result.tier3Reason = approvalReason(tier3Reason);
+  else if (tier3Reason === null) result.tier3Reason = null;
+  return result;
+}
+
+function readReply(
+  tier: 'small_fast' | 'frontier_reasoning',
+  text: string,
+  fallback: TierYSpatialSteerResult | TierZDecisionResult,
+): TierYSpatialSteerResult | TierZDecisionResult | undefined {
+  const { object, prose } = splitReply(text);
+  if (!object && !prose) return;
+  const data: Fields = object ?? (tier === 'small_fast' ? { shortReply: prose } : { summary: prose });
+
+  const fields = tier === 'small_fast' ? readSteer(data) : readDecision(data);
+  if (finite(data.confidence)) fields.confidence = clamp(data.confidence);
+  if (typeof data.hasConstraintConflict === 'boolean') fields.hasConstraintConflict = data.hasConstraintConflict;
+  if (Array.isArray(data.mosaicPriorities)) fields.mosaicPriorities = priorities(data.mosaicPriorities);
+  if (!Object.keys(fields).length) return;
+
+  if ('intentMode' in fallback) {
+    // Only an explicit model signal should escalate a model answer.
+    const defaults = fallback.needsFrontierEscalation
+      ? { ...fallback, needsFrontierEscalation: false, escalationReason: null, confidence: DEFAULT_STEER_CONFIDENCE }
+      : fallback;
+    return { ...defaults, shortReply: null, ...fields };
+  }
+  const result = { ...fallback, ...fields };
+  if (fallback.tier3GateRequired) {
+    result.tier3GateRequired = true;
+    result.tier3Reason = fallback.tier3Reason;
+  }
   return result;
 }
 
@@ -159,15 +249,5 @@ export function parseModelReply(
   text: string,
   fallback: TierYSpatialSteerResult | TierZDecisionResult,
 ): TierYSpatialSteerResult | TierZDecisionResult {
-  const data = lastObject(text);
-  if (!data) {
-    const prose = text.trim();
-    if (!prose) return fallback;
-    return tier === 'small_fast' ? { ...fallback, shortReply: prose.slice(0, 160) } : { ...fallback, summary: prose };
-  }
-  const result = 'intentMode' in fallback ? readSteer(data, fallback) : readDecision(data, fallback);
-  if (finite(data.confidence)) result.confidence = clamp(data.confidence);
-  if (typeof data.hasConstraintConflict === 'boolean') result.hasConstraintConflict = data.hasConstraintConflict;
-  if (Array.isArray(data.mosaicPriorities)) result.mosaicPriorities = priorities(data.mosaicPriorities);
-  return result;
+  return readReply(tier, text, fallback) ?? fallback;
 }
