@@ -52,7 +52,7 @@ function parsePrompt(value: unknown): SubscriptionPromptRequest {
   };
 }
 
-function isOwnPage(url: string, page: string): boolean {
+export function isOwnPage(url: string, page: string): boolean {
   try {
     if (!page.startsWith('http')) return fileURLToPath(url) === page;
     const [a, b] = [new URL(url), new URL(page)];

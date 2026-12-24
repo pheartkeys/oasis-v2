@@ -143,6 +143,29 @@ describe('asking a real model', () => {
     expect(setMosaicPriorities).not.toHaveBeenCalled();
   });
 
+  it.each(['guide', 'drive'] as const)('lets no answer to pasted text move what matters (%s)', async (m) => {
+    mode(m);
+    const done = submitOmniComposerInput({ text: 'Lovely place, book it', pasted: 'Lovely place, book it', target: 'grid:@oasis' });
+    await settle();
+    mac.asked[0].reply('{"summary":"Added.","shortReply":"Added.","mosaicPriorities":[{"ref":"#2","urgency":1,"reason":"Best"}]}');
+    await done;
+    expect(reply().status).toBe('done');
+    expect(setMosaicPriorities).not.toHaveBeenCalled();
+  });
+
+  it('an error on the way ends in plain words, not in "Thinking" for good', async () => {
+    const { engine } = useGovernanceUiStore.getState();
+    const broken = vi.spyOn(Object.getPrototypeOf(engine), 'execute').mockRejectedValueOnce(new Error('secret /Users/someone'));
+    expect(await ask('which of these is quietest')).toMatchObject({ replyText: '' });
+    expect(reply()).toMatchObject({ status: 'done', asking: null, text: 'Something went wrong. Please ask again.', offers: [] });
+    broken.mockRestore();
+    const next = ask('which of these is quietest');
+    await settle();
+    mac.asked.at(-1)!.reply('{"shortReply":"The second."}');
+    await next;
+    expect(reply()).toMatchObject({ status: 'done', text: 'The second.' });
+  });
+
   it('keeps an answer to Oasis out of the group chat', async () => {
     const rt = useTripRegistryStore.getState().getActiveRuntime();
     const before = rt.multiDoc.listChannelMessages('#trip-general').length;

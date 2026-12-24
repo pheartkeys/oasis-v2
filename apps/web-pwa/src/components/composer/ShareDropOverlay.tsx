@@ -92,8 +92,13 @@ export const ShareDropOverlay = React.memo(function ShareDropOverlay() {
       return dt.types.includes(OASIS_CARD_MIME) || dt.types.includes(OASIS_TOKEN_MIME);
     };
 
+    /** Text dropped on a text box goes into it, as pasted text does. */
+    const isForTextBox = (e: DragEvent): boolean =>
+      !e.dataTransfer?.types.includes('Files') && e.target instanceof Element && isEditableElement(e.target);
+
     const onDragOver = (e: DragEvent) => {
       if (isInternalDrag(e.dataTransfer)) return;
+      if (isForTextBox(e)) return setDraggingExternal(false);
       e.preventDefault();
       setDraggingExternal(true);
     };
@@ -106,8 +111,9 @@ export const ShareDropOverlay = React.memo(function ShareDropOverlay() {
 
     const onDrop = (e: DragEvent) => {
       if (isInternalDrag(e.dataTransfer)) return;
-      e.preventDefault();
       setDraggingExternal(false);
+      if (isForTextBox(e)) return;
+      e.preventDefault();
       const dt = e.dataTransfer;
       if (!dt) return;
       if (dt.files && dt.files.length > 0) {

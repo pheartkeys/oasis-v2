@@ -34,7 +34,7 @@ export function targetName(target: ComposerTargetId): string {
   return target.startsWith('dm:') ? ROOM_PARTICIPANTS.find((p) => `dm:${p.id}` === target)?.name ?? target.slice(3) : target;
 }
 
-export const messageBox = (): HTMLInputElement | null => document.querySelector('[data-testid="composer-input"]');
+export const messageBox = (): HTMLTextAreaElement | null => document.querySelector('[data-testid="composer-input"]');
 
 export function toCardTokenPayload(item: MosaicItem): EmbeddedCardTokenPayload {
   return {

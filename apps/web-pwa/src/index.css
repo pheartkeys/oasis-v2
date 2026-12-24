@@ -44,9 +44,11 @@
   --hud-bottom: 1.75rem;
   /* Room the side panel takes, and how high the zoom buttons sit: above the message box, or beside it when there's room. */
   --dock: 0rem;
-  --zoom-y: calc(var(--hud-bottom) + 3rem);
+  /* What the message box takes beyond its one line, when it holds several. */
+  --message: 0px;
+  --zoom-y: calc(var(--hud-bottom) + 3rem + var(--message));
   /* Where sheets, notes and the voice bar rest: above the message box, and above the zoom row when that sits on top of it. */
-  --hud-above: max(calc(var(--zoom-y) + 2.25rem), calc(var(--hud-bottom) + 3rem));
+  --hud-above: max(calc(var(--zoom-y) + 2.25rem), calc(var(--hud-bottom) + 3rem + var(--message)));
   /* How tall Oasis's answer is while it floats there. Open cards, notes and a phone's side panel leave it free. */
   --reply: 0px;
   --panel-bottom: var(--hud-bottom);

@@ -55,12 +55,13 @@ export function registerSpeechIpcHandlers({
       if (event.type === 'final' || event.type === 'error') answered = true;
       sender.send('oasis:speech:event', event);
     };
-    // A reload or a new page drops the listener, so the microphone must not stay on.
+    // A crash, a reload or a new page drops the listener, so the microphone must not stay on.
     const onNavigate = (details: { isMainFrame: boolean; isSameDocument: boolean }) => {
       if (details.isMainFrame && !details.isSameDocument) end();
     };
     const detach = () => {
       sender.removeListener('destroyed', end);
+      sender.removeListener('render-process-gone', end);
       sender.removeListener('did-start-navigation', onNavigate);
     };
     const end = () => {
@@ -71,6 +72,7 @@ export function registerSpeechIpcHandlers({
     };
     stopCurrent = end;
     sender.once('destroyed', end);
+    sender.once('render-process-gone', end);
     sender.on('did-start-navigation', onNavigate);
 
     child.stdin.on('error', () => {});

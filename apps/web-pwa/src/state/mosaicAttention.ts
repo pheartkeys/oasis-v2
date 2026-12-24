@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import {
-  commandBus, isSurpriseHiddenFromViewer,
+  commandBus, isSurpriseHiddenFromViewer, WEB_ADDRESS,
   type AttentionContext, type AttentionSignal, type CameraState, type MosaicPriority, type NumberedCard,
 } from '@oasis/shared';
 import { cameraOnCard, START_SCALE } from '../components/canvas/cameraHelpers';
@@ -10,6 +10,7 @@ import { useGestureStore } from './useGestureStore';
 import { useGovernanceUiStore } from './useGovernanceUiStore';
 import { useLayer4Store } from './useLayer4Store';
 import { useLayer5Store } from './useLayer5Store';
+import { useLayer10Store } from './useLayer10Store';
 import { useSpatialStore } from './useSpatialStore';
 
 const onlyShortlist = (tripId: string) => (s: ReturnType<typeof useGestureStore.getState>): string[] | undefined =>
@@ -88,15 +89,17 @@ export function getNumberedCards(max = 24): NumberedCard[] {
 
 /**
  * What the trip orchestrator thinks matters now. `#N` is looked up in `cards`, the list the model was given,
- * not in whatever is on screen by the time it answers. Undoable.
+ * not in whatever is on screen by the time it answers. Undoable. A sponsored card is never one of them, and words
+ * with a web address in them never reach a card.
  */
 export function setMosaicPriorities(tripId: string, priorities: readonly MosaicPriority[], cards: readonly NumberedCard[]): void {
   const known = new Set(useSpatialStore.getState().items.map((i) => i.id));
   const next = priorities.flatMap(({ ref, urgency, reason }): AttentionSignal[] => {
     const itemId = ref.startsWith('#') ? cards.find((c) => c.n === Number(ref.slice(1)))?.itemId : ref;
-    if (!itemId || !known.has(itemId) || !Number.isFinite(urgency)) return [];
+    if (!itemId || !known.has(itemId) || !Number.isFinite(urgency) || useLayer10Store.getState().getCommercialMeta(itemId)) return [];
     // Above plain scarcity, which nearly every card has, and below safety and fixed bookings.
-    return [{ itemId, band: 'constraint', urgency: Math.max(0, Math.min(1, urgency)), reason: reason.slice(0, 60), source: 'skill' }];
+    const words = WEB_ADDRESS.test(reason) ? '' : reason.slice(0, 60);
+    return [{ itemId, band: 'constraint', urgency: Math.max(0, Math.min(1, urgency)), reason: words, source: 'skill' }];
   });
   const prev = useSkillPriorities.getState()[tripId]?.signals ?? [];
   // An empty list clears; a list that names no real card is a mistake, so the last good one stays.
