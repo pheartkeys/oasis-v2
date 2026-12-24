@@ -71,6 +71,9 @@ test.describe('AI models screen', () => {
       }
       const text = await dialog.getByTestId('ai-models-advanced').innerText();
       expect(text, tab).not.toMatch(shorthand);
+      // The coral button belongs to Connect, above. And there is nowhere in Oasis to enter a Duffel key.
+      await expect(dialog.getByTestId('ai-models-advanced').locator('.btn-primary')).toHaveCount(0);
+      expect(text, tab).not.toMatch(/Duffel key/i);
       if (tab !== 'Routing steps') expect(text, tab).not.toMatch(/Tier [0-9XYZ]/);
     }
 
@@ -279,12 +282,12 @@ test.describe('AI models screen', () => {
     await page.getByTestId('intel-voice-huddle-btn').click();
     const say = async (words: string) => {
       await page.evaluate((text) => {
-        const input = document.querySelector<HTMLInputElement>('input[aria-label="Type a command or question"]')!;
-        Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(input, text);
+        const input = document.querySelector<HTMLTextAreaElement>('[aria-label="Type a command or question"]')!;
+        Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')!.set!.call(input, text);
         input.dispatchEvent(new Event('input', { bubbles: true }));
       }, words);
       // A second step, so React has the words before the form is sent.
-      await page.evaluate(() => document.querySelector<HTMLInputElement>('input[aria-label="Type a command or question"]')!.form!.requestSubmit());
+      await page.evaluate(() => document.querySelector<HTMLTextAreaElement>('[aria-label="Type a command or question"]')!.form!.requestSubmit());
     };
 
     await open();

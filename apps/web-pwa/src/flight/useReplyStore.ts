@@ -14,6 +14,8 @@ export interface FlightOffer {
 export interface ReplyState {
   status: 'idle' | 'thinking' | 'answering' | 'done' | 'stopped';
   text: string;
+  /** The subscription being waited for, while its program starts. */
+  starting: string | null;
   /** The model being asked right now. */
   asking: string | null;
   /** The model that answered. Null for a built-in answer. */
@@ -31,7 +33,7 @@ export interface ReplyState {
 }
 
 export const BLANK_REPLY = {
-  status: 'idle', text: '', asking: null, model: null, note: null, hint: false, offers: [], did: [], posted: null,
+  status: 'idle', text: '', starting: null, asking: null, model: null, note: null, hint: false, offers: [], did: [], posted: null,
 } satisfies Partial<ReplyState>;
 
 /** The one answer on screen. A new question starts from blank. */

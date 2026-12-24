@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { app, BrowserWindow, ipcMain, Menu, safeStorage } from 'electron';
+import { app, BrowserWindow, ipcMain, Menu, safeStorage, shell } from 'electron';
 import { CompanionRelayServer } from '@oasis/companion-relay';
 import { AccountHomeManager } from './ai/accountHomeManager';
 import { registerAiIpcHandlers } from './ai/aiIpcHandlers';
@@ -33,9 +33,12 @@ import { registerSubscriptionsIpcHandlers } from './subscriptions/subscriptionsI
 import { registerTelecomAndDigitalLifeIpcHandlers } from './telecom/telecomIpcHandlers';
 import { registerTravelIpcHandlers } from './travel/travelIpcHandlers';
 import { registerVaultIpcHandlers } from './vault/vaultIpcHandlers';
+import { guardIpc, guardWindow } from './windowGuard';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
+/** The web address or file the main window shows. */
+const page = process.env.ELECTRON_START_URL || path.resolve(__dirname, '../dist/index.html');
 
 let mainWindow: BrowserWindow | null = null;
 let sqliteStore: OasisSqliteStore | null = null;
@@ -118,6 +121,7 @@ function createMainWindow(): void {
     },
   });
 
+  guardWindow(mainWindow.webContents, page, (url) => void shell.openExternal(url));
   mainWindow.webContents.on('console-message', (ev) => {
     if (ev.level === 'error') {
       console.error(`[OASIS_RENDERER_ERROR] ${ev.message}`);
@@ -141,9 +145,8 @@ function createMainWindow(): void {
     }
   });
 
-  const devUrl = process.env.ELECTRON_START_URL;
-  if (devUrl) void mainWindow.loadURL(devUrl);
-  else void mainWindow.loadFile(path.resolve(__dirname, '../dist/index.html'));
+  if (process.env.ELECTRON_START_URL) void mainWindow.loadURL(page);
+  else void mainWindow.loadFile(page);
 
   mainWindow.on('closed', () => {
     mainWindow = null;
@@ -198,13 +201,13 @@ if (process.argv.includes('--mcp-stdio')) {
     const consentOnboardingStore = new ConsentOnboardingSqliteStore(sqliteStore);
     const homeManager = new AccountHomeManager(userDataDir);
 
+    guardIpc(ipcMain, page);
     registerDesktopIpcHandlers({ db: sqliteStore, skillsRoot, getRelayInfo: () => relayInfo });
     registerVaultIpcHandlers({ ipcMain, authVaultStore, vault, isSmoke });
     registerConnectorsIpcHandlers({ ipcMain, store: connectorsFleetStore, vault, isSmoke });
     registerTelecomAndDigitalLifeIpcHandlers({ ipcMain, store: digitalLifeStore, vault, isSmoke });
     registerMarketplaceIpcHandlers({ ipcMain, store: marketplaceStore });
     registerConsentAndOnboardingIpcHandlers({ ipcMain, store: consentOnboardingStore });
-    const page = process.env.ELECTRON_START_URL || path.resolve(__dirname, '../dist/index.html');
     const aiReg = registerAiIpcHandlers({ db: sqliteStore, vault, homeManager, skillsRoot, page });
     aiDispose = aiReg.dispose;
     subscriptionsDispose = registerSubscriptionsIpcHandlers({ ipcMain, userDataDir, page }).dispose;

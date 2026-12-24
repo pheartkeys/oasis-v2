@@ -85,3 +85,51 @@ for (const [width, height] of [[390, 844], [844, 390], [1440, 900]]) {
     await expect(card).toBeVisible();
   });
 }
+
+test('right after a launch a question waits for ChatGPT to start, says so, and Stop ends the wait', async ({ page }) => {
+  await installFakeSubscriptions(page, [fakeInfo('chatgpt', 'ready', ['gpt-6.3-astra'])], { starting: true, slow: { chatgpt: 5000 } });
+  await page.goto('/');
+  await expect(page.locator('[data-testid="spatial-world"] > [data-item-id]').first()).toBeVisible();
+  const box = page.getByTestId('composer-input');
+  const pill = page.getByTestId('reply-pill');
+  await box.fill('which of these is quietest?');
+  await box.press('Enter');
+  await expect(pill).toHaveText('Starting ChatGPT …');
+  await pill.getByRole('button', { name: 'Stop' }).click();
+  await expect(pill).toHaveText('Stopped');
+  await box.fill('and which one is cheapest?');
+  await box.press('Enter');
+  await expect(pill).toHaveText('Starting ChatGPT …');
+  await expect(pill).toContainText('Hello from gpt-6.3-astra.');
+  await expect(page.getByTestId('reply-source')).toHaveText('gpt-6.3-astra');
+  await expect(pill.getByRole('button', { name: /Connect your own AI/ })).toHaveCount(0);
+  // Only the second question was asked.
+  expect((await page.evaluate(calls)).filter((c) => c.startsWith('prompt:'))).toHaveLength(1);
+});
+
+for (const [width, height] of [[390, 844], [844, 390], [1440, 900]]) {
+  test(`a long answer with many choices leaves the cards, the tabs and the search in view (${width}x${height})`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await installFakeSubscriptions(page, [fakeInfo('gemini', 'ready', ['gemini-3.8-flash'])], {
+      stream: {
+        everyMs: 20,
+        chunks: [...Array<string>(6).fill('The first one is quiet, and close to the beach.\n'), 'dismiss #1\n', 'pin #2\n', 'ask_group #3\n', 'mode do\n', 'shortlist #4\n', '{"shortReply":"Done.","mosaicPriorities":[{"ref":"#2","urgency":1,"reason":"Quiet"}]}'],
+      },
+    });
+    await page.goto('/');
+    await expect(page.locator('[data-testid="spatial-world"] > [data-item-id]').first()).toBeVisible();
+    await page.getByTestId('composer-input').fill('which of these is quietest?');
+    await page.getByTestId('composer-input').press('Enter');
+    const pill = page.getByTestId('reply-pill');
+    await expect(pill).toHaveAttribute('data-status', 'done');
+    expect((await pill.boundingBox())!.height).toBeLessThan(160);
+    // A trial click fails when anything else is on top.
+    await page.getByRole('searchbox').click({ trial: true });
+    await pill.getByRole('button', { name: 'Undo changes' }).click({ trial: true });
+    await pill.getByRole('button', { name: 'Close answer' }).click({ trial: true });
+    // The last choice is a scroll away, and the way out stays where it was.
+    const close = await pill.getByRole('button', { name: 'Close answer' }).boundingBox();
+    await pill.getByRole('button', { name: /^Shortlist / }).click({ trial: true });
+    expect(await pill.getByRole('button', { name: 'Close answer' }).boundingBox()).toEqual(close);
+  });
+}

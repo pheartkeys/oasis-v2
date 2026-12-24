@@ -1,9 +1,9 @@
 import {
-  COMMAND_KINDS,
   describeCards,
   FlightStream,
   parseFlightLine,
   type AgentExecutionMode,
+  type CommandKind,
   type FlightCommand,
   type GovernanceRequest,
   type NumberedCard,
@@ -12,7 +12,7 @@ import {
 } from '@oasis/shared';
 import { useTripRegistryStore } from '../runtime/tripRegistry';
 import { setMosaicPriorities } from '../state/mosaicAttention';
-import { getChoice, getSubscriptionsBridge, useCommandModelsStore } from '../state/useCommandModelsStore';
+import { getChoice, getSubscriptionsBridge, startingName, useCommandModelsStore, waitForChoice } from '../state/useCommandModelsStore';
 import { createEngine, useGovernanceUiStore } from '../state/useGovernanceUiStore';
 import { useLayer9Store } from '../state/useLayer9Store';
 import { beginFlight, closingWords, recordChange } from './flightRecord';
@@ -22,6 +22,8 @@ import { speak, speechTurn, stopListening, stopSpeaking } from './speech';
 import { BLANK_REPLY, useReplyStore } from './useReplyStore';
 
 const HINT_KEY = 'oasis-connect-hint';
+/** How long a question waits for a connected subscription that is still starting. */
+const START_WAIT_MS = 12_000;
 
 /** What one model gave back: words, commands or both. */
 interface ModelReply {
@@ -42,6 +44,10 @@ interface Run {
   shown: readonly NumberedCard[];
   ran: Set<string>;
   replies: ModelReply[];
+  /** One question waits once for a program to start, however many models it goes on to ask. */
+  waited: boolean;
+  /** What to say when that wait was for nothing. */
+  startNote: string | null;
   /** Pasted text can't be trusted to act on its own, whatever the mode. */
   pasted: boolean;
 }
@@ -109,7 +115,7 @@ async function send(run: Run, req: SubscriptionPromptRequest) {
   const shown = run.cards.filter((_, i) => i < lines.length && req.system.includes(JSON.stringify(lines[i])));
   run.shown = shown;
   const asking = modelName(req.choice.subscription, req.choice.modelId);
-  useReplyStore.setState({ status: 'thinking', asking });
+  useReplyStore.setState({ status: 'thinking', starting: null, asking });
 
   const earlier = new Set(run.ran);
   const seen: string[] = [];
@@ -159,9 +165,24 @@ async function send(run: Run, req: SubscriptionPromptRequest) {
   }
 }
 
-/** True the one time it is worth saying where to connect a model. */
+/** The model for this question. Right after a launch, that can mean waiting for one that is still starting. */
+async function chooseModel(run: Run, kind: CommandKind) {
+  if (run.waited) return getChoice(kind);
+  run.waited = true;
+  let waitedFor: string | null = null;
+  const choice = await waitForChoice(kind, run.ended.signal, START_WAIT_MS, (starting) => {
+    waitedFor = starting;
+    useReplyStore.setState({ starting });
+  });
+  const still = startingName(kind);
+  if (!choice && waitedFor) run.startNote = still ? `${still} is still starting. Ask again in a moment.` : `${waitedFor} didn’t start.`;
+  return choice;
+}
+
+/** True the one time it is worth saying where to connect a model. Never when one is connected, or may turn out to be. */
 function shouldHint(): boolean {
-  if (COMMAND_KINDS.some((kind) => getChoice(kind))) return false;
+  const { subscriptions, loaded } = useCommandModelsStore.getState();
+  if (subscriptions.some((s) => s.connected) || (getSubscriptionsBridge() && !loaded)) return false;
   try {
     if (localStorage.getItem(HINT_KEY)) return false;
     localStorage.setItem(HINT_KEY, '1');
@@ -201,15 +222,32 @@ export async function askOasis(
   stopSpeaking();
   const askedOn = speechTurn();
   beginFlight();
-  const run: Run = { ended: new AbortController(), requestId: null, cards, shown: [], ran: new Set(), replies: [], pasted };
+  const run: Run = { ended: new AbortController(), requestId: null, cards, shown: [], ran: new Set(), replies: [], waited: false, startNote: null, pasted };
   current = run;
   const gov = useGovernanceUiStore.getState();
-  // Places just added from a paste are already pointed out.
-  if (!pasted) gov.clearGuideHighlights();
+  // Places just added are already pointed out, and `builtIn` says so.
+  if (!builtIn) gov.clearGuideHighlights();
   useLayer9Store.getState().clearDryRunDiffs();
   useReplyStore.setState({ ...BLANK_REPLY, status: 'thinking' });
 
-  const trace = await createEngine((prompt) => send(run, prompt), gov.engine.pool).execute(req);
+  try {
+    return await answer(run, req, askedOn, builtIn);
+  } catch {
+    if (current !== run) return null;
+    endRun();
+    const text = 'Something went wrong. Please ask again.';
+    // What was already done can still be undone.
+    useReplyStore.setState((s) => ({ ...BLANK_REPLY, status: 'done', text, did: s.did }));
+    if (req.commandSource === 'voice') speak(text, askedOn);
+    return null;
+  }
+}
+
+/** Gets the answer from a model, or from Oasis itself, and puts it on screen. */
+async function answer(run: Run, req: GovernanceRequest, askedOn: number, builtIn?: string): Promise<Stage4DelegationTrace | null> {
+  const gov = useGovernanceUiStore.getState();
+  const engine = createEngine((prompt) => send(run, prompt), gov.engine.pool, (kind) => chooseModel(run, kind));
+  const trace = await engine.execute(req);
   if (current !== run) return null;
   gov.recordDagTrace(trace);
 
@@ -223,18 +261,20 @@ export async function askOasis(
   if (answeredBy || !reply) steer(run, trace);
   const mode = modeFor(run);
   const priorities = trace.tierZResult?.mosaicPriorities ?? trace.tierYResult?.mosaicPriorities;
-  if (answeredBy && priorities?.length && (mode === 'guide' || mode === 'drive')) {
+  if (answeredBy && !run.pasted && priorities?.length && (mode === 'guide' || mode === 'drive')) {
     recordChange('Moved what matters to the middle', () => setMosaicPriorities(req.tripId, priorities, run.shown));
   }
   const text = model
     ? reply?.words || builtIn || closingWords(reply?.finished ?? true)
-    : builtIn ?? answerAlone(cards, mode);
+    : builtIn ?? answerAlone(run.cards, mode);
   let { note } = trace;
   if (answeredBy) note = note && 'Deep thinking didn’t answer.';
   else if (reply) note = reply.finished ? null : 'It didn’t finish.';
+  else note ??= run.startNote;
   useReplyStore.setState({
     status: 'done',
     text,
+    starting: null,
     asking: null,
     model,
     note,

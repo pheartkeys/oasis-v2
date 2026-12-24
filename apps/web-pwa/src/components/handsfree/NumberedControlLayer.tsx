@@ -1,78 +1,46 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Hash, ShieldAlert, X } from 'lucide-react';
-import { buildNumberedTargets, type NumberedOverlayTarget } from '@oasis/shared';
+import type { NumberedCard, NumberedOverlayTarget } from '@oasis/shared';
+import { getNumberedCards } from '../../state/mosaicAttention';
+import { useLayer5Store } from '../../state/useLayer5Store';
 import { useLayer9Store } from '../../state/useLayer9Store';
 import { useSpatialStore } from '../../state/useSpatialStore';
 
-const MAX_BADGES = 24;
 /** Badges start under this layer's own bar, which hangs below the header and can wrap to two rows. */
 const topSafePx = (): number => (document.querySelector('[data-testid="numbered-control-layer"] > div')?.getBoundingClientRect().bottom ?? 120) + 6;
 const BOTTOM_SAFE_GAP_PX = 128;
 
-function collectVisibleOverlayTargets(): NumberedOverlayTarget[] {
-  const sp = useSpatialStore.getState();
-  const vw = typeof window !== 'undefined' ? window.innerWidth : sp.viewport.width;
-  const vh = typeof window !== 'undefined' ? window.innerHeight : sp.viewport.height;
-  const topSafe = typeof document !== 'undefined' ? topSafePx() : 100;
-  const maxY = Math.max(topSafe + 20, vh - BOTTOM_SAFE_GAP_PX);
-  const raw: Array<Omit<NumberedOverlayTarget, 'index'>> = [];
-  const seen = new Set<string>();
-
-  if (typeof document !== 'undefined') {
-    const nodes = document.querySelectorAll<HTMLElement>('[data-mosaic-card-id], [data-item-id]');
-    for (const node of nodes) {
-      if (raw.length >= MAX_BADGES) break;
-      const id = node.getAttribute('data-mosaic-card-id') ?? node.getAttribute('data-item-id');
-      if (!id || seen.has(id)) continue;
-      const r = node.getBoundingClientRect();
-      if (r.width < 28 || r.height < 28 || r.right < 0 || r.left > vw || r.bottom < topSafe || r.top > maxY) {
-        continue;
-      }
-      const item = sp.items.find((it) => it.id === id);
-      seen.add(id);
-      raw.push({
-        id,
-        label: item?.title ?? id,
-        kind: 'card',
-        rect: {
-          x: Math.max(8, Math.min(vw - 36, Math.round(r.left + 6))),
-          y: Math.max(topSafe, Math.min(maxY, Math.round(r.top + 6))),
-          width: Math.round(r.width),
-          height: Math.round(r.height),
-        },
-        mutating: false,
-      });
-    }
-  }
-
-  // Fallback to layout rects when DOM nodes are off-screen or virtualized
-  if (raw.length === 0) {
-    for (const item of sp.items) {
-      if (raw.length >= 12) break;
-      const rect = sp.layout.rectsById[item.id];
-      if (!rect) continue;
-      const sx = rect.x * sp.camera.scale + sp.camera.x;
-      const sy = rect.y * sp.camera.scale + sp.camera.y;
-      raw.push({
-        id: item.id,
-        label: item.title,
-        kind: 'card',
-        rect: {
-          x: Math.max(12, Math.min(vw - 44, Math.round(sx))),
-          y: Math.max(topSafe + 54, Math.min(maxY, Math.round(sy))),
-          width: Math.round(rect.width * sp.camera.scale),
-          height: Math.round(rect.height * sp.camera.scale),
-        },
-        mutating: false,
-      });
-    }
-  }
-
-  return buildNumberedTargets(raw);
+/** Every badge is a card's one number from `getNumberedCards`, so what people see, say and ask about always agree. */
+function collectVisibleOverlayTargets(cards: readonly NumberedCard[]): NumberedOverlayTarget[] {
+  const { layout, camera } = useSpatialStore.getState();
+  const maxX = window.innerWidth - 36;
+  const topSafe = topSafePx();
+  const maxY = Math.max(topSafe + 20, window.innerHeight - BOTTOM_SAFE_GAP_PX);
+  return cards.flatMap(({ n, itemId, title }) => {
+    const card = document.querySelector(`[data-item-id="${CSS.escape(itemId)}"]`)?.getBoundingClientRect();
+    const r = layout.rectsById[itemId];
+    if (!r) return [];
+    const { left, top, width, height } = card ?? {
+      left: r.x * camera.scale + camera.x, top: r.y * camera.scale + camera.y, width: r.width * camera.scale, height: r.height * camera.scale,
+    };
+    // Under the bar or the message box there is no room on the card for its badge, and off the side there is no card.
+    if (top + height < topSafe || top > maxY || left + width < 0 || left > window.innerWidth) return [];
+    return [{
+      id: itemId, index: n, label: title, kind: 'card', mutating: false,
+      rect: {
+        // On the card's corner, so its label stays readable.
+        x: Math.max(8, Math.min(maxX, Math.round(left - 8))),
+        y: Math.max(topSafe, Math.min(maxY, Math.round(top - 8))),
+        width: Math.round(width),
+        height: Math.round(height),
+      },
+    }];
+  });
 }
 
 export const NumberedControlLayer = React.memo(function NumberedControlLayer() {
   const open = useLayer9Store((s) => s.numberedOverlayOpen);
+  const shown = useLayer5Store((s) => s.voiceBarOpen) || open;
   const targets = useLayer9Store((s) => s.numberedTargets);
   const pendingSafetyConfirm = useLayer9Store((s) => s.pendingSafetyConfirm);
   const refreshNumberedTargets = useLayer9Store((s) => s.refreshNumberedTargets);
@@ -82,20 +50,24 @@ export const NumberedControlLayer = React.memo(function NumberedControlLayer() {
   const runNumberedVoiceUtterance = useLayer9Store((s) => s.runNumberedVoiceUtterance);
 
   const camera = useSpatialStore((s) => s.camera);
-  const layoutRequestSeq = useSpatialStore((s) => s.layoutRequestSeq);
+  const layout = useSpatialStore((s) => s.layout);
 
   const [cmdInput, setCmdInput] = useState('');
+  const typing = cmdInput.trim() !== '';
+  const cardsRef = useRef<NumberedCard[]>([]);
 
+  // While a command is being typed the badges move with their cards, but no number changes hands.
   const scan = useCallback(() => {
-    refreshNumberedTargets(collectVisibleOverlayTargets());
-  }, [refreshNumberedTargets]);
+    if (!typing) cardsRef.current = getNumberedCards();
+    refreshNumberedTargets(collectVisibleOverlayTargets(cardsRef.current));
+  }, [refreshNumberedTargets, typing]);
 
   useEffect(() => {
-    if (!open) return;
+    if (!shown) return;
     scan();
     const onResize = () => scan();
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') closeNumberedOverlay();
+      if (open && e.key === 'Escape') closeNumberedOverlay();
     };
     window.addEventListener('resize', onResize);
     window.addEventListener('keydown', onKey);
@@ -103,9 +75,9 @@ export const NumberedControlLayer = React.memo(function NumberedControlLayer() {
       window.removeEventListener('resize', onResize);
       window.removeEventListener('keydown', onKey);
     };
-  }, [open, camera.x, camera.y, camera.scale, layoutRequestSeq, scan, closeNumberedOverlay]);
+  }, [open, shown, camera.x, camera.y, camera.scale, layout, scan, closeNumberedOverlay]);
 
-  if (!open) return null;
+  if (!shown) return null;
 
   const submitVoiceCmd = (e: React.FormEvent) => {
     e.preventDefault();
@@ -123,7 +95,7 @@ export const NumberedControlLayer = React.memo(function NumberedControlLayer() {
     >
       {/* Floating Numbered Controls Voice Bar */}
       <div className="pointer-events-auto absolute top-(--hud-top) left-1/2 z-10 -translate-x-1/2 flex flex-col items-center gap-1.5 max-w-[min(94vw,620px)]">
-        <div className="smoke rounded-2xl px-3 py-1.5 flex flex-wrap items-center gap-2 text-[12px] pointer-coarse:gap-4">
+        <div hidden={!open} className="smoke rounded-2xl px-3 py-1.5 flex flex-wrap items-center gap-2 text-[12px] pointer-coarse:gap-4">
           <span className="inline-flex items-center gap-1 font-semibold text-ink whitespace-nowrap">
             <Hash className="h-3.5 w-3.5" />
             Numbered Controls Active (Alt+N)

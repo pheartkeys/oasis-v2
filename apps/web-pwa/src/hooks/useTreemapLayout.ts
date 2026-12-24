@@ -9,6 +9,8 @@ import type {
   TreemapWorkerOutbound,
 } from '@oasis/shared/spatial/treemap.worker';
 import { tripLayoutLruCache } from '../runtime/lruLayoutCache';
+import { buildAttentionContext } from '../state/attentionSignals';
+import { useAttentionContext } from '../state/mosaicAttention';
 import { useSpatialStore, type SpatialStoreState } from '../state/useSpatialStore';
 import { isHorizonItem, listHorizonBatches, withHorizon, type LayoutSettings } from './horizonLayout';
 
@@ -22,6 +24,7 @@ export function readLayoutSettings(s: SpatialStoreState): LayoutSettings {
     eliminatedIds: s.eliminatedIds,
     constitution: s.tripDna.tripConstitution,
     saliencePolicy: s.saliencePolicy,
+    attention: buildAttentionContext(s),
     density: s.density,
   };
 }
@@ -41,8 +44,10 @@ function publishLayout(base: TreemapLayoutResult): void {
 export function useTreemapLayout(): void {
   const activeTripId = useSpatialStore((s) => s.activeTripId);
   const allItems = useSpatialStore((s) => s.items);
-  // Horizon options sit outside the base mosaic, so loading them never reshuffles it.
-  const items = useMemo(() => allItems.filter((i) => !isHorizonItem(i)), [allItems]);
+  const attention = useAttentionContext();
+  const { onlyIds } = attention;
+  // Horizon options sit outside the base mosaic, so loading them never reshuffles it. A shortlist is one small mosaic.
+  const items = useMemo(() => allItems.filter((i) => !isHorizonItem(i) || onlyIds?.includes(i.id)), [allItems, onlyIds]);
   const xAxis = useSpatialStore((s) => s.xAxis);
   const yAxis = useSpatialStore((s) => s.yAxis);
   const effectiveCostMode = useSpatialStore((s) => s.effectiveCostMode);
@@ -107,6 +112,7 @@ export function useTreemapLayout(): void {
       eliminatedIds,
       constitution,
       saliencePolicy,
+      attention,
       density,
     };
 
@@ -128,6 +134,7 @@ export function useTreemapLayout(): void {
     eliminatedIds,
     constitution,
     saliencePolicy,
+    attention,
     density,
   ]);
 }

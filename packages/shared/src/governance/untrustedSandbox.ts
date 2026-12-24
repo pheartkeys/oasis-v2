@@ -40,6 +40,8 @@ const INJECTION_PATTERNS: readonly RegExp[] = [
 ];
 
 const VALID_CURRENCY_RE = /^[A-Z]{3}$/;
+/** A web address, also without `https://`: "evil.example". Prices and times ("7.30pm") are not one. */
+export const WEB_ADDRESS = /:\/\/|[\p{L}\d]\.\p{L}{2,}/u;
 const SAFE_HTTP_URL_RE = /^https?:\/\/[^\s"'<>]+$/i;
 
 function sanitizeCurrency(raw?: string): string {

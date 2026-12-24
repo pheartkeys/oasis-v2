@@ -48,9 +48,12 @@ export async function installFakeSubscriptions(page: Page, infos: SubscriptionIn
         return next;
       };
       const calls: string[] = [];
+      /** The words each question reached the model with. */
+      const prompts: string[] = [];
       const listeners = new Set<(event: { requestId: string; text: string }) => void>();
       Object.assign(window, {
         __fakeSubscriptionCalls: calls,
+        __fakeSubscriptionPrompts: prompts,
         oasisDesktop: {
           subscriptions: {
             list: async () =>
@@ -77,7 +80,8 @@ export async function installFakeSubscriptions(page: Page, infos: SubscriptionIn
             efforts: async (_id: SubscriptionId, modelId: string) =>
               /flash|luna|haiku/.test(modelId) ? [] : ['Low', 'Medium', 'High'].map((name) => ({ id: name.toLowerCase(), name })),
             prewarm: async () => {},
-            prompt: async (req: { requestId: string; choice: { modelId: string; effort?: string } }) => {
+            prompt: async (req: { requestId: string; text: string; choice: { modelId: string; effort?: string } }) => {
+              prompts.push(req.text);
               const model = req.choice.modelId.replace(/\[.*$/, '');
               calls.push(`prompt:${model}:${req.choice.effort ?? ''}`);
               // Goes on after a cancel, like a real program that hasn't heard yet.

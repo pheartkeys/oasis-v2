@@ -191,7 +191,7 @@ export const ThreadSheet = React.memo(function ThreadSheet({ open, onClose }: Th
                   <span className="font-semibold text-sky-800 text-[13px]">{dm.authorName ?? dm.senderId}</span>
                   <AnsweredBy badge={dm.governanceBadge} />
                 </div>
-                <p className="text-ink leading-relaxed">{dm.body}</p>
+                <p className="whitespace-pre-line text-ink leading-relaxed">{dm.body}</p>
                 {dm.cardTokens && dm.cardTokens.length > 0 && (
                   <div className="flex flex-wrap gap-1.5 pt-1">
                     {dm.cardTokens.map((tok) => (
@@ -227,7 +227,7 @@ export const ThreadSheet = React.memo(function ThreadSheet({ open, onClose }: Th
                 <AnsweredBy badge={msg.governanceBadge} />
               </div>
 
-              <p className="text-ink leading-relaxed">{msg.body}</p>
+              <p className="whitespace-pre-line text-ink leading-relaxed">{msg.body}</p>
 
               {msg.cardTokens && msg.cardTokens.length > 0 && (
                 <div className="flex flex-wrap gap-1.5 pt-1">

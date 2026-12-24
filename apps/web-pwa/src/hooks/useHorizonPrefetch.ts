@@ -15,7 +15,9 @@ export function expandHorizonDirectionForActiveTrip(direction: HorizonDirection)
   const sp = useSpatialStore.getState(), l4 = useLayer4Store.getState(), tripId = sp.activeTripId;
   const { batchByDir } = l4.getContext(tripId).haloBounds;
   const index = Math.max(batchByDir[direction] ?? 0, listHorizonBatches(sp.items).filter((b) => b.direction === direction).length);
-  if (index >= MAX_BATCHES_PER_DIR) return 0;
+  const settings = readLayoutSettings(sp);
+  // While only the shortlist shows, new options would load unseen.
+  if (index >= MAX_BATCHES_PER_DIR || settings.attention?.onlyIds) return 0;
 
   const svc = getTripLayer4Services(tripId);
   for (const existing of sp.items) svc.resolver.ingest(existing, { source: 'catalog' });
@@ -27,7 +29,7 @@ export function expandHorizonDirectionForActiveTrip(direction: HorizonDirection)
     if (!res.merged && !known.has(res.item.id)) items.push(res.item);
   }
 
-  const layout = withHorizon(sp.layout, [{ direction, index, items }], readLayoutSettings(sp));
+  const layout = withHorizon(sp.layout, [{ direction, index, items }], settings);
   l4.setHaloBounds({ ...getWorldBounds(layout), batchByDir: { ...batchByDir, [direction]: index + 1 } }, items.length, tripId);
   if (items.length > 0) useSpatialStore.setState({ items: [...sp.items, ...items], layout });
   return items.length;

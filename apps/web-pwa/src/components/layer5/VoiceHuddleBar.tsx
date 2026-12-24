@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { ArrowUp, Mic, Volume2, VolumeX, X } from 'lucide-react';
 import {
   commandBus,
@@ -19,6 +19,7 @@ import { useLayer9Store } from '../../state/useLayer9Store';
 import { useSpatialStore } from '../../state/useSpatialStore';
 import { submitOmniComposerInput } from '../composer/composerIntentRouter';
 import { ReplyArea } from '../composer/ReplyDock';
+import { useMessageText } from '../composer/useMessageText';
 import { useListening } from './useListening';
 
 /** What people see, and the command it runs. */
@@ -69,7 +70,7 @@ export const VoiceHuddleBar = React.memo(function VoiceHuddleBar() {
   const setToast = useSpatialStore((s) => s.setToast);
   const ctx = useLayer5Store((s) => s.contexts[activeTripId]) ?? getContext(activeTripId);
 
-  const [utterance, setUtterance] = useState('');
+  const typed = useMessageText();
   const muted = useSpeechStore((s) => s.muted);
   const pause = useRef<number | undefined>(undefined);
   const voice = useListening(
@@ -139,10 +140,12 @@ export const VoiceHuddleBar = React.memo(function VoiceHuddleBar() {
     setToast('Go ahead, Oasis is listening');
   };
 
-  const runReflex = (phrase: string, commandSource: 'voice' | 'text' = 'text') => {
+  const runReflex = (phrase: string, commandSource: 'voice' | 'text' = 'text', pasted?: string) => {
     const trimmed = phrase.trim();
     if (!trimmed) return;
-    setUtterance('');
+    typed.clear();
+    // Pasted text is something to read, never a command.
+    if (pasted !== undefined) return void submitOmniComposerInput({ text: trimmed, pasted, target: 'grid:@oasis', commandSource });
     const numbered = resolveNumberedVoiceCommand(trimmed);
     if (numbered && useLayer9Store.getState().numberedOverlayOpen && useLayer9Store.getState().runNumberedVoiceUtterance(trimmed)) return;
     if (runInstant(trimmed)) return;
@@ -236,20 +239,15 @@ export const VoiceHuddleBar = React.memo(function VoiceHuddleBar() {
       <ReplyArea showSuggested={false} className="rounded-xl border border-line bg-surface py-1.5 pl-3 pr-1.5" />
 
       <form
-        onSubmit={(e) => { e.preventDefault(); runReflex(utterance); }}
-        className="flex items-center rounded-full border border-line-strong bg-surface p-0.5 pl-3 focus-within:border-ink"
+        onSubmit={(e) => { e.preventDefault(); runReflex(typed.text, 'text', typed.pasted); }}
+        className="flex items-center rounded-[17px] border border-line-strong bg-surface p-0.5 pl-3 focus-within:border-ink"
       >
-        <input
+        <textarea
+          {...typed.field}
           id="voice-text"
-          type="text"
-          value={utterance}
-          onChange={(e) => {
-            stopSpeaking();
-            setUtterance(e.target.value);
-          }}
           placeholder="Or type it"
           aria-label="Type a command or question"
-          className="h-7 min-w-0 flex-1 bg-transparent text-[13px] outline-none placeholder:text-muted pointer-coarse:-my-1.5 pointer-coarse:h-10 pointer-coarse:text-[16px]"
+          className="quiet-scroll max-h-24 min-w-0 flex-1 resize-none bg-transparent py-1 text-[13px] leading-5 outline-none not-placeholder-shown:field-sizing-content placeholder:text-muted pointer-coarse:-my-1.5 pointer-coarse:py-2 pointer-coarse:text-[16px] pointer-coarse:leading-6"
         />
         <button type="submit" aria-label="Run" className="btn-glass flex h-7 w-7 pointer-coarse:ml-1.5 items-center justify-center cursor-pointer">
           <ArrowUp className="h-4 w-4" />

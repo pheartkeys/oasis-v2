@@ -106,13 +106,14 @@ export function buildMicroQuantileTreemap(
     constitution: req.constitution,
   });
 
-  const eliminatedSet = req.eliminatedIds?.length ? new Set(req.eliminatedIds) : null;
+  const skipped = new Set([...(req.eliminatedIds ?? []), ...(req.attention?.hiddenIds ?? [])]);
+  const only = req.attention?.onlyIds && new Set(req.attention.onlyIds);
   let matchedCount = 0;
   const candidates: Omit<ScoredNode, 'attention' | 'xPosition' | 'yPosition'>[] = [];
 
   for (let i = 0; i < req.items.length; i++) {
     const item = req.items[i];
-    if (eliminatedSet?.has(item.id)) continue;
+    if (skipped.has(item.id) || (only && !only.has(item.id))) continue;
     const ev = evalOut.evaluations[i];
     const matches = matchesFilters(item, req.filters, req.effectiveCostMode) && ev.isFeasible;
     if (matches) matchedCount += 1;

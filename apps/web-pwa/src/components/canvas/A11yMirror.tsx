@@ -7,8 +7,10 @@ import {
   type MosaicItem,
 } from '@oasis/shared';
 import { useTripRegistryStore } from '../../runtime/tripRegistry';
+import { reasonToShow } from '../../state/attentionSignals';
 import { useGovernanceUiStore } from '../../state/useGovernanceUiStore';
 import { useLayer5Store } from '../../state/useLayer5Store';
+import { useLayer9Store } from '../../state/useLayer9Store';
 import { useSpatialStore } from '../../state/useSpatialStore';
 
 export interface A11yMirrorEntry {
@@ -50,6 +52,8 @@ export const A11yMirror = React.memo(function A11yMirror({
   const registryRevision = useTripRegistryStore((s) => s.registryRevision);
   const threadRevision = useGovernanceUiStore((s) => s.threadRevision);
   const activeDisruption = useLayer5Store((s) => s.contexts[activeTripId]?.activeDisruption ?? null);
+  const badgesShown = useLayer5Store((s) => s.voiceBarOpen);
+  const numbered = useLayer9Store((s) => (badgesShown || s.numberedOverlayOpen ? s.numberedTargets : null));
 
   const visibleEntries = useMemo<A11yMirrorEntry[]>(() => {
     if (propEntries) return [...propEntries];
@@ -77,6 +81,11 @@ export const A11yMirror = React.memo(function A11yMirror({
   }, [camera.scale, camera.x, camera.y, layout.tiles, propEntries, propItems, propRects, storeItems, viewport.height, viewport.width]);
 
   const rects = useMemo(() => visibleEntries.map((e) => e.rect), [visibleEntries]);
+  // The card that matters most is read first, as it is the one people see first.
+  const readingOrder = useMemo(
+    () => [...visibleEntries].sort((a, b) => Number(b.rect.attention?.lead ?? false) - Number(a.rect.attention?.lead ?? false)),
+    [visibleEntries],
+  );
   const roomSnap = useMemo(() => {
     void registryRevision;
     void threadRevision;
@@ -104,7 +113,7 @@ export const A11yMirror = React.memo(function A11yMirror({
   return (
     <div ref={gridRef} role="grid" aria-label="Oasis Spatial Travel Mosaic Accessibility Mirror" data-testid="a11y-mirror-grid" className="sr-only">
       <div role="row">
-        {visibleEntries.map(({ rect, item }) => {
+        {readingOrder.map(({ rect, item }) => {
           const cardLod = resolveCardLodStage({ cameraStage: lodStage, scale: committedScale, rectWidth: rect.width, rectHeight: rect.height, atGridCap });
           const voteRec = roomSnap.votes[item.id];
           const upvotes = voteRec?.upvotes.length ?? 0, vetoes = voteRec?.vetoes.length ?? 0;
@@ -120,8 +129,13 @@ export const A11yMirror = React.memo(function A11yMirror({
                 ? `Audible disrupted (${activeDisruption.headline})`
                 : `Crisis triage active (${activeDisruption.kind.replace('_', ' ')})`;
 
+          const number = numbered?.find((t) => t.id === item.id)?.index;
+
           const ariaLabel = [
             item.title,
+            number && `Number ${number}`,
+            rect.attention?.lead && 'Matters most right now',
+            reasonToShow(rect.attention),
             `Stage ${cardLod}`,
             `Effective $${item.effectiveCost.toLocaleString()} / Retail $${item.price.toLocaleString()}`,
             `Role ${rect.portfolioRole.replace(/_/g, ' ')}`,
@@ -129,7 +143,7 @@ export const A11yMirror = React.memo(function A11yMirror({
             `Polls ${pollCount}${pollCount > 0 ? ` (${pollVotes} responses)` : ''}`,
             `QR Pass ${qrCode}`,
             audibleStatus,
-          ].join(' · ');
+          ].filter(Boolean).join(' · ');
 
           return (
             <button

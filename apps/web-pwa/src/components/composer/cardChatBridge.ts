@@ -29,6 +29,13 @@ export const ROOM_PARTICIPANTS: readonly RoomParticipant[] = [
   { id: '@concierge', name: '@concierge', handle: '@concierge', kind: 'bot', roleLabel: 'On-Trip Audibles Bot', avatarColor: '#818CF8' },
 ];
 
+export function targetName(target: ComposerTargetId): string {
+  if (target === 'grid:@oasis') return 'Oasis';
+  return target.startsWith('dm:') ? ROOM_PARTICIPANTS.find((p) => `dm:${p.id}` === target)?.name ?? target.slice(3) : target;
+}
+
+export const messageBox = (): HTMLTextAreaElement | null => document.querySelector('[data-testid="composer-input"]');
+
 export function toCardTokenPayload(item: MosaicItem): EmbeddedCardTokenPayload {
   return {
     itemId: item.id,

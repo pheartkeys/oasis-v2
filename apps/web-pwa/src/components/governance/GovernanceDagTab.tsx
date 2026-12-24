@@ -75,7 +75,7 @@ export const GovernanceDagTab = React.memo(function GovernanceDagTab() {
             type="button"
             disabled={running}
             onClick={() => void runDemoDag()}
-            className="btn-primary inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[13px] cursor-pointer"
+            className="btn-glass inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[13px] cursor-pointer"
           >
             <Play className="h-3.5 w-3.5" />
             {running ? 'Running…' : 'Run a sample request'}

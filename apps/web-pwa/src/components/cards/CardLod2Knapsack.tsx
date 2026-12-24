@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { ArrowLeftRight, Pin, ShieldCheck, Star, X } from 'lucide-react';
+import { Pin, ShieldCheck, Star, Zap } from 'lucide-react';
 import {
   allocateCardWidgets,
   computeCardFrame,
@@ -17,6 +17,7 @@ import {
   type ViewMode,
 } from '@oasis/shared';
 import { useTripRegistryStore } from '../../runtime/tripRegistry';
+import { reasonToShow } from '../../state/attentionSignals';
 import { useLayer4Store } from '../../state/useLayer4Store';
 import { useLayer6Store } from '../../state/useLayer6Store';
 import { useLayer8Store } from '../../state/useLayer8Store';
@@ -29,7 +30,8 @@ import {
   TraitPhysicsSpecRow,
   WalkTransitDriveMiniMap,
 } from './CardMicroWidgets';
-import { MemberPill, PHOTO_BTN, ShortlistButton, StatusPill, VerticalPill } from './cardLabels';
+import { actionRowsPx, CardActionIcons, CardActionRow, useCardActions } from './CardActionRow';
+import { MemberPill, StatusPill, VerticalPill } from './cardLabels';
 import { DecodedGlassImage } from './DecodedGlassImage';
 import { SponsoredCardBadge } from '../marketplace/SponsoredCardBadge';
 import {
@@ -113,13 +115,23 @@ export const CardLod2Knapsack = React.memo(function CardLod2Knapsack({
     [isFrontstageLocked, rect.attributions],
   );
 
+  const frame = computeCardFrame(widthPx, heightPx);
+  const reason = reasonToShow(rect.attention);
+  const actions = useCardActions(
+    item, rect.attention, frame.panelWidthPx - 26, frame.panelHeightPx - (frame.photoBeside ? 140 : 84) - (reason ? 26 : 0),
+  );
+  const addInRow = actions.labelled.includes('add_to_trip');
+  const handlers = { item, isPinned, isShortlisted, isInCompareTray, onToggleCompare, onEliminate, onQuickPin };
+  // The details pack into what the reason and the action row leave. Under a photo, height is shared with that photo.
+  const reserved = (actionRowsPx(actions.rows) + (reason ? 26 : 0)) / (frame.photoBeside ? 1 : 0.62);
+  const packH = heightPx - reserved;
+  const packW = frame.photoBeside ? widthPx : Math.min(widthPx, packH * 1.59);
   const allocation = useMemo(
-    () => allocateCardWidgets(widthPx, heightPx, cardStage, item, saliencePolicy, { archetypeId, viewMode, subTriggers }),
-    [widthPx, heightPx, cardStage, item, saliencePolicy, archetypeId, viewMode, subTriggers],
+    () => allocateCardWidgets(packW, packH, cardStage, item, saliencePolicy, { archetypeId, viewMode, subTriggers }),
+    [packW, packH, cardStage, item, saliencePolicy, archetypeId, viewMode, subTriggers],
   );
 
-  const displayPrice = effectiveCostMode ? item.effectiveCost : item.price;
-  const frame = computeCardFrame(widthPx, heightPx);
+  const displayPrice = Math.max(0, (effectiveCostMode ? item.effectiveCost : item.price) - (actions.previewed?.saving ?? 0));
   const showCompareText = widthPx >= (frame.photoBeside ? 480 : 380);
   const kindPills = (
     <>
@@ -133,10 +145,20 @@ export const CardLod2Knapsack = React.memo(function CardLod2Knapsack({
       {item.rating.toFixed(2)}
     </span>
   );
-  const price = <span className="font-mono-tabular text-[16px] font-bold text-ink">${displayPrice.toLocaleString()}</span>;
-  const addToTrip = (
+  const price = (
+    <span className="whitespace-nowrap font-mono-tabular text-[16px] font-bold text-ink">
+      ${displayPrice.toLocaleString()}
+      {actions.previewed && <span className="ml-1 text-[12px] font-medium text-ink-soft">on {actions.previewed.label}</span>}
+    </span>
+  );
+  const why = reason && (
+    <div className="flex shrink-0 items-center gap-1 text-[12px] font-semibold text-ink"><Zap className="h-3 w-3 shrink-0" /><span className="truncate">{reason}</span></div>
+  );
+  const actionRow = <CardActionRow handlers={handlers} actions={actions} main={rect.attention?.lead ?? false} />;
+  const addToTrip = !addInRow && (
     <button
       type="button"
+      aria-label={`${isPinned ? 'In trip' : 'Add to trip'}: ${item.title}`}
       onClick={(e) => {
         e.stopPropagation();
         onQuickPin(item);
@@ -157,7 +179,7 @@ export const CardLod2Knapsack = React.memo(function CardLod2Knapsack({
         style={frame.photoBeside ? { width: frame.photoPx } : { flex: `1 0 ${frame.photoPx}px`, minHeight: 0 }}
       >
         <div className={`flex gap-1.5 p-2.5 ${frame.photoBeside ? 'flex-col-reverse items-end' : 'items-start justify-between'}`}>
-          <div className={`flex min-w-0 flex-wrap items-center gap-1 ${frame.photoBeside ? 'justify-end' : ''}`}>
+          <div className={`flex min-w-0 flex-wrap items-center gap-1 overflow-hidden ${frame.photoBeside ? 'justify-end' : ''}`}>
             {!frame.photoBeside && kindPills}
             {isShortlisted && (
               <StatusPill testId="card-shortlisted-badge" tone="bg-chip text-ink">
@@ -187,35 +209,11 @@ export const CardLod2Knapsack = React.memo(function CardLod2Knapsack({
           </div>
 
           <div className="flex shrink-0 items-center gap-1">
-            <ShortlistButton item={item} active={isShortlisted} />
-            <button
-              type="button"
-              aria-label={isInCompareTray ? `Remove ${item.title} from compare` : `Add ${item.title} to compare`}
-              onClick={(e) => {
-                e.stopPropagation();
-                onToggleCompare(item.id);
-              }}
-              className={`inline-flex h-7 min-w-7 items-center justify-center gap-1 rounded-full ${showCompareText ? 'px-2.5' : ''} text-[12px] font-semibold border cursor-pointer ${
-                isInCompareTray
-                  ? 'border-sky-300 bg-sky-300 text-night'
-                  : 'border-line bg-chip text-ink hover:border-line-strong hover:bg-[rgb(9_14_19/0.88)]'
-              }`}
-            >
-              <ArrowLeftRight className="h-3 w-3" />
-              {showCompareText && (isInCompareTray ? 'Comparing' : 'Compare')}
-            </button>
-            <button
-              type="button"
-              aria-label={`Dismiss ${item.title}`}
-              title="Not for me"
-              onClick={(e) => {
-                e.stopPropagation();
-                onEliminate(item.id);
-              }}
-              className={PHOTO_BTN}
-            >
-              <X className="h-3.5 w-3.5" />
-            </button>
+            <CardActionIcons
+              handlers={handlers}
+              actions={{ ...actions, icons: actions.icons.filter((id) => id !== 'add_to_trip') }}
+              compareText={showCompareText}
+            />
           </div>
         </div>
 
@@ -273,12 +271,21 @@ export const CardLod2Knapsack = React.memo(function CardLod2Knapsack({
           {allocation.widgetIds.has('TraitPhysicsRow') && <TraitPhysicsSpecRow item={item} />}
           {allocation.widgetIds.has('MiniNeighborhoodMap') && <WalkTransitDriveMiniMap map={item.miniMap} />}
         </div>
-        {frame.photoBeside && (
-          <div className="mt-auto flex shrink-0 items-center gap-2.5">
-            {addToTrip}
-            {price}
-            {rating}
+        {frame.photoBeside ? (
+          <div className="mt-auto flex shrink-0 flex-col gap-2">
+            {why}
+            <div className="flex items-center gap-2.5">
+              {addToTrip}
+              {price}
+              {rating}
+            </div>
+            {actionRow}
           </div>
+        ) : (
+          <>
+            {why}
+            {actionRow}
+          </>
         )}
       </div>
     </div>

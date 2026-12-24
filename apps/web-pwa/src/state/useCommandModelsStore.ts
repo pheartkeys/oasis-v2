@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import {
   COMMAND_KINDS,
   SUBSCRIPTION_IDS,
+  SUBSCRIPTION_META,
   suggestAssignments,
   type CommandKind,
   type CommandModelAssignments,
@@ -238,6 +239,50 @@ export const useCommandModelsStore = create<CommandModelsState>((set, get) => {
 export function getChoice(kind: CommandKind): CommandModelChoice | null {
   const { subscriptions, saved } = useCommandModelsStore.getState();
   return resolveChoices(subscriptions, saved)[kind].choice;
+}
+
+/** The name of a connected subscription that is still starting: the one picked for this kind, if it is among them. */
+export function startingName(kind: CommandKind): string | null {
+  const { subscriptions, saved, checking } = useCommandModelsStore.getState();
+  const starting = subscriptions.filter((s) => s.connected && s.status !== 'ready' && checking[s.id] !== false);
+  const one = starting.find((s) => s.id === saved[kind]?.subscription) ?? starting[0];
+  return one ? SUBSCRIPTION_META[one.id].name : null;
+}
+
+/** True until the Mac app has said, for the first time, which subscriptions there are. */
+export const stillListing = (s: CommandModelsState): boolean => getSubscriptionsBridge() !== null && !s.loaded && !s.listError;
+
+/**
+ * `getChoice`, with patience. ChatGPT needs about ten seconds to start, so right after a launch this waits for the
+ * check that is already running. It ends as soon as any subscription can answer, none is starting any more, `signal`
+ * fires or the time is up.
+ */
+export function waitForChoice(
+  kind: CommandKind, signal: AbortSignal, ms: number, onStarting: (name: string) => void,
+): Promise<CommandModelChoice | null> {
+  return new Promise((resolve) => {
+    let over = signal.aborted;
+    const look = () => {
+      const choice = getChoice(kind);
+      const name = startingName(kind);
+      if (!choice && !over && (name || stillListing(useCommandModelsStore.getState()))) {
+        if (name) onStarting(name);
+        return;
+      }
+      unsubscribe();
+      clearTimeout(timer);
+      signal.removeEventListener('abort', giveUp);
+      resolve(choice);
+    };
+    const giveUp = () => {
+      over = true;
+      look();
+    };
+    const unsubscribe = useCommandModelsStore.subscribe(look);
+    const timer = setTimeout(giveUp, ms);
+    signal.addEventListener('abort', giveUp);
+    look();
+  });
 }
 
 // Asked once at start, so commands have their models before this screen is ever opened. Each connected

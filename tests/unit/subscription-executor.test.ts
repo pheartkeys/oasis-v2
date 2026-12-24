@@ -270,7 +270,7 @@ describe('model replies', () => {
     };
     const reply = ['say "Here are two."', 'point #1 "Near gate {"', 'highlight #1 #2', '{"shortReply":"draft"}',
       '```json', JSON.stringify(answer, null, 2), '```', '{"shortReply":"incomplete'].join('\n');
-    expect(parseModelReply('small_fast', reply, y)).toEqual({ ...y, ...answer });
+    expect(parseModelReply('small_fast', reply, y)).toEqual({ ...y, ...answer, filters: undefined }); // nothing reads a model's filters
     expect(parseModelReply('frontier_reasoning', 'open #1\n{"summary":"Ready"}', z)).toEqual({ ...z, summary: 'Ready' });
   });
 
@@ -363,7 +363,7 @@ describe('model replies', () => {
     const text = JSON.stringify({
       unknown: 'discard', intentMode: 'other', velocityMode: false, scarcityAnchor: 4, subTriggers: 'no',
       activeTraits: [3, 'group_mediation'], hasConstraintConflict: 'false', needsFrontierEscalation: 1,
-      filters: [], spatialSteer: { xAxis: 'junk', yAxis: 'rating', searchMode: 'bad', effectiveCostMode: 0, unknown: true },
+      filters: { maxPrice: 1 }, spatialSteer: { xAxis: 'junk', yAxis: 'rating', searchMode: 'bad', effectiveCostMode: 0, unknown: true },
       salienceNudges: { rating: 100, effectiveCost: -100, invalid: '0.1', constructor: 1 },
       mosaicPriorities: [null, { ref: '#1', reason: 'bad', urgency: '1' }, { ...priority, urgency: -5 },
         ...Array(9).fill(priority)],
@@ -376,6 +376,12 @@ describe('model replies', () => {
     });
   });
 
+  it('drops a reason with a web address in it, also when the cut would hide the address', () => {
+    const reasons = ['Pay at evil.example', `${'a'.repeat(54)} evil.example`, 'Closes at 7.30pm'];
+    const text = JSON.stringify({ mosaicPriorities: reasons.map((reason) => ({ ref: '#1', urgency: 1, reason })) });
+    expect(parseModelReply('small_fast', text, y).mosaicPriorities!.map((p) => p.reason)).toEqual(['', '', 'Closes at 7.30pm']);
+  });
+
   it('accepts only well-typed decision fields and never lowers approval', () => {
     const text = JSON.stringify({
       tier3GateRequired: false, summary: 42, decisionKind: 'unknown', hasConstraintConflict: true,
@@ -384,7 +390,7 @@ describe('model replies', () => {
       mosaicPriorities: [{ ref: 'hotel-a', urgency: 0.7, reason: 'Closes soon' }],
     });
     expect(parseModelReply('frontier_reasoning', text, z)).toEqual({
-      ...z, hasConstraintConflict: true, recommendations: [{ rank: 1 }], mcpActions: [{ tool: 'guide_highlight' }],
+      ...z, hasConstraintConflict: true, // nothing reads a model's recommendations, actions or drafts
       confidence: 1, mosaicPriorities: [{ ref: 'hotel-a', urgency: 0.7, reason: 'Closes soon' }],
     });
     expect(parseModelReply('frontier_reasoning', '{"tier3GateRequired":true}',

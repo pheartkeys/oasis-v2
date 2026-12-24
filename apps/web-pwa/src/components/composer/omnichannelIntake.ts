@@ -11,6 +11,7 @@ import {
 import { tripLayoutLruCache } from '../../runtime/lruLayoutCache';
 import { telemetryQueue } from '../../runtime/telemetryQueue';
 import { useTripRegistryStore } from '../../runtime/tripRegistry';
+import { buildAttentionContext } from '../../state/attentionSignals';
 import { useGovernanceUiStore } from '../../state/useGovernanceUiStore';
 import { useSpatialStore } from '../../state/useSpatialStore';
 import { toCardTokenPayload } from './cardChatBridge';
@@ -242,6 +243,7 @@ export function ingestOmnichannelPayload(input: IngestOmnichannelInput): {
     eliminatedIds: sp.eliminatedIds,
     constitution: sp.tripDna.tripConstitution,
     saliencePolicy: sp.saliencePolicy,
+    attention: buildAttentionContext(),
     density: sp.density,
   });
 

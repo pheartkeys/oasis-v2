@@ -36,6 +36,7 @@ function fakeBridge() {
             resolve({ ok: true, text, modelId: req.choice.modelId, stopReason: 'end_turn', firstTokenMs: 1, totalMs: 2, ...over }),
         });
       }),
+    prewarm: async () => {},
     cancel: async (id?: string) => void cancelled.push(id),
     onChunk: (h: (e: { requestId: string; text: string }) => void) => {
       handlers.add(h);
@@ -63,7 +64,7 @@ export const mode = (m: AgentExecutionMode) => useGovernanceUiStore.getState().s
 export const ask = (text: string, commandSource?: 'voice' | 'text') => submitOmniComposerInput({ text, target: 'grid:@oasis', commandSource });
 
 export function useModels(infos: SubscriptionInfo[]) {
-  useCommandModelsStore.setState({ subscriptions: infos, saved: { voice: null, utility: null, reasoning: null } });
+  useCommandModelsStore.setState({ subscriptions: infos, loaded: true, listError: null, checking: {}, saved: { voice: null, utility: null, reasoning: null } });
 }
 
 /** A fresh trip with Gemini connected, four numbered cards, and nothing on screen. */

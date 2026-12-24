@@ -215,7 +215,7 @@ export const AccountsPoolTab = React.memo(function AccountsPoolTab() {
           <span aria-live="polite" className="text-[12px] text-ink">{vaultSavedNotice ?? ''}</span>
           <button
             type="submit"
-            className="btn-primary inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[13px] cursor-pointer shrink-0"
+            className="btn-glass inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[13px] cursor-pointer shrink-0"
           >
             <Plus className="h-3.5 w-3.5" />
             Add Account
