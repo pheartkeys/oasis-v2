@@ -61,8 +61,8 @@ export const YAxisRuler = React.memo(function YAxisRuler() {
         </select>
       </label>
 
-      {/* Numbers float at their height on the screen; the box starts under the picker (1.25rem) and fades out any that would cover it. */}
-      <div data-testid="y-axis-ticks" className="relative w-24 flex-1 overflow-hidden mask-y-from-[calc(100%-0.75rem)]">
+      {/* Numbers float at their height on the screen; the box starts under the picker (1.25rem) and clips any that would cover it. */}
+      <div data-testid="y-axis-ticks" className="relative w-24 flex-1 overflow-hidden">
         {ticks.map((tick) => (
           <span
             key={`y-tick-${tick.index}`}

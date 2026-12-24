@@ -45,6 +45,8 @@
   /* Room the side panel takes, and how high the zoom buttons sit: above the message box, or beside it when there's room. */
   --dock: 0rem;
   --zoom-y: calc(var(--hud-bottom) + 3rem);
+  /* Where sheets, notes and the voice bar rest: above the message box, and above the zoom row when that sits on top of it. */
+  --hud-above: max(calc(var(--zoom-y) + 2.25rem), calc(var(--hud-bottom) + 3rem));
 }
 
 /* Touch screens: the bottom axis's pickers get a full 40px row to tap in, and the header's two rows sit 12px apart. */

@@ -299,3 +299,41 @@ test('touch: every small control has its own 40px place to tap, and the search b
     await context.close();
   }
 });
+
+test('things that open above the message box leave the zoom buttons and the savings pill free', async ({ page }) => {
+  const errors = await openMosaic(page);
+  for (const width of [390, 768, 1080, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    const clear = async (what: string, el: ReturnType<Page['locator']>) => {
+      await expect(el).toBeVisible();
+      const a = (await el.boundingBox())!;
+      for (const other of [page.getByRole('group', { name: 'Zoom' }), page.locator('[data-testid="opportunity-pills"] > summary')]) {
+        const b = (await other.boundingBox())!;
+        expect(a.x >= b.x + b.width || a.x + a.width <= b.x || a.y >= b.y + b.height || a.y + a.height <= b.y, `${what} at ${width}`).toBe(true);
+      }
+    };
+    await page.getByTestId('composer-plus-btn').click();
+    await page.getByRole('button', { name: /^Messages \(/ }).click();
+    await clear('messages sheet', page.getByRole('region', { name: /Thread$/ }));
+    await page.getByRole('button', { name: 'Close Thread Drawer' }).click();
+
+    await page.getByTestId('composer-voice-btn').click();
+    await clear('voice bar', page.getByTestId('voice-huddle-bar'));
+    await page.getByRole('button', { name: 'Close voice' }).click();
+    await expect(page.getByTestId('voice-huddle-bar')).toBeHidden();
+
+    // A remove button that nothing floats over.
+    const remove = page.locator('[data-testid="spatial-world"] > [data-item-id] button[aria-label^="Dismiss "]');
+    const free = await remove.evaluateAll((all) => all.findIndex((b) => {
+      const r = b.getBoundingClientRect();
+      const x = r.left + r.width / 2;
+      const y = r.top + r.height / 2;
+      return y > 140 && y < 500 && x > 110 && x < innerWidth - 20 && b.contains(document.elementFromPoint(x, y));
+    }));
+    expect(free, `a card to remove at ${width}`).toBeGreaterThanOrEqual(0);
+    await remove.nth(free).click();
+    await clear('removed-card note', page.getByTestId('elimination-toast').locator('> div'));
+    await page.getByTestId('elimination-toast').getByRole('button').first().click();
+  }
+  expect(errors).toEqual([]);
+});
