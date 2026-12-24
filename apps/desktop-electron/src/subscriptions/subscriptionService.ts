@@ -109,7 +109,7 @@ export class SubscriptionService {
 
   /** Empty when the model has no such setting, or when the program can't say. */
   async efforts(id: SubscriptionId, modelId: string): Promise<SubscriptionEffort[]> {
-    if (!this.connected.has(id)) return [];
+    if (!this.usable(id)) return [];
     const key = `${id} ${modelId}`;
     const known = this.knownEfforts.get(key);
     if (known) return known;
@@ -126,7 +126,7 @@ export class SubscriptionService {
   }
 
   async prewarm(choice: CommandModelChoice): Promise<void> {
-    if (this.connected.has(choice.subscription)) await this.pool.keep(choice);
+    if (this.usable(choice.subscription)) await this.pool.keep(choice);
   }
 
   async prompt(req: SubscriptionPromptRequest, onChunk: (text: string) => void): Promise<SubscriptionPromptResult> {
@@ -147,6 +147,7 @@ export class SubscriptionService {
       totalMs: Date.now() - startedAt,
       ...(error ? { error } : {}),
     });
+    if (this.running.get(id)?.connecting) return result(null, `Still connecting to ${name}. Try again in a moment.`);
     if (!this.connected.has(id)) return result(null, `Connect ${name} first.`);
     if (this.turns.has(requestId)) return result(null, 'That request is already running.');
 
@@ -221,7 +222,7 @@ export class SubscriptionService {
       });
       if (used && !used.agent.stopped) {
         this.pool.touch(used.agent);
-        void this.pool.keep(choice);
+        void this.prewarm(choice);
       }
     }
   }
@@ -259,6 +260,11 @@ export class SubscriptionService {
       detail: `${name} needs a small connector to work with Oasis.`,
       connector: { name: connector.name, version: connector.version },
     };
+  }
+
+  /** Not while the person is connecting: a request that fails could stop the program they are signing in with. */
+  private usable(id: SubscriptionId): boolean {
+    return this.connected.has(id) && !this.running.get(id)?.connecting;
   }
 
   private renew(id: SubscriptionId): void {

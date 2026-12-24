@@ -49,6 +49,15 @@ const NO_LIMIT: Limit = { until: Infinity, skip: () => false };
 /** How long a request that is sent now may take. */
 const timeLeft = (until: number, most = SETUP_MS): number => Math.max(1, Math.min(most, until - Date.now()));
 
+/** The same promise, given up on at `until`. */
+const inTime = <T>(work: Promise<T>, until: number): Promise<T> => {
+  let timer: NodeJS.Timeout;
+  const late = new Promise<never>((_resolve, reject) => {
+    timer = setTimeout(() => reject(new AcpError(TOO_SLOW)), timeLeft(until));
+  });
+  return Promise.race([work, late]).finally(() => clearTimeout(timer));
+};
+
 const removeDir = (dir: string): void => {
   try {
     fs.rmSync(dir, { recursive: true, force: true });
@@ -63,7 +72,10 @@ export class AgentPool {
   cancelGraceMs = 5_000;
   /** All of connecting, with the sign-in in the browser. */
   signInMs = 5 * 60_000;
-  /** Opening a session in a program that does one thing at a time, because the next in line waits for it. */
+  /**
+   * Starting a program that does one thing at a time and opening a session in it, because the next in line waits for
+   * that. Cursor took 3 seconds for both, and a prompt that waited this long still has half its usual time.
+   */
   setupMs = 10_000;
 
   private readonly workDir: string;
@@ -229,6 +241,7 @@ export class AgentPool {
     const skip = (): boolean => !this.isConnected(id) || (shared && cancelled());
     const setUp = async (): Promise<Session> => {
       await before;
+      const limit = { until: shared ? Date.now() + this.setupMs : Infinity, skip };
       const kept = await spare?.catch(() => null);
       const own = kept && !kept.agent.stopped ? kept : null;
       if (skip()) {
@@ -236,9 +249,8 @@ export class AgentPool {
         throw new AcpError(STOPPED);
       }
       const agent = this.get(id);
-      await agent.ready;
-      const limit = { until: shared ? Date.now() + this.setupMs : Infinity, skip };
       try {
+        await inTime(agent.ready, limit.until);
         const session = own ?? (await this.newSession(agent, limit));
         if (!own || (shared && agent.chosen !== keyOf(choice))) await this.choose(session, choice, limit, own !== null);
         return session;

@@ -52,7 +52,6 @@ function parsePrompt(value: unknown): SubscriptionPromptRequest {
   };
 }
 
-/** Only Oasis's own page may spend the person's subscriptions, even if the window is ever sent elsewhere. */
 function isOwnPage(url: string, page: string): boolean {
   try {
     if (!page.startsWith('http')) return fileURLToPath(url) === page;
@@ -61,6 +60,14 @@ function isOwnPage(url: string, page: string): boolean {
   } catch {
     return false;
   }
+}
+
+/**
+ * Throws unless the call comes from Oasis's own page, in the window's main frame. Only that page may use the person's
+ * subscriptions, secrets and accounts, even if the window is ever sent elsewhere.
+ */
+export function assertOwnPage({ sender, senderFrame }: IpcMainInvokeEvent, page: string): void {
+  if (!senderFrame || senderFrame !== sender.mainFrame || !isOwnPage(senderFrame.url, page)) throw new Error('Not allowed from this page');
 }
 
 /** Registers the `oasis:subscriptions:*` channels behind `window.oasisDesktop.subscriptions`. */
@@ -73,8 +80,7 @@ export function registerSubscriptionsIpcHandlers(params: RegisterSubscriptionsIp
   let disposed = false;
   const handle = (name: string, run: (event: IpcMainInvokeEvent, ...args: unknown[]) => unknown): void => {
     ipcMain.handle(`oasis:subscriptions:${name}`, async (event, ...args: unknown[]) => {
-      const frame = event.senderFrame;
-      if (!frame || frame !== event.sender.mainFrame || !isOwnPage(frame.url, page)) throw new Error('Not allowed from this page');
+      assertOwnPage(event, page);
       if (disposed) throw new Error('Oasis is closing');
       return run(event, ...args);
     });

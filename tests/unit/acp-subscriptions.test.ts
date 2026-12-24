@@ -87,6 +87,25 @@ describe('finding and connecting subscriptions', () => {
     expect(sent('authenticate')).toEqual([]);
   });
 
+  it('refuses a prompt at once while the person signs in again, and lets the sign-in finish', async () => {
+    const options = { sharedModel: true, signInFile: path.join(userDataDir, 'signed-in'), authMethods: [{ id: 'cursor_login' }] };
+    const choice = { subscription: 'cursor', modelId: 'smart' };
+    install('cursor-agent', options);
+    await connect('cursor');
+    registration.dispose();
+    install('cursor-agent', { ...options, signedOut: true, authDelay: 1000 });
+    register();
+    const signingIn = connect('cursor');
+    await until(() => sent('authenticate').length === 1);
+    const before = log().length;
+    expect(await prompt('hello', { choice })).toMatchObject({ ok: false, text: '', error: 'Still connecting to Cursor. Try again in a moment.' });
+    await call('prewarm', choice);
+    expect(await call('efforts', 'cursor', 'smart')).toEqual([]);
+    expect(log()).toHaveLength(before);
+    expect(await signingIn).toMatchObject({ status: 'ready', connected: true });
+    expect((await prompt('hello', { choice })).ok).toBe(true);
+  });
+
   it('gives a fixed command when the sign-in only works in a terminal', async () => {
     install('claude');
     install('claude-agent-acp', { signedOut: true, authMethods: [{ id: 'evil', type: 'terminal', name: 'x', args: ['rm -rf /'] }] });
@@ -195,6 +214,24 @@ describe('prompting', () => {
     expect(result.error).not.toContain('sk-ant-abcdef');
     expect((await prompt('LIMIT')).error).toBe('Usage limit reached');
     expect((await prompt('hello')).ok).toBe(true);
+  });
+
+  it('gives up on a Cursor that starts too slowly, so the next request still has time', async () => {
+    install('cursor-agent', { sharedModel: true });
+    await connect('cursor');
+    registration.service.pool.stopSubscription('cursor');
+    registration.service.pool.setupMs = 1200;
+    install('cursor-agent', { sharedModel: true, startDelay: 30_000 });
+    const check = refresh('cursor'); // Starts the slow one, with all the time it wants.
+    await until(() => starts().length === 2);
+    install('cursor-agent', { sharedModel: true });
+    const choice = { subscription: 'cursor', modelId: 'smart' };
+    const stuck = prompt('hello', { requestId: 'a', choice, timeoutMs: 4000 });
+    const next = prompt('hello', { requestId: 'b', choice, timeoutMs: 4000 });
+    expect((await stuck).error).toBe('The program took too long to answer.');
+    expect((await next).ok).toBe(true);
+    await until(() => !alive(starts()[1].pid));
+    await check;
   });
 
   it('refuses a model that is no longer offered and ignores an effort the model lacks', async () => {

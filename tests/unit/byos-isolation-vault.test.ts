@@ -21,13 +21,18 @@ import {
 import { LoopbackSignInRelay } from '../../apps/desktop-electron/src/ai/signInRelay';
 
 /** Both sides of the app joined: what the page calls arrives at the handlers in the main process. */
-const app = vi.hoisted(() => ({ page: null as unknown, handlers: new Map<string, (event: unknown, ...args: unknown[]) => unknown>() }));
+const app = vi.hoisted(() => {
+  const mainFrame = { url: 'file:///Applications/Oasis.app/dist/index.html#trip' };
+  const ownPage = { sender: { mainFrame }, senderFrame: mainFrame as unknown };
+  return { page: null as unknown, handlers: new Map<string, (event: unknown, ...args: unknown[]) => unknown>(), ownPage, event: ownPage };
+});
 vi.mock('electron', () => ({
   contextBridge: { exposeInMainWorld: (_name: string, bridge: unknown) => (app.page = bridge) },
   ipcMain: { handle: (channel: string, fn: (event: unknown, ...args: unknown[]) => unknown) => app.handlers.set(channel, fn) },
-  ipcRenderer: { invoke: async (channel: string, ...args: unknown[]) => app.handlers.get(channel)!({}, ...args), on: vi.fn(), removeListener: vi.fn() },
+  ipcRenderer: { invoke: async (channel: string, ...args: unknown[]) => app.handlers.get(channel)!(app.event, ...args), on: vi.fn(), removeListener: vi.fn() },
 }));
 
+const APP_FILE = '/Applications/Oasis.app/dist/index.html';
 const tempDirs: string[] = [];
 
 function makeTempDir(prefix: string): string {
@@ -37,6 +42,7 @@ function makeTempDir(prefix: string): string {
 }
 
 afterEach(() => {
+  app.event = app.ownPage;
   while (tempDirs.length > 0) fs.rmSync(tempDirs.pop()!, { recursive: true, force: true });
 });
 
@@ -96,12 +102,43 @@ describe('obk1 AES-256-GCM SecretStorageVault & Redaction', () => {
   it('saves and removes a secret from the page', async () => {
     const vault = new SecretStorageVault(makeTempDir('oasis-page-'));
     const db = { listProviderAccounts: () => [] } as never;
-    const { dispose } = registerAiIpcHandlers({ db, vault, homeManager: {} as never, skillsRoot: makeTempDir('oasis-skills-') });
+    const { dispose } = registerAiIpcHandlers({ db, vault, homeManager: {} as never, skillsRoot: makeTempDir('oasis-skills-'), page: APP_FILE });
     await import('../../apps/desktop-electron/src/preload');
     const { ai } = app.page as { ai: { setSecret: (id: string, value: string) => Promise<unknown> } };
     expect(await ai.setSecret('CUSTOM_KEY', 'made-up')).toMatchObject({ ok: true, id: 'CUSTOM_KEY', configured: true });
     expect(vault.getSecret('CUSTOM_KEY')).toBe('made-up');
     expect(await ai.setSecret('CUSTOM_KEY', '')).toMatchObject({ ok: true, configured: false });
+    await dispose();
+  });
+
+  it('lets no other page or inner frame change a secret or an account', async () => {
+    const vault = new SecretStorageVault(makeTempDir('oasis-hostile-'));
+    vault.setSecret('KEPT', 'made-up');
+    const { dispose } = registerAiIpcHandlers({ db: { listProviderAccounts: () => [] } as never, vault, homeManager: {} as never, skillsRoot: makeTempDir('oasis-skills-'), page: APP_FILE });
+    await import('../../apps/desktop-electron/src/preload');
+    const { ai } = app.page as { ai: Record<string, (...args: unknown[]) => Promise<unknown>> };
+    const { mainFrame } = app.ownPage.sender;
+    const elsewhere = { url: 'https://evil.example/Applications/Oasis.app/dist/index.html' };
+    for (const event of [
+      { sender: { mainFrame: elsewhere }, senderFrame: elsewhere },
+      { sender: { mainFrame }, senderFrame: { ...mainFrame } },
+      { sender: { mainFrame }, senderFrame: null },
+    ]) {
+      app.event = event;
+      for (const change of [
+        () => ai.setSecret('KEPT', 'stolen'),
+        () => ai.setSecret('KEPT', ''),
+        () => ai.setSecret('PLANTED', 'stolen'),
+        () => ai.createAccount({ provider: 'anthropic', label: 'x' }),
+        () => ai.removeAccount('x'),
+        () => ai.startSignInRelay(),
+        () => ai.invokeGovernance({}),
+      ]) {
+        await expect(change(), String(change)).rejects.toThrow('Not allowed from this page');
+      }
+    }
+    expect(vault.listSecretIds()).toEqual(['KEPT']);
+    expect(vault.getSecret('KEPT')).toBe('made-up');
     await dispose();
   });
 

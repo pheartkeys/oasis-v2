@@ -203,13 +203,10 @@ if (process.argv.includes('--mcp-stdio')) {
     registerTelecomAndDigitalLifeIpcHandlers({ ipcMain, store: digitalLifeStore, vault, isSmoke });
     registerMarketplaceIpcHandlers({ ipcMain, store: marketplaceStore });
     registerConsentAndOnboardingIpcHandlers({ ipcMain, store: consentOnboardingStore });
-    const aiReg = registerAiIpcHandlers({ db: sqliteStore, vault, homeManager, skillsRoot });
+    const page = process.env.ELECTRON_START_URL || path.resolve(__dirname, '../dist/index.html');
+    const aiReg = registerAiIpcHandlers({ db: sqliteStore, vault, homeManager, skillsRoot, page });
     aiDispose = aiReg.dispose;
-    subscriptionsDispose = registerSubscriptionsIpcHandlers({
-      ipcMain,
-      userDataDir,
-      page: process.env.ELECTRON_START_URL || path.resolve(__dirname, '../dist/index.html'),
-    }).dispose;
+    subscriptionsDispose = registerSubscriptionsIpcHandlers({ ipcMain, userDataDir, page }).dispose;
 
     mcpServer = new OasisMcpServer();
     try {
