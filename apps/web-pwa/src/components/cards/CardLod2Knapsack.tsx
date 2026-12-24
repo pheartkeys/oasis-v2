@@ -158,6 +158,7 @@ export const CardLod2Knapsack = React.memo(function CardLod2Knapsack({
   const addToTrip = !addInRow && (
     <button
       type="button"
+      aria-label={`${isPinned ? 'In trip' : 'Add to trip'}: ${item.title}`}
       onClick={(e) => {
         e.stopPropagation();
         onQuickPin(item);
@@ -178,7 +179,7 @@ export const CardLod2Knapsack = React.memo(function CardLod2Knapsack({
         style={frame.photoBeside ? { width: frame.photoPx } : { flex: `1 0 ${frame.photoPx}px`, minHeight: 0 }}
       >
         <div className={`flex gap-1.5 p-2.5 ${frame.photoBeside ? 'flex-col-reverse items-end' : 'items-start justify-between'}`}>
-          <div className={`flex min-w-0 flex-wrap items-center gap-1 ${frame.photoBeside ? 'justify-end' : ''}`}>
+          <div className={`flex min-w-0 flex-wrap items-center gap-1 overflow-hidden ${frame.photoBeside ? 'justify-end' : ''}`}>
             {!frame.photoBeside && kindPills}
             {isShortlisted && (
               <StatusPill testId="card-shortlisted-badge" tone="bg-chip text-ink">

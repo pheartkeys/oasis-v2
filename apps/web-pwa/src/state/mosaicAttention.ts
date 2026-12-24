@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import {
-  commandBus, filterVisibleForViewer,
+  commandBus, isSurpriseHiddenFromViewer,
   type AttentionContext, type AttentionSignal, type CameraState, type MosaicPriority, type NumberedCard,
 } from '@oasis/shared';
 import { cameraOnCard, START_SCALE } from '../components/canvas/cameraHelpers';
@@ -12,12 +12,24 @@ import { useLayer4Store } from './useLayer4Store';
 import { useLayer5Store } from './useLayer5Store';
 import { useSpatialStore } from './useSpatialStore';
 
+const onlyShortlist = (tripId: string) => (s: ReturnType<typeof useGestureStore.getState>): string[] | undefined =>
+  s.shortlistFilterOnlyByTrip[tripId] && s.shortlistByTrip[tripId]?.length ? s.shortlistByTrip[tripId] : undefined;
+
+/** What the person at the screen may not see, and the only cards they asked to see. */
+function sight(tripId: string): Pick<AttentionContext, 'hiddenIds' | 'onlyIds'> {
+  const viewer = useTripRegistryStore.getState().activeUserId;
+  const hidden = useLayer5Store.getState().contexts[tripId]?.surprises.filter((s) => isSurpriseHiddenFromViewer(s, viewer));
+  return { hiddenIds: hidden?.length ? hidden.map((s) => s.itemId) : undefined, onlyIds: onlyShortlist(tripId)(useGestureStore.getState()) };
+}
+
 setTripFactsReader((tripId) => {
   const plan = useLayer5Store.getState().contexts[tripId];
-  const room = useTripRegistryStore.getState().runtimes.get(tripId)?.multiDoc.getPublicSnapshot();
+  const runtime = useTripRegistryStore.getState().runtimes.get(tripId);
+  const room = runtime?.multiDoc.getPublicSnapshot();
   return {
+    ...sight(tripId),
     alerts: useLayer4Store.getState().contexts[tripId]?.watcherAlerts ?? [],
-    disruption: plan?.activeDisruption ?? null,
+    disruption: (runtime?.viewMode === 'on_trip' && plan?.activeDisruption) || null,
     deadlock: plan?.deadlockResolution ?? null,
     winnerId: plan?.rankedChoiceWinnerId ?? null,
     votes: room?.votes ?? {},
@@ -34,12 +46,13 @@ export function useAttentionContext(): AttentionContext {
   const priorities = useSkillPriorities((s) => s[tripId]);
   const alerts = useLayer4Store((s) => s.contexts[tripId]?.watcherAlerts);
   const plan = useLayer5Store((s) => s.contexts[tripId]);
+  const only = useGestureStore(onlyShortlist(tripId));
   const roomRevision = useTripRegistryStore((s) => s.registryRevision);
   const threadRevision = useGovernanceUiStore((s) => s.threadRevision);
   const key = useMemo(
     () => JSON.stringify(buildAttentionContext()),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- these are what buildAttentionContext reads
-    [tripId, items, tripDna, tripSegments, priorities, alerts, plan, roomRevision, threadRevision],
+    [tripId, items, tripDna, tripSegments, priorities, alerts, plan, only, roomRevision, threadRevision],
   );
   // A new request from the person counts even if it names the same cards.
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -50,21 +63,20 @@ export function useAttentionContext(): AttentionContext {
  * Cards on screen, most important first. These are the only card numbers in Oasis: the badges people see,
  * the numbers they say ("open three") and the `#3` a model writes all come from here.
  */
-export function getNumberedCards(max = 12): NumberedCard[] {
+export function getNumberedCards(max = 24): NumberedCard[] {
   const { activeTripId, camera, effectiveCostMode, items, layout, viewport } = useSpatialStore.getState();
-  const { shortlistByTrip, shortlistFilterOnlyByTrip } = useGestureStore.getState();
-  const shortlist = shortlistFilterOnlyByTrip[activeTripId] ? shortlistByTrip[activeTripId] ?? [] : [];
+  // The layout leaves these out too, but the next one may still be on its way.
+  const { hiddenIds, onlyIds } = sight(activeTripId);
   const onScreen = (start: number, size: number, offset: number, screen: number) => {
     const middle = (start + size / 2) * camera.scale + offset;
     return middle > 0 && middle < screen;
   };
-  const shown = items.filter(({ id }) => {
-    const r = layout.rectsById[id];
-    return r && onScreen(r.x, r.width, camera.x, viewport.width) && onScreen(r.y, r.height, camera.y, viewport.height)
-      && (shortlist.length === 0 || shortlist.includes(id));
-  });
-  const surprises = useLayer5Store.getState().contexts[activeTripId]?.surprises ?? [];
-  return filterVisibleForViewer(shown, surprises, useTripRegistryStore.getState().activeUserId)
+  return items
+    .filter(({ id }) => {
+      const r = layout.rectsById[id];
+      return r && onScreen(r.x, r.width, camera.x, viewport.width) && onScreen(r.y, r.height, camera.y, viewport.height)
+        && !hiddenIds?.includes(id) && (!onlyIds || onlyIds.includes(id));
+    })
     .map((item) => ({ item, attention: layout.rectsById[item.id].attention }))
     .sort((a, b) => (a.attention?.rank ?? Infinity) - (b.attention?.rank ?? Infinity))
     .slice(0, max)

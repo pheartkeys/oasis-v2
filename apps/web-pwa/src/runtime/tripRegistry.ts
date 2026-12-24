@@ -99,10 +99,12 @@ export const useTripRegistryStore = create<TripRegistryStoreState>((set, get) =>
     if (!targetUser) return;
     saveActiveSpatialState(s.runtimes.get(s.activeTripId));
     const nextTrip = Array.from(s.runtimes.values()).find((rt) => rt.ownerUserId === userId);
+    // Layouts leave out what the person at the screen may not see, so they are built for the new one from here on.
+    set({ activeUserId: targetUser.id });
+    tripLayoutLruCache.clear();
     if (nextTrip) projectRuntime(nextTrip);
     telemetryQueue.record('user_switched', { userId, archetype: targetUser.archetype });
     set({
-      activeUserId: targetUser.id,
       activeArchetype: targetUser.archetype,
       activeTripId: nextTrip?.tripId ?? s.activeTripId,
       viewMode: nextTrip?.viewMode ?? 'planning',

@@ -1,30 +1,30 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Hash, ShieldAlert, X } from 'lucide-react';
-import type { NumberedOverlayTarget } from '@oasis/shared';
+import type { NumberedCard, NumberedOverlayTarget } from '@oasis/shared';
 import { getNumberedCards } from '../../state/mosaicAttention';
 import { useLayer5Store } from '../../state/useLayer5Store';
 import { useLayer9Store } from '../../state/useLayer9Store';
 import { useSpatialStore } from '../../state/useSpatialStore';
 
-const MAX_BADGES = 24;
 /** Badges start under this layer's own bar, which hangs below the header and can wrap to two rows. */
 const topSafePx = (): number => (document.querySelector('[data-testid="numbered-control-layer"] > div')?.getBoundingClientRect().bottom ?? 120) + 6;
 const BOTTOM_SAFE_GAP_PX = 128;
 
 /** Every badge is a card's one number from `getNumberedCards`, so what people see, say and ask about always agree. */
-function collectVisibleOverlayTargets(): NumberedOverlayTarget[] {
+function collectVisibleOverlayTargets(cards: readonly NumberedCard[]): NumberedOverlayTarget[] {
   const { layout, camera } = useSpatialStore.getState();
   const maxX = window.innerWidth - 36;
   const topSafe = topSafePx();
   const maxY = Math.max(topSafe + 20, window.innerHeight - BOTTOM_SAFE_GAP_PX);
-  return getNumberedCards(MAX_BADGES).flatMap(({ n, itemId, title }) => {
+  return cards.flatMap(({ n, itemId, title }) => {
     const card = document.querySelector(`[data-item-id="${CSS.escape(itemId)}"]`)?.getBoundingClientRect();
     const r = layout.rectsById[itemId];
+    if (!r) return [];
     const { left, top, width, height } = card ?? {
       left: r.x * camera.scale + camera.x, top: r.y * camera.scale + camera.y, width: r.width * camera.scale, height: r.height * camera.scale,
     };
-    // Under the bar or the message box there is no room on the card for its badge.
-    if (top + height < topSafe || top > maxY) return [];
+    // Under the bar or the message box there is no room on the card for its badge, and off the side there is no card.
+    if (top + height < topSafe || top > maxY || left + width < 0 || left > window.innerWidth) return [];
     return [{
       id: itemId, index: n, label: title, kind: 'card', mutating: false,
       rect: {
@@ -53,10 +53,14 @@ export const NumberedControlLayer = React.memo(function NumberedControlLayer() {
   const layout = useSpatialStore((s) => s.layout);
 
   const [cmdInput, setCmdInput] = useState('');
+  const typing = cmdInput.trim() !== '';
+  const cardsRef = useRef<NumberedCard[]>([]);
 
+  // While a command is being typed the badges move with their cards, but no number changes hands.
   const scan = useCallback(() => {
-    refreshNumberedTargets(collectVisibleOverlayTargets());
-  }, [refreshNumberedTargets]);
+    if (!typing) cardsRef.current = getNumberedCards();
+    refreshNumberedTargets(collectVisibleOverlayTargets(cardsRef.current));
+  }, [refreshNumberedTargets, typing]);
 
   useEffect(() => {
     if (!shown) return;

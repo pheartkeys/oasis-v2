@@ -332,6 +332,8 @@ export const useSpatialStore = create<SpatialStoreState>((set, get) => ({
 
   pinTripSegment: (item, opts, source = 'human') => {
     const { activeTripId, tripSegments: prev } = get();
+    // Already in the trip, and nothing new was chosen: nothing to do, so nothing to undo.
+    if (prev.some((s) => s.itemId === item.id) && Object.values(opts ?? {}).every((v) => v === undefined)) return set({ lastToast: `${item.title} is already in your trip` });
     const segment: TripSegment = {
       id: `seg-${item.id}-${Date.now()}`,
       tripId: activeTripId,
@@ -352,9 +354,7 @@ export const useSpatialStore = create<SpatialStoreState>((set, get) => ({
     };
     const next = [...prev.filter((s) => s.itemId !== item.id), segment];
     commandBus.dispatchTransaction({
-      tripId: activeTripId,
-      source,
-      kind: 'trip_dock_pin',
+      tripId: activeTripId, source, kind: 'trip_dock_pin',
       label: `Pin ${item.title}`,
       apply: () =>
         set((s) => ({

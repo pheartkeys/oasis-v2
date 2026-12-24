@@ -20,6 +20,10 @@ export interface AttentionContext {
   velocityMode: VelocityMode;
   scarcityAnchor: ScarcityAnchor;
   signals: AttentionSignal[];
+  /** Cards this person may not see, such as a surprise planned for them. They get no place at all, so no gap hints at them. */
+  hiddenIds?: string[];
+  /** The only cards that show, while the person looks at just their shortlist. */
+  onlyIds?: string[];
 }
 
 /** One-tap actions a card can offer. None of them books or pays. */

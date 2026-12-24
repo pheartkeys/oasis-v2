@@ -53,7 +53,7 @@ export const CardLod01Compact = React.memo(function CardLod01Compact({
   const displayPrice = Math.max(0, (effectiveCostMode ? item.effectiveCost : item.price) - (actions.previewed?.saving ?? 0));
   const labelByTitle = beside && heightPx >= 118;
   // The quick buttons share the top corner with the labels, so on narrower cards the labels step aside.
-  const shareTop = showActions && !beside && widthPx < 250;
+  const shareTop = showActions && !beside && widthPx < 154 + 32 * actions.icons.length;
 
   return (
     <div className={`on-photo relative flex h-full w-full overflow-hidden ${beside ? 'flex-row-reverse' : 'flex-col'}`}>
@@ -73,7 +73,7 @@ export const CardLod01Compact = React.memo(function CardLod01Compact({
 
         {showActions && (
           <div
-            className={`absolute right-2 z-10 flex gap-1 ${beside ? 'bottom-2' : 'pointer-fine:top-2 pointer-coarse:bottom-2'} transition-opacity duration-150 focus-within:opacity-100 group-hover:opacity-100 pointer-coarse:opacity-100 ${
+            className={`absolute right-2 z-10 flex gap-1 ${beside ? 'bottom-2' : `${isShortlisted || isPinned ? 'left-10' : 'left-2'} flex-wrap justify-end pointer-fine:top-2 pointer-coarse:bottom-2`} transition-opacity duration-150 focus-within:opacity-100 group-hover:opacity-100 pointer-coarse:opacity-100 ${
               lead || isInCompareTray || isShortlisted ? 'opacity-100' : 'opacity-0'
             }`}
           >

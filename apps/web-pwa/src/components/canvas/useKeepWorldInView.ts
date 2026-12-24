@@ -12,20 +12,21 @@ const STILL_MS = 250;
 
 function leadCamera(layout: TreemapLayoutResult, viewport: ViewportSize, scale: number): CameraState | null {
   const lead = layout.leadItemId ? layout.rectsById[layout.leadItemId] : null;
-  return lead ? cameraOnCard(lead, viewport, scale) : null;
+  return lead ? clampCameraToWorld(cameraOnCard(lead, viewport, scale), { layout, viewport }) : null;
 }
 const gap = (a: CameraState, b: CameraState) => Math.hypot(a.x - b.x, a.y - b.y);
 const weigh = (rating: number) => ({ rating }) as Record<SalienceDimensionKey, number>;
 
 /**
  * A trip opens on the card that matters most, and while the view rests there it follows that card: never under a
- * moving hand, a hovered card or an open one. A view the person has moved stays theirs. When a search, a filter or
+ * hand that is down or moving, a hovered card or an open one. A view the person has moved stays theirs. When a search, a filter or
  * the window resizes the mosaic, it keeps the same relative spot so results are always in front of the reader.
  */
 export function useKeepWorldInView(
   cameraRef: React.MutableRefObject<CameraState>,
   glideTargetRef: React.MutableRefObject<CameraState | null>,
   glideTo: (target: CameraState, durationMs?: number) => void,
+  cancelMotion: () => void,
 ): void {
   const tripId = useSpatialStore((s) => s.activeTripId);
   const layout = useSpatialStore((s) => s.layout);
@@ -45,16 +46,46 @@ export function useKeepWorldInView(
   const owedRef = useRef<'follow' | 'asked' | null>(null);
   /** Where the view rested when following was put off. */
   const restRef = useRef<CameraState | null>(null);
+  /** Fingers and mouse buttons that are down, anywhere on the page. */
+  const downRef = useRef(new Set<number>());
+  /** Something changed while a hand was down, so there is catching up to do. */
+  const missedRef = useRef(false);
 
-  // Before the first paint of a trip nobody has moved around in yet.
+  useEffect(() => {
+    const down = downRef.current;
+    const release = () => {
+      down.clear();
+      movedAtRef.current = performance.now();
+      if (missedRef.current) retry();
+    };
+    const track = (e: PointerEvent) => {
+      const before = down.size;
+      // The first finger or button of a gesture: whatever is still listed was let go out of sight.
+      if (e.type === 'pointerdown' && e.isPrimary) down.clear();
+      if (e.type !== 'pointercancel' && e.buttons) down.add(e.pointerId);
+      else down.delete(e.pointerId);
+      if (before && !down.size) release();
+    };
+    const types = ['pointerdown', 'pointermove', 'pointerup', 'pointercancel'] as const;
+    for (const type of types) window.addEventListener(type, track, true);
+    window.addEventListener('blur', release);
+    return () => {
+      for (const type of types) window.removeEventListener(type, track, true);
+      window.removeEventListener('blur', release);
+    };
+  }, []);
+
+  // Before the first paint of a trip nobody has moved around in yet. A move still under way belongs to the last trip.
   useLayoutEffect(() => {
     const { camera: now, layout: { leadItemId } } = useSpatialStore.getState();
+    cancelMotion();
+    cameraRef.current = now;
     const untouched = useSpatialStore.getInitialState().camera;
     if (!leadItemId || now.x !== untouched.x || now.y !== untouched.y) return;
     const start = clampCameraToWorld(startingCamera());
     placedRef.current = start;
     useSpatialStore.setState({ camera: start, committedScale: start.scale });
-  }, [tripId]);
+  }, [cameraRef, cancelMotion, tripId]);
 
   useEffect(() => {
     if (camera !== placedRef.current && !glideTargetRef.current) movedAtRef.current = performance.now();
@@ -66,6 +97,9 @@ export function useKeepWorldInView(
   }, [glideTo]);
 
   useEffect(() => {
+    // Nothing moves under a hand that is down. Letting go runs this again, with all that changed meanwhile.
+    missedRef.current = downRef.current.size > 0;
+    if (missedRef.current) return;
     const prev = prevRef.current;
     prevRef.current = { tripId, layout, viewport, asked, cardOpen };
     // Closing a card glides back to where the person was. That counts as moving, so it finishes first.

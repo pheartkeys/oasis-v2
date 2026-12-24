@@ -3,7 +3,7 @@ import { ArrowLeftRight, CalendarDays, MessageCircle, Pin, Users, X } from 'luci
 import type { CardActionId, CardAttention, ComposerTargetId, MosaicItem } from '@oasis/shared';
 import { useGovernanceUiStore } from '../../state/useGovernanceUiStore';
 import { useSpatialStore } from '../../state/useSpatialStore';
-import { toCardTokenPayload } from '../composer/cardChatBridge';
+import { messageBox, targetName, toCardTokenPayload } from '../composer/cardChatBridge';
 import { PHOTO_BTN, ShortlistButton } from './cardLabels';
 
 const ACTION_ROW_PX = 34;
@@ -41,11 +41,20 @@ export function bestDay(item: MosaicItem, checkIn: string): { label: string; sav
 }
 
 /** Puts the card in the message box for the person to send. Nothing goes out by itself. */
-function stageCard(item: MosaicItem, target: ComposerTargetId): void {
-  const box = useGovernanceUiStore.getState();
-  box.setActiveComposerTarget(target);
-  box.stageCardToken(toCardTokenPayload(item));
-  document.querySelector<HTMLInputElement>('[data-testid="composer-input"]')?.focus();
+function stageCard(item: MosaicItem, target: ComposerTargetId, byPointer: boolean): void {
+  const { activeComposerTarget, setActiveComposerTarget, stageCardToken } = useGovernanceUiStore.getState();
+  const { setToast } = useSpatialStore.getState();
+  const box = messageBox();
+  // Words written for one person never move to another.
+  if (box?.value.trim() && activeComposerTarget !== target) {
+    setToast(`Send or clear your message to ${targetName(activeComposerTarget)} first`);
+    return;
+  }
+  setActiveComposerTarget(target);
+  stageCardToken(toCardTokenPayload(item));
+  // In the box, a second or a held Enter would send. So the keyboard stays on the card, and hears where the card went.
+  if (byPointer) box?.focus();
+  else setToast(`${item.title} is in your message to ${targetName(target)}. Press M to write it`);
 }
 
 export interface CardActionHandlers {
@@ -72,10 +81,11 @@ export function useCardActions(item: MosaicItem, attention: CardAttention | unde
 }
 type CardActions = ReturnType<typeof useCardActions>;
 
-function act(run: () => void): React.MouseEventHandler {
+/** A key press on a button is a click too, one with no `detail`. */
+function act(run: (byPointer: boolean) => void): React.MouseEventHandler {
   return (e) => {
     e.stopPropagation();
-    run();
+    run(e.detail > 0);
   };
 }
 
@@ -102,12 +112,14 @@ export function CompareButton({ item, active, onToggle, text = false }: {
 function describe(id: CardActionId, h: CardActionHandlers, { day, previewed, togglePreview }: CardActions) {
   const { title } = h.item;
   switch (id) {
-    case 'add_to_trip':
-      return { Icon: Pin, text: h.isPinned ? 'In trip' : 'Add to trip', run: () => h.onQuickPin(h.item) };
+    case 'add_to_trip': {
+      const text = h.isPinned ? 'In trip' : 'Add to trip';
+      return { Icon: Pin, text, name: `${text}: ${title}`, run: () => h.onQuickPin(h.item) };
+    }
     case 'ask_group':
-      return { Icon: Users, text: 'Ask group', name: `Ask group about ${title}`, run: () => stageCard(h.item, '#trip-general') };
+      return { Icon: Users, text: 'Ask group', name: `Ask group about ${title}`, run: (byPointer: boolean) => stageCard(h.item, '#trip-general', byPointer) };
     case 'ask_oasis':
-      return { Icon: MessageCircle, text: 'Ask Oasis', name: `Ask Oasis about ${title}`, run: () => stageCard(h.item, 'grid:@oasis') };
+      return { Icon: MessageCircle, text: 'Ask Oasis', name: `Ask Oasis about ${title}`, run: (byPointer: boolean) => stageCard(h.item, 'grid:@oasis', byPointer) };
     case 'best_date': {
       const text = `${day!.label}: $${day!.saving.toLocaleString()} less`;
       return { Icon: CalendarDays, text, name: `${text}, show this price for ${title}`, pressed: Boolean(previewed), run: togglePreview };
@@ -153,7 +165,7 @@ export function CardActionIcons({ handlers: h, actions, compareText = false }: {
     if (id === 'compare') return <CompareButton key={id} item={h.item} active={h.isInCompareTray} onToggle={h.onToggleCompare} text={compareText} />;
     const { Icon, text, name, pressed, run } = describe(id, h, actions);
     return (
-      <button key={id} type="button" aria-label={name ?? `${text}: ${h.item.title}`} aria-pressed={pressed} title={text} onClick={act(run)} className={PHOTO_BTN}>
+      <button key={id} type="button" aria-label={name} aria-pressed={pressed} title={text} onClick={act(run)} className={PHOTO_BTN}>
         <Icon className="h-3.5 w-3.5" />
       </button>
     );

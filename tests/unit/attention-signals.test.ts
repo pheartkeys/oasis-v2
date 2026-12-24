@@ -60,16 +60,25 @@ describe('What Oasis knows about what matters now', () => {
     expect(buildAttentionContext().signals).toMatchObject([{ itemId: ids[1], reason: "Won your group's vote" }]);
   });
 
-  it('puts a disruption on the booked cards it touches, and works at crisis pace', () => {
+  it('puts a disruption on the booked cards it touches, and works at crisis pace, only while travelling', () => {
     sp().pinTripSegment(cardA);
     sp().pinTripSegment(cardB);
     useLayer5Store.getState().triggerDisruption('flight_delay', 165);
+    expect(buildAttentionContext()).toMatchObject({ velocityMode: sp().tripDna.velocityMode, signals: [] });
+    useTripRegistryStore.getState().setViewMode('on_trip');
     const context = buildAttentionContext();
     expect(context.velocityMode).toBe('crisis_triage');
     expect(forCard(cardA.id)[0]).toMatchObject({ band: 'anchor', urgency: 1, reason: 'Running 2h 45m late', source: 'trip' });
     expect(forCard(cardB.id)[0]).toMatchObject({ band: 'anchor', urgency: 0.8, reason: 'Check-in will be 2h 20m late' });
     const known = new Set(sp().items.map((i) => i.id));
     expect(context.signals.every((s) => known.has(s.itemId) && s.reason.length <= 60)).toBe(true);
+  });
+
+  it('never says a card is late when it is not', () => {
+    sp().pinTripSegment(cardA);
+    useTripRegistryStore.getState().setViewMode('on_trip');
+    useLayer5Store.getState().triggerDisruption('flight_delay', 0);
+    expect(forCard(cardA.id)).toEqual([]);
   });
 
   it('flags a booked place that is not step-free only when the trip needs it', () => {
@@ -87,6 +96,9 @@ describe('What Oasis knows about what matters now', () => {
     const alert = { ...ctx.watcherAlerts[0], itemId: cardA.id, severity: 'critical' as const, title: 'Points expire soon' };
     useLayer4Store.setState({ contexts: { [tripId()]: { ...ctx, watcherAlerts: [alert] } } });
     expect(buildAttentionContext().signals).toMatchObject([{ itemId: cardA.id, band: 'cliff', urgency: 0.92, reason: 'Points expire soon' }]);
+    const long = { ...alert, title: `Points for ${'a very long name '.repeat(6)}expire soon` };
+    useLayer4Store.setState({ contexts: { [tripId()]: { ...ctx, watcherAlerts: [long] } } });
+    expect(forCard(cardA.id)[0].reason).toHaveLength(60);
     useLayer4Store.setState({ contexts: { [tripId()]: ctx } });
   });
 
@@ -164,16 +176,100 @@ describe('Priorities from the trip orchestrator', () => {
   });
 });
 
+describe('Cards this person cannot see', () => {
+  const me = () => useTripRegistryStore.getState().activeUserId;
+  /** Somebody else's surprise for this person, unless `organizerId` says it is their own. */
+  const surprise = (itemId: string, organizerId = 'user-alex') => {
+    useLayer5Store.getState().addSurprisePlan(sp().items.find((i) => i.id === itemId)!, ['peer-sarah']);
+    const ctx = useLayer5Store.getState().contexts[tripId()];
+    const surprises = ctx.surprises.map((s) => ({ ...s, organizerId, hiddenFromUserIds: [me()] }));
+    useLayer5Store.setState({ contexts: { [tripId()]: { ...ctx, surprises } } });
+  };
+  const placed = () => Object.keys(sp().layout.rectsById);
+
+  it('never puts a surprise in the middle, or anywhere, in any layout, and its planner still sees it', () => {
+    const lead = sp().layout.leadItemId!;
+    surprise(lead);
+    const other = [...useTripRegistryStore.getState().runtimes.keys()].find((id) => id !== tripId())!;
+    const back = () => {
+      const here = tripId();
+      useTripRegistryStore.getState().switchTrip(other);
+      tripLayoutLruCache.clear();
+      useTripRegistryStore.getState().switchTrip(here);
+    };
+    for (const build of [relayout, () => useLayer6Store.getState().setAgencyCuratedBoost(0.2), back]) {
+      build();
+      expect(sp().layout.leadItemId).toBeTruthy();
+      expect(placed()).not.toContain(lead);
+    }
+    useLayer5Store.setState({ contexts: {} });
+    surprise(lead, me());
+    relayout();
+    expect(sp().layout.leadItemId).toBe(lead);
+  });
+
+  it('lays out only the shortlist while only that shows, with its own lead', () => {
+    const ids = [cardA.id, cardB.id, cardC.id];
+    useGestureStore.setState({ shortlistByTrip: { [tripId()]: ids }, shortlistFilterOnlyByTrip: { [tripId()]: true } });
+    relayout();
+    expect(placed().sort()).toEqual([...ids].sort());
+    expect(ids).toContain(sp().layout.leadItemId);
+    useGestureStore.setState({ shortlistByTrip: {}, shortlistFilterOnlyByTrip: { [tripId()]: true } });
+    relayout();
+    expect(placed().length).toBeGreaterThan(100);
+    useGestureStore.setState({ shortlistFilterOnlyByTrip: {} });
+  });
+
+  it('is up to date for the next person when the account changes', () => {
+    const lead = sp().layout.leadItemId!;
+    const { runtimes, switchUser } = useTripRegistryStore.getState();
+    const theirs = [...runtimes.values()].find((rt) => rt.ownerUserId === 'user-alex')!;
+    const { activeUserId } = useTripRegistryStore.getState();
+    useTripRegistryStore.getState().switchTrip(theirs.tripId);
+    surprise(lead, activeUserId);
+    useLayer5Store.setState((s) => ({
+      contexts: { [tripId()]: { ...s.contexts[tripId()], surprises: s.contexts[tripId()].surprises.map((x) => ({ ...x, hiddenFromUserIds: ['user-alex'] })) } },
+    }));
+    relayout();
+    expect(placed()).toContain(lead);
+    switchUser('user-alex');
+    expect(tripId()).toBe(theirs.tripId);
+    expect(placed()).not.toContain(lead);
+  });
+});
+
+describe('Adding a card to the trip', () => {
+  const steps = () => commandBus.getTripHistorySnapshot(tripId()).undoCount;
+
+  it('does nothing the second time, so one undo takes the card out again', () => {
+    const before = steps();
+    sp().pinTripSegment(cardA, { selectedTierName: 'Garden suite' });
+    sp().pinTripSegment(cardA);
+    sp().pinTripSegment(cardA, {}, 'voice');
+    expect(steps()).toBe(before + 1);
+    expect(sp().tripSegments).toMatchObject([{ itemId: cardA.id, selectedTierName: 'Garden suite' }]);
+    sp().undoActiveTrip();
+    expect(sp().tripSegments).toEqual([]);
+  });
+
+  it('still changes the room or the dates of a card that is in the trip', () => {
+    sp().pinTripSegment(cardA);
+    sp().pinTripSegment(cardA, { selectedTierName: 'Garden suite' });
+    expect(sp().tripSegments).toMatchObject([{ itemId: cardA.id, selectedTierName: 'Garden suite' }]);
+  });
+});
+
 describe('Numbered cards', () => {
-  it('counts the cards on screen from the most important one, twelve at most', () => {
+  it('counts the cards on screen from the most important one, 24 at most', () => {
     const list = getNumberedCards();
     expect(list.map((c) => c.n)).toEqual(list.map((_, i) => i + 1));
     expect(list[0].itemId).toBe(sp().layout.leadItemId);
     const ranks = list.map((c) => sp().layout.rectsById[c.itemId].attention!.rank);
     expect(ranks).toEqual([...ranks].sort((a, b) => a - b));
     expect(getNumberedCards(3)).toEqual(list.slice(0, 3));
-    expect(getNumberedCards(24).length).toBeGreaterThan(6);
-    expect(getNumberedCards(24).length).toBeLessThanOrEqual(24);
+    // Zoomed all the way out, more cards are on screen than get a number.
+    sp().setCamera({ x: 0, y: 0, scale: 0.35 });
+    expect(getNumberedCards()).toHaveLength(24);
     sp().setCamera({ x: 99_999, y: 0, scale: 0.92 });
     expect(getNumberedCards()).toEqual([]);
   });
@@ -195,7 +291,7 @@ describe('Numbered cards', () => {
     }));
     expect(getNumberedCards()[0].itemId).toBe(second.itemId);
     useGestureStore.setState({ shortlistByTrip: { [tripId()]: [second.itemId] }, shortlistFilterOnlyByTrip: { [tripId()]: true } });
-    expect(getNumberedCards(24).map((c) => c.itemId)).toEqual([second.itemId]);
+    expect(getNumberedCards().map((c) => c.itemId)).toEqual([second.itemId]);
     useGestureStore.setState({ shortlistByTrip: {}, shortlistFilterOnlyByTrip: {} });
   });
 });

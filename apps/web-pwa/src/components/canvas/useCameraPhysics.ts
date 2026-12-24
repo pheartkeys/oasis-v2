@@ -372,7 +372,7 @@ export function useCameraPhysics(
   useEffect(() => { committedScaleRef.current = committedScale; applyGpuTransform(cameraRef.current); }, [committedScale, applyGpuTransform]);
   useEffect(() => { lodStageRef.current = lodStage; }, [lodStage]);
   useEffect(() => { syncDynamicGridCap(cameraRef.current, true); }, [layoutTotal, viewportW, viewportH, syncDynamicGridCap]);
-  useKeepWorldInView(cameraRef, glideTargetRef, glideTo);
+  useKeepWorldInView(cameraRef, glideTargetRef, glideTo, cancelActiveMotion);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {

@@ -6,6 +6,7 @@ import {
   type LodStage,
   type MonotonicStepDirection,
   type MonotonicStepPlan,
+  type TreemapLayoutResult,
   type ViewportSize,
 } from '@oasis/shared';
 import { getWorldBounds } from '../../hooks/horizonLayout';
@@ -23,8 +24,10 @@ function clampAxis(offset: number, min: number, max: number, scale: number, view
 }
 
 /** Keeps the mosaic on screen: panning stops at its edges, and a mosaic smaller than the screen stays centred. */
-export function clampCameraToWorld(cam: CameraState): CameraState {
-  const { layout, viewport } = useSpatialStore.getState();
+export function clampCameraToWorld(
+  cam: CameraState,
+  { layout, viewport }: { layout: TreemapLayoutResult; viewport: ViewportSize } = useSpatialStore.getState(),
+): CameraState {
   if (layout.totalItems === 0) return cam;
   const b = getWorldBounds(layout);
   return {

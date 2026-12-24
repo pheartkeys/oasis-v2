@@ -5,6 +5,7 @@ import { useTripRegistryStore } from '../../runtime/tripRegistry';
 import { useLayer6Store } from '../../state/useLayer6Store';
 import { useLayer9Store } from '../../state/useLayer9Store';
 import { useSpatialStore } from '../../state/useSpatialStore';
+import { messageBox } from '../composer/cardChatBridge';
 
 interface SpatialShortcutsOptions {
   searchInputRef: React.RefObject<HTMLInputElement | null>;
@@ -14,6 +15,7 @@ interface SpatialShortcutsOptions {
 /**
  * Global Oasis v2 Spatial Keyboard Shortcuts:
  *  - `Cmd+K` or `/`: focus search bar
+ *  - `M`: go to the message box
  *  - `Cmd+N`: create new concurrent trip workspace
  *  - `Cmd+1..5`: instant <16ms switch across active user's trips (3-trip hot LRU)
  *  - `[` / `]`: monotonic zoom step out / in
@@ -57,6 +59,13 @@ export function useSpatialShortcuts({
       if (!mod && !inInput && e.key === '/') {
         e.preventDefault();
         searchInputRef.current?.focus();
+        return;
+      }
+
+      // The box is behind any open dialog, so the key waits until that is closed.
+      if (!mod && !e.altKey && !inInput && e.key.toLowerCase() === 'm' && !document.querySelector('[aria-modal="true"]')) {
+        e.preventDefault();
+        messageBox()?.focus();
         return;
       }
 

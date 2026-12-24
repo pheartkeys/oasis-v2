@@ -13,9 +13,10 @@ export interface SkillPriorities {
 }
 export const useSkillPriorities = create<Record<string, SkillPriorities>>(() => ({}));
 
-/** What the other stores know about a trip. */
-export interface TripFacts {
+/** What the other stores know about a trip, and what the person looking at it can see. */
+export interface TripFacts extends Pick<AttentionContext, 'hiddenIds' | 'onlyIds'> {
   alerts: readonly ProactiveWatcherAlert[];
+  /** Only while travelling. */
   disruption: DisruptionAudibleBundle | null;
   deadlock: GroupDeadlockResolution | null;
   winnerId: string | null;
@@ -34,10 +35,11 @@ function duration(minutes: number): string {
   return [h && `${h}h`, m && `${m}m`].filter(Boolean).join(' ');
 }
 
+/** Empty when there is nothing to say: 0 minutes is not late. */
 const RIPPLE_REASON: Record<DisruptionRippleStep['impact'], (minutes: number) => string> = {
-  delayed: (m) => `Running ${duration(m)} late`,
+  delayed: (m) => duration(m) && `Running ${duration(m)} late`,
   missed_connection: () => 'You may miss this connection',
-  late_checkin: (m) => `Check-in will be ${duration(m)} late`,
+  late_checkin: (m) => duration(m) && `Check-in will be ${duration(m)} late`,
   pushed_reservation: () => 'This booking needs a new time',
   cancelled_outdoor: () => 'Called off by the weather',
 };
@@ -45,11 +47,12 @@ const RIPPLE_REASON: Record<DisruptionRippleStep['impact'], (minutes: number) =>
 function tripSignals({ alerts, disruption }: TripFacts, segments: SpatialStoreState['tripSegments']): AttentionSignal[] {
   const out: AttentionSignal[] = [];
   for (const alert of alerts) {
-    if (alert.itemId) out.push({ itemId: alert.itemId, band: 'cliff', urgency: ALERT_URGENCY[alert.severity], reason: alert.title, source: 'trip' });
+    if (alert.itemId) out.push({ itemId: alert.itemId, band: 'cliff', urgency: ALERT_URGENCY[alert.severity], reason: alert.title.slice(0, 60), source: 'trip' });
   }
   disruption?.rippleChain.forEach((step, i) => {
     const itemId = segments.find((s) => s.id === step.segmentId)?.itemId;
-    if (itemId) out.push({ itemId, band: 'anchor', urgency: i === 0 ? 1 : 0.8, reason: RIPPLE_REASON[step.impact](step.deltaMinutes), source: 'trip' });
+    const reason = RIPPLE_REASON[step.impact](step.deltaMinutes);
+    if (itemId && reason) out.push({ itemId, band: 'anchor', urgency: i === 0 ? 1 : 0.8, reason, source: 'trip' });
   });
   const swap = disruption?.audibleB.replacementItem;
   if (swap) out.push({ itemId: swap.id, band: 'anchor', urgency: 0.9, reason: 'Ready to swap in', source: 'trip' });
@@ -99,6 +102,8 @@ export function buildAttentionContext(trip: TripView = useSpatialStore.getState(
       ...(facts ? [...tripSignals(facts, trip.tripSegments), ...groupSignals(facts)] : []),
       ...safetySignals(trip),
     ],
+    hiddenIds: facts?.hiddenIds,
+    onlyIds: facts?.onlyIds,
   };
 }
 
