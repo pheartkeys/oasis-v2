@@ -9,6 +9,7 @@ import {
   type SalienceDimensionKey, type ScoutDutyKind, type ScoutDutyTask, type ScoutFinding, type SharedExpenseEntry,
   type SplitPayMode, type SplitPayParticipant, type TripSegment,
 } from '@oasis/shared';
+import { buildAttentionContext } from './attentionSignals';
 import { useSpatialStore } from './useSpatialStore';
 
 export type PartnerScopeMode = 'all_market_enriched' | 'member_portfolio_only';
@@ -87,7 +88,7 @@ function applyPolicyAndLayout(policy: EnclaveSanitizedPolicy, eliminatedIds?: st
   const nextLayout = buildMicroQuantileTreemap({
     requestId: nextReqId, items: sp.items, xAxis: sp.xAxis, yAxis: sp.yAxis, effectiveCostMode: sp.effectiveCostMode,
     searchMode: sp.searchMode, filters: sp.filters, eliminatedIds: eliminatedIds ?? sp.eliminatedIds,
-    constitution: sp.tripDna.tripConstitution, saliencePolicy: policy,
+    constitution: sp.tripDna.tripConstitution, saliencePolicy: policy, attention: buildAttentionContext(),
   });
   useSpatialStore.setState({ saliencePolicy: policy, layout: nextLayout, layoutRequestSeq: nextReqId });
 }

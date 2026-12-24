@@ -9,6 +9,8 @@ import type {
   TreemapWorkerOutbound,
 } from '@oasis/shared/spatial/treemap.worker';
 import { tripLayoutLruCache } from '../runtime/lruLayoutCache';
+import { buildAttentionContext } from '../state/attentionSignals';
+import { useAttentionContext } from '../state/mosaicAttention';
 import { useSpatialStore, type SpatialStoreState } from '../state/useSpatialStore';
 import { isHorizonItem, listHorizonBatches, withHorizon, type LayoutSettings } from './horizonLayout';
 
@@ -22,6 +24,7 @@ export function readLayoutSettings(s: SpatialStoreState): LayoutSettings {
     eliminatedIds: s.eliminatedIds,
     constitution: s.tripDna.tripConstitution,
     saliencePolicy: s.saliencePolicy,
+    attention: buildAttentionContext(s),
     density: s.density,
   };
 }
@@ -52,6 +55,7 @@ export function useTreemapLayout(): void {
   const constitution = useSpatialStore((s) => s.tripDna.tripConstitution);
   const saliencePolicy = useSpatialStore((s) => s.saliencePolicy);
   const density = useSpatialStore((s) => s.density);
+  const attention = useAttentionContext();
 
   const workerRef = useRef<Worker | null>(null);
   const latestReqIdRef = useRef<number>(1);
@@ -107,6 +111,7 @@ export function useTreemapLayout(): void {
       eliminatedIds,
       constitution,
       saliencePolicy,
+      attention,
       density,
     };
 
@@ -128,6 +133,7 @@ export function useTreemapLayout(): void {
     eliminatedIds,
     constitution,
     saliencePolicy,
+    attention,
     density,
   ]);
 }

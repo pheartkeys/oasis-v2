@@ -14,6 +14,7 @@ import { runViewTransition } from './viewTransitions';
 
 /** Room past the outermost cards so none is trapped under the header or the composer. */
 const EDGE_SLACK_PX = 140;
+export const START_SCALE = 0.92;
 
 function clampAxis(offset: number, min: number, max: number, scale: number, viewport: number): number {
   const lo = viewport - max * scale - EDGE_SLACK_PX;
@@ -32,6 +33,26 @@ export function clampCameraToWorld(cam: CameraState): CameraState {
     scale: cam.scale,
   };
 }
+
+/** The view with a card in the middle, zoomed out just enough to show all of it. */
+export function cameraOnCard(rect: LayoutRect, viewport: ViewportSize, scale: number): CameraState {
+  const fit = Math.min(scale, (viewport.width - 24) / rect.width, (viewport.height - 24) / rect.height);
+  return {
+    x: viewport.width * 0.5 - (rect.x + rect.width * 0.5) * fit,
+    y: viewport.height * 0.5 - (rect.y + rect.height * 0.5) * fit,
+    scale: fit,
+  };
+}
+
+/** Every trip opens here, and "Back to the starting view" returns here: the card that matters most, in the middle. */
+export function startingCamera(): CameraState {
+  const { layout, viewport, camera } = useSpatialStore.getState();
+  const lead = layout.leadItemId ? layout.rectsById[layout.leadItemId] : null;
+  return lead ? cameraOnCard(lead, viewport, START_SCALE) : camera;
+}
+
+export const prefersReducedMotion = (): boolean =>
+  typeof window !== 'undefined' && Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
 
 export function isCardElementTarget(target: EventTarget | null): boolean {
   return Boolean((target as HTMLElement | null)?.closest?.('[data-item-id]'));
@@ -69,7 +90,6 @@ export function runCameraSnapshotRestore(params: {
   applyGpuTransform: (cam: CameraState) => void;
 }): void {
   const { snap, durationMs, cameraRef, committedScaleRef, lodStageRef, activeStepDirRef, rafRef, applyGpuTransform } = params;
-  const reduced = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
   const from = { ...cameraRef.current };
   const exactLanded: CameraState = { x: snap.x, y: snap.y, scale: snap.scale };
   const commitLanded = () => {
@@ -84,7 +104,7 @@ export function runCameraSnapshotRestore(params: {
   };
   if (
     durationMs <= 0 ||
-    reduced ||
+    prefersReducedMotion() ||
     (Math.abs(from.x - snap.x) < 0.01 && Math.abs(from.y - snap.y) < 0.01 && Math.abs(from.scale - snap.scale) < 0.0005)
   ) {
     commitLanded();

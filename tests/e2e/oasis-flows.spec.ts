@@ -97,10 +97,10 @@ test.describe('Oasis v2.0 — Desktop Web, Mobile PWA Offline & Electron E2E Flo
     // 6. Tactile click-card -> LOD 3 -> LOD 4 -> X / Esc exact pre-click camera return + Hold 5-way gestures
     const centerCardId = await page.evaluate(() => {
       const cards = Array.from(document.querySelectorAll('[data-testid="spatial-world"] > [data-item-id]')) as HTMLElement[];
-      const pick = cards.find((el) => {
-        const r = el.getBoundingClientRect();
-        return r.left >= 120 && r.right <= window.innerWidth - 120 && r.top >= 130 && r.bottom <= window.innerHeight - 160 && r.width >= 90 && r.height >= 70;
-      }) ?? cards[0];
+      const pick = cards.find((el) => { // Its middle is in view and can be clicked. Zoomed in, a big card no longer fits whole.
+        const r = el.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
+        return x >= 120 && x <= window.innerWidth - 120 && y >= 130 && y <= window.innerHeight - 160 && r.width >= 90 && r.height >= 70 && el.contains(document.elementFromPoint(x, y));
+      });
       return pick?.getAttribute('data-item-id') ?? '';
     });
     expect(centerCardId).toBeTruthy();

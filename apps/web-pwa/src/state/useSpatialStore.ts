@@ -48,8 +48,8 @@ const initialLayout = buildMicroQuantileTreemap({
   xAxis: 'price',
   yAxis: 'rating',
   effectiveCostMode: true,
-  searchMode: 'reflow',
-  constitution: initialDna.tripConstitution,
+  searchMode: 'reflow', constitution: initialDna.tripConstitution,
+  attention: { velocityMode: initialDna.velocityMode, scarcityAnchor: initialDna.scarcityAnchor, signals: [] },
   saliencePolicy: initialPolicy,
 });
 

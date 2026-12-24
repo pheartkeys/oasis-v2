@@ -1,6 +1,6 @@
 import {
   buildMicroQuantileTreemap,
-  type HorizonDirection, type LayoutRect, type MosaicItem, type TileChunk, type TreemapLayoutResult, type TreemapWorkerRequest,
+  type CardAttention, type HorizonDirection, type LayoutRect, type MosaicItem, type TileChunk, type TreemapLayoutResult, type TreemapWorkerRequest,
 } from '@oasis/shared';
 
 export type LayoutSettings = Omit<TreemapWorkerRequest, 'items' | 'requestId'>;
@@ -35,9 +35,12 @@ export function getWorldBounds(layout: TreemapLayoutResult): WorldBounds {
   return bounds;
 }
 
+const sizeOf = (r: LayoutRect) => r.width * r.height;
+
 /**
  * Adds one batch as a strip along a whole edge of the world. The world stays a full rectangle with no
  * empty corners, new cards match the density of existing ones, and nothing already placed moves.
+ * They come after every card already there, and none is larger than the lead.
  */
 function addHorizonStrip(layout: TreemapLayoutResult, batch: HorizonBatch, settings: LayoutSettings): TreemapLayoutResult {
   const items = batch.items.filter((i) => !layout.rectsById[i.id]);
@@ -46,13 +49,20 @@ function addHorizonStrip(layout: TreemapLayoutResult, batch: HorizonBatch, setti
 
   const b = getWorldBounds(layout);
   const width = b.maxX - b.minX, height = b.maxY - b.minY;
-  const area = (count * width * height) / layout.totalItems;
   const sideways = batch.direction === 'east' || batch.direction === 'west';
-  const stripW = sideways ? area / height : width;
-  const stripH = sideways ? height : area / width;
-  const strip = buildMicroQuantileTreemap({
-    ...settings, requestId: layout.requestId, items, gutter: layout.gutter, tileWidth: stripW / 3, tileHeight: stripH / 3,
-  });
+  const build = (area: number) => {
+    const stripW = sideways ? area / height : width;
+    const stripH = sideways ? height : area / width;
+    const strip = buildMicroQuantileTreemap({
+      ...settings, requestId: layout.requestId, items, gutter: layout.gutter, tileWidth: stripW / 3, tileHeight: stripH / 3,
+    });
+    return { area, stripW, stripH, strip, largest: Math.max(...Object.values(strip.rectsById).map(sizeOf)) };
+  };
+  // A strip has a top card of its own. If that outgrows the lead, a thinner strip shrinks it.
+  const limit = sizeOf(layout.rectsById[layout.leadItemId!]);
+  let next = build((count * width * height) / layout.totalItems);
+  while (next.largest > limit) next = build(next.area * 0.95 * (limit / next.largest));
+  const { stripW, stripH, strip } = next;
   const dx = batch.direction === 'east' ? b.maxX : batch.direction === 'west' ? b.minX - stripW : b.minX;
   const dy = batch.direction === 'south' ? b.maxY : batch.direction === 'north' ? b.minY - stripH : b.minY;
 
@@ -63,7 +73,11 @@ function addHorizonStrip(layout: TreemapLayoutResult, batch: HorizonBatch, setti
     originX: t.originX + dx,
     originY: t.originY + dy,
     items: t.items.map((r) => {
-      const moved = { ...r, x: r.x + dx, y: r.y + dy, cellX: r.cellX + dx, cellY: r.cellY + dy };
+      const own = r.attention!;
+      const attention: CardAttention = {
+        ...own, rank: own.rank + layout.totalItems, lead: false, actions: ['shortlist', 'compare', 'dismiss'],
+      };
+      const moved = { ...r, attention, x: r.x + dx, y: r.y + dy, cellX: r.cellX + dx, cellY: r.cellY + dy };
       rectsById[moved.id] = moved;
       return moved;
     }),

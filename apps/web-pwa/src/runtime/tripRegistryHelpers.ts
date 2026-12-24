@@ -7,6 +7,7 @@ import {
   type TreemapLayoutResult,
   type TripSegment,
 } from '@oasis/shared';
+import { buildAttentionContext } from '../state/attentionSignals';
 import { useGestureStore } from '../state/useGestureStore';
 import { useSpatialStore } from '../state/useSpatialStore';
 import { isHorizonItem, listHorizonBatches, withHorizon, type LayoutSettings } from '../hooks/horizonLayout';
@@ -59,6 +60,7 @@ export function projectRuntime(rt: TripRuntime): { fromCache: boolean } {
     eliminatedIds: rt.eliminatedIds,
     constitution: rt.tripDna.tripConstitution,
     saliencePolicy: rt.saliencePolicy,
+    attention: buildAttentionContext({ activeTripId: rt.tripId, tripDna: rt.tripDna, items, tripSegments: rt.getActiveBranch().segments }),
     density,
   };
   const layout: TreemapLayoutResult =
