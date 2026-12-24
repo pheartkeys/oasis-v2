@@ -49,7 +49,13 @@ export class SubscriptionService {
     this.connectorDir = path.join(opts.userDataDir, 'acp-connectors');
     this.savedFile = path.join(opts.userDataDir, 'subscriptions.json');
     this.connected = new Set(this.readSaved());
-    this.pool = new AgentPool(opts.userDataDir, this.connectorDir, opts.searchDirs, (id) => this.connected.has(id));
+    this.pool = new AgentPool(
+      opts.userDataDir,
+      this.connectorDir,
+      opts.searchDirs,
+      (id) => this.connected.has(id),
+      (id) => this.running.has(id),
+    );
     this.found = opts.searchDirs().then((dirs) => {
       this.dirs = dirs;
     });

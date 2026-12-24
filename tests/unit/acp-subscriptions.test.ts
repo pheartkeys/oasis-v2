@@ -222,16 +222,33 @@ describe('prompting', () => {
     registration.service.pool.stopSubscription('cursor');
     registration.service.pool.setupMs = 1200;
     install('cursor-agent', { sharedModel: true, startDelay: 30_000 });
-    const check = refresh('cursor'); // Starts the slow one, with all the time it wants.
-    await until(() => starts().length === 2);
-    install('cursor-agent', { sharedModel: true });
     const choice = { subscription: 'cursor', modelId: 'smart' };
     const stuck = prompt('hello', { requestId: 'a', choice, timeoutMs: 4000 });
+    await until(() => starts().length === 2);
+    install('cursor-agent', { sharedModel: true });
     const next = prompt('hello', { requestId: 'b', choice, timeoutMs: 4000 });
     expect((await stuck).error).toBe('The program took too long to answer.');
     expect((await next).ok).toBe(true);
     await until(() => !alive(starts()[1].pid));
-    await check;
+  });
+
+  it.each(['connect', 'refresh'])('lets a prompt give up on a slow Cursor without stopping it for a later %s', async (later) => {
+    install('cursor-agent', { sharedModel: true });
+    const { checkedAt } = await connect('cursor');
+    registration.service.pool.stopSubscription('cursor');
+    registration.service.pool.setupMs = 200;
+    install('cursor-agent', { sharedModel: true, startDelay: 700 });
+    const choice = { subscription: 'cursor', modelId: 'smart' };
+    const early = prompt('hello', { requestId: 'a', choice, timeoutMs: 4000 });
+    await until(() => starts().length === 2);
+    const joined = call<SubscriptionInfo>(later, 'cursor'); // Waits for the program that the prompt started.
+    expect((await early).error).toBe('The program took too long to answer.');
+    expect(await joined).toMatchObject({ status: 'ready', connected: true, detail: null });
+    expect((await joined).checkedAt).toBeGreaterThan(checkedAt);
+    expect(sent('session/new').at(-1)!.pid).toBe(starts()[1].pid);
+    expect((await prompt('hello', { requestId: 'b', choice })).ok).toBe(true);
+    expect(starts()).toHaveLength(2);
+    expect(alive(starts()[1].pid)).toBe(true);
   });
 
   it('refuses a model that is no longer offered and ignores an effort the model lacks', async () => {

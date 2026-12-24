@@ -92,6 +92,8 @@ export class AgentPool {
     private readonly connectorDir: string,
     private readonly searchDirs: () => Promise<string[]>,
     private readonly isConnected: (id: SubscriptionId) => boolean,
+    /** A connect or refresh is waiting for the program, with a time limit of its own. */
+    private readonly isLoading: (id: SubscriptionId) => boolean,
   ) {
     this.workDir = path.join(userDataDir, 'acp-workspace');
     this.settingsDir = path.join(userDataDir, 'acp-settings');
@@ -255,8 +257,9 @@ export class AgentPool {
         if (!own || (shared && agent.chosen !== keyOf(choice))) await this.choose(session, choice, limit, own !== null);
         return session;
       } catch (err) {
-        // A late answer could still change the model, so the next in line gets a fresh program.
-        if (shared && messageOf(err) === TOO_SLOW) this.stop(agent);
+        // A late answer could still change the model, so the next in line gets a fresh program. Unless a connect or
+        // refresh is waiting for this one: that has more time, and only this request gives up.
+        if (shared && messageOf(err) === TOO_SLOW && !this.isLoading(id)) this.stop(agent);
         throw err;
       }
     };
