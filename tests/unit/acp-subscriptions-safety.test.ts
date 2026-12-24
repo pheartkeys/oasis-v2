@@ -142,6 +142,7 @@ describe('one slow or busy provider', () => {
     registration.dispose();
     install('agy', { startDelay: 1500 });
     register();
+    await refresh('cursor'); // By now it knows where to look.
     const before = starts().length;
     const slow = refresh();
     const at = Date.now();
@@ -158,12 +159,120 @@ describe('one slow or busy provider', () => {
   });
 
   it('gives the whole sign-in one time limit', async () => {
-    install('grok', { signedOut: true, authDelay: 1000, neverSignsIn: true, authMethods: [{ id: 'cached_token' }, { id: 'grok.com' }] });
-    registration.service.pool.signInMs = 1300;
+    install('grok', { signedOut: true, authDelay: 1500, neverSignsIn: true, authMethods: [{ id: 'cached_token' }, { id: 'grok.com' }] });
+    registration.service.pool.signInMs = 2400;
     const at = Date.now();
     expect(await connect('grok')).toMatchObject({ status: 'signed_out', connected: false });
-    expect(Date.now() - at).toBeLessThan(1800); // Two separate limits would take 2000.
+    expect(Date.now() - at).toBeLessThan(2900); // Two separate limits would take 3000.
     expect(sent('authenticate').map((e) => e.params!.methodId)).toEqual(['cached_token', 'grok.com']);
+  });
+
+  it('gives all of connecting one time limit, also when a program starts slowly or opens its session slowly', async () => {
+    install('grok', { startDelay: 5000 });
+    install('agy', { signedOut: true, slowSession: 5000 });
+    install('cursor-agent', { signedOut: true, sharedModel: true, signInFile: path.join(root, 'signed-in'), lateStartDelay: 5000, authMethods: [{ id: 'cursor_login' }] });
+    registration.service.pool.signInMs = 1500;
+    const at = Date.now();
+    expect(await Promise.all([connect('grok'), connect('cursor'), connect()])).toMatchObject([
+      { status: 'error', connected: false, detail: expect.stringContaining('too long') },
+      { status: 'signed_out', connected: false, detail: expect.stringContaining('too long') },
+      { status: 'signed_out', connected: false, detail: expect.stringContaining('too long') },
+    ]);
+    expect(Date.now() - at).toBeLessThan(3000);
+    expect(sent('authenticate')).toHaveLength(2);
+    await until(() => !pids().some(alive));
+  });
+
+  it('answers the list before it knows where programs are, and claims nothing it does not know', async () => {
+    install('agy');
+    await connect();
+    registration.dispose();
+    let found!: (dirs: string[]) => void;
+    const lookup = new Promise<string[]>((resolve) => (found = resolve));
+    register(undefined, () => lookup);
+    const early = await Promise.race([call<SubscriptionInfo[]>('list'), new Promise<never[]>((r) => setTimeout(r, 200, []))]);
+    expect(early.map((s) => [s.id, s.status, s.connected, s.checkedAt])).toEqual(
+      ['claude', 'chatgpt', 'gemini', 'grok', 'cursor'].map((id) => [id, 'available', id === 'gemini', 0]),
+    );
+    expect(early[1].detail).toBe('Looking for Codex on this computer.');
+    const rows = Promise.all([refresh(), refresh('cursor')]);
+    found([binDir, '/usr/bin', '/bin']);
+    expect(await rows).toMatchObject([{ status: 'ready', connected: true }, { status: 'not_installed', connected: false }]);
+    expect((await statusOf('grok')).status).toBe('not_installed');
+    expect((await statusOf('gemini')).checkedAt).toBeGreaterThan(0);
+  });
+
+  it('never lets an old check undo a connection made after it', async () => {
+    install('agy');
+    await connect();
+    registration.dispose();
+    install('agy', { signedOut: true, slowRefusal: 600 });
+    register();
+    const old = refresh();
+    await until(() => starts().length === 2 && sent('session/new').at(-1)!.pid === starts()[1].pid);
+    expect((await connect()).status).toBe('ready');
+    expect((await old).status).toBe('ready');
+    await new Promise((r) => setTimeout(r, 700)); // The old refusal has arrived by now.
+    expect((await statusOf('gemini')).status).toBe('ready');
+    expect(alive(starts()[1].pid)).toBe(true);
+    expect((await prompt('hello')).ok).toBe(true);
+  });
+
+  it('tells when a prompt finds the sign-in gone, unless the person has connected since', async () => {
+    install('agy');
+    await connect();
+    const late = prompt('EXPIRED');
+    await until(() => sent('session/prompt').length === 1);
+    expect((await connect()).status).toBe('ready');
+    expect((await late).error).toBe('Sign in to Gemini again.');
+    expect((await statusOf('gemini')).status).toBe('ready');
+    expect(alive(starts()[0].pid)).toBe(true);
+    expect((await prompt('EXPIRED')).error).toBe('Sign in to Gemini again.');
+    expect(await statusOf('gemini')).toMatchObject({ status: 'signed_out', connected: true });
+    await until(() => !alive(starts()[0].pid));
+  });
+
+  it('starts over when the person disconnects and connects again', async () => {
+    install('agy', { startDelay: 300 });
+    const first = connect();
+    await until(() => starts().length === 1);
+    const gone = call('disconnect', 'gemini');
+    expect(await connect()).toMatchObject({ status: 'ready', connected: true });
+    await Promise.all([first, gone]);
+    expect(await statusOf('gemini')).toMatchObject({ status: 'ready', connected: true });
+    expect(starts()).toHaveLength(2);
+  });
+
+  it('skips cancelled Cursor requests when their turn comes', async () => {
+    install('cursor-agent', { sharedModel: true });
+    await connect('cursor');
+    const first = prompt('HANG', { requestId: 'a', choice: cursor('smart') });
+    await until(() => chunks.length === 1);
+    const waiting = ['b', 'c'].map((requestId) => prompt('hello', { requestId, choice: cursor('tiny') }));
+    const last = prompt('last', { requestId: 'd', system: '', choice: cursor('smart', 'low') });
+    await call('cancel', 'b');
+    await call('cancel', 'c');
+    expect(await Promise.all(waiting)).toMatchObject([{ error: 'Stopped.' }, { error: 'Stopped.' }]);
+    await call('cancel', 'a');
+    await first;
+    expect((await last).ok).toBe(true);
+    const before = log().slice(0, log().findIndex((e) => e.params?.prompt?.[0].text === 'last'));
+    expect(before.filter((e) => e.method === 'session/new')).toHaveLength(3); // To connect, and for the two that were answered.
+    expect(sent('session/set_config_option').map((e) => e.params!.value)).not.toContain('tiny');
+  });
+
+  it('stops Cursor when it gets stuck, so the next request still has time', async () => {
+    install('cursor-agent', { sharedModel: true, stuckOn: 'smart[x=1]' });
+    await connect('cursor');
+    registration.service.pool.setupMs = 300;
+    const stuck = prompt('hello', { requestId: 'a', choice: cursor('smart[x=1]') });
+    const next = prompt('hello', { requestId: 'b', choice: cursor('smart'), timeoutMs: 3000 });
+    await until(() => sent('session/set_config_option').length === 1);
+    await call('cancel', 'a');
+    expect((await stuck).error).toBe('Stopped.');
+    expect((await next).ok).toBe(true);
+    expect(starts()).toHaveLength(2);
+    await until(() => !alive(starts()[0].pid));
   });
 
   it("lets one Cursor request at a time choose the model, and keeps its settings apart from the person's own", async () => {

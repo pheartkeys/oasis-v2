@@ -21,6 +21,7 @@ const hanging = new Map();
 // With signInFile the sign-in lasts longer than one process, like a real one.
 let signedIn = !opts.signedOut || Boolean(opts.signInFile && fs.existsSync(opts.signInFile));
 let count = 0;
+let refused = 0;
 const shared = opts.sharedModel ? { model: 'tiny', effort: 'high' } : null;
 
 log({ start: process.argv.slice(2), env: Object.keys(process.env), cwd: process.cwd(), path: process.env.PATH, own: process.env.CODEX_PATH, settings: process.env.CURSOR_CONFIG_DIR });
@@ -60,6 +61,7 @@ function prompt(id, { sessionId, prompt: [{ text }] }) {
   if (text.includes('LONG')) write(chunk(sessionId, 'x'.repeat(200_001)));
   if (text.includes('FLOOD')) for (let i = 0; i < 20_000; i++) write(chunk(sessionId, 'x'));
   if (text.includes('FAILED')) return end();
+  if (text.includes('EXPIRED')) return setTimeout(() => write({ id, error: { code: -32000, message: 'Authentication required' } }), 300);
   if (text.includes('CRASH')) {
     process.stderr.write('fatal: token sk-ant-abcdef1234567890 broke\n');
     write(chunk(sessionId, 'half'));
@@ -113,7 +115,7 @@ function handle({ id, method, params }) {
       protocolVersion: 1,
       agentCapabilities: { sessionCapabilities: { close: {} } },
       authMethods: opts.authMethods ?? [{ id: 'oauth-personal', name: 'Google' }, { id: 'gemini-api-key', name: 'Key' }],
-    }), opts.startDelay ?? 0);
+    }), (opts.signInFile && signedIn && opts.lateStartDelay) || (opts.startDelay ?? 0));
   }
   if (method === 'authenticate') {
     return setTimeout(() => {
@@ -123,14 +125,18 @@ function handle({ id, method, params }) {
     }, opts.authDelay ?? 0);
   }
   if (method === 'session/new') {
-    if (!signedIn) return write({ id, error: { code: -32000, message: 'Authentication required' } });
+    // The first refusal can take its time, as one from a slow server does.
+    if (!signedIn) return setTimeout(() => write({ id, error: { code: -32000, message: 'Authentication required' } }), refused++ ? 0 : opts.slowRefusal ?? 0);
     const sessionId = opts.sameId ? 's1' : `s${++count}`;
     const s = shared ?? { model: 'smart', effort: 'high' };
     sessions.set(sessionId, s);
     const availableModes = (opts.modes ?? ['default', 'plan']).map((m) => ({ id: m, name: m }));
-    return reply({ sessionId, configOptions: configOptions(s), modes: { currentModeId: 'default', availableModes }, models: { currentModelId: 'old', availableModels: [{ modelId: 'old', name: 'Old' }] } });
+    const slow = opts.slowSession ?? 0;
+    const send = (result) => (slow ? setTimeout(() => reply(result), slow) : reply(result));
+    return send({ sessionId, configOptions: configOptions(s), modes: { currentModeId: 'default', availableModes }, models: { currentModelId: 'old', availableModels: [{ modelId: 'old', name: 'Old' }] } });
   }
   if (method === 'session/set_config_option') {
+    if (params.value === opts.stuckOn) return undefined;
     const s = sessions.get(params.sessionId);
     s[params.configId] = params.value;
     return reply({ configOptions: configOptions(s) });

@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { SUBSCRIPTION_META, type CommandModelChoice, type SubscriptionId } from '@oasis/shared';
-import { AcpClient, AcpError, asList, isJson, STOPPED, type Json } from './acpClient';
+import { AcpClient, AcpError, asList, isJson, STOPPED, TOO_SLOW, type Json } from './acpClient';
 import { findProgram, programEnv, PROGRAMS } from './programs';
 import { readModels, readOption, strictestMode } from './sessionReply';
 
@@ -27,16 +27,27 @@ export interface Agent {
   sessions: Map<string, string>;
   /** Only there to sign in, with the person's own settings. Never opens a session. */
   signingIn: boolean;
-  /** For a program that shares its model: the last one in line, and the choice it was last told to use. */
-  line: Promise<void>;
+  /** For a program that shares its model: the choice it was last told to use. */
   chosen: string | null;
   idle?: NodeJS.Timeout;
 }
 
 export interface Session {
+  agent: Agent;
+  client: AcpClient;
   id: string;
   reply: Json;
 }
+
+/** Ends work early: `until` is a time that no request waits past, `skip` tells when nobody wants the result any more. */
+export interface Limit {
+  until: number;
+  skip: () => boolean;
+}
+const NO_LIMIT: Limit = { until: Infinity, skip: () => false };
+
+/** How long a request that is sent now may take. */
+const timeLeft = (until: number, most = SETUP_MS): number => Math.max(1, Math.min(most, until - Date.now()));
 
 const removeDir = (dir: string): void => {
   try {
@@ -50,18 +61,25 @@ const removeDir = (dir: string): void => {
 export class AgentPool {
   idleMs = 10 * 60_000;
   cancelGraceMs = 5_000;
+  /** All of connecting, with the sign-in in the browser. */
   signInMs = 5 * 60_000;
+  /** Opening a session in a program that does one thing at a time, because the next in line waits for it. */
+  setupMs = 10_000;
 
   private readonly workDir: string;
   private readonly settingsDir: string;
   private readonly agents = new Set<Agent>();
-  private readonly spares = new Map<string, { agent: Agent; session: Promise<Session> }>();
+  /** `agent` is there once the session is open. */
+  private readonly spares = new Map<string, { session: Promise<Session>; agent?: Agent }>();
+  /** For each program that shares one model between its sessions: when the last one in line is done. */
+  private readonly lines = new Map<SubscriptionId, Promise<void>>();
   private disposed = false;
 
   constructor(
     userDataDir: string,
     private readonly connectorDir: string,
     private readonly searchDirs: () => Promise<string[]>,
+    private readonly isConnected: (id: SubscriptionId) => boolean,
   ) {
     this.workDir = path.join(userDataDir, 'acp-workspace');
     this.settingsDir = path.join(userDataDir, 'acp-settings');
@@ -69,21 +87,21 @@ export class AgentPool {
   }
 
   /** Where the provider's app and the program that speaks ACP for it are. Starts nothing. */
-  async locate(id: SubscriptionId): Promise<{ app: string | null; command: string | null }> {
+  locate(id: SubscriptionId, dirs: string[]): { app: string | null; command: string | null } {
     const { app: appName, connector } = PROGRAMS[id];
-    const dirs = await this.searchDirs();
     const app = findProgram(appName, dirs);
     if (!connector) return { app, command: app };
     return { app, command: findProgram(connector.bin, [path.join(this.connectorDir, id, 'node_modules/.bin'), ...dirs]) };
   }
 
-  get(id: SubscriptionId): Agent {
-    const agent = [...this.agents].find((a) => a.id === id && !a.signingIn) ?? this.launch(id);
+  /** The running program, or a new one that has to be ready by `until`. */
+  get(id: SubscriptionId, until = Infinity): Agent {
+    const agent = [...this.agents].find((a) => a.id === id && !a.signingIn) ?? this.launch(id, until);
     this.touch(agent);
     return agent;
   }
 
-  private launch(id: SubscriptionId, signingIn = false): Agent {
+  private launch(id: SubscriptionId, until: number, signingIn = false): Agent {
     const agent: Agent = {
       id,
       ready: null!,
@@ -95,11 +113,10 @@ export class AgentPool {
       dir: '',
       sessions: new Map(),
       signingIn,
-      line: Promise.resolve(),
       chosen: null,
     };
     this.agents.add(agent);
-    agent.ready = this.start(agent);
+    agent.ready = this.start(agent, until);
     agent.ready.catch(() => this.stop(agent));
     return agent;
   }
@@ -131,12 +148,12 @@ export class AgentPool {
   }
 
   /** A new session in an empty folder of its own. */
-  async newSession(agent: Agent, timeoutMs = SETUP_MS): Promise<Session> {
+  async newSession(agent: Agent, limit = NO_LIMIT): Promise<Session> {
     const client = await agent.ready;
-    if (agent.stopped) throw new AcpError(STOPPED);
+    if (agent.stopped || limit.skip()) throw new AcpError(STOPPED);
     const dir = fs.mkdtempSync(path.join(agent.dir, 'session-'));
     try {
-      const reply = await client.request('session/new', { cwd: dir, mcpServers: [] }, timeoutMs);
+      const reply = await client.request('session/new', { cwd: dir, mcpServers: [] }, timeLeft(limit.until));
       const { sessionId: id } = reply;
       if (typeof id !== 'string') throw new AcpError("The program didn't open a session.");
       if (agent.sessions.has(id)) {
@@ -144,7 +161,7 @@ export class AgentPool {
         throw new AcpError('The program mixed up two conversations.');
       }
       agent.sessions.set(id, dir);
-      return { id, reply };
+      return { agent, client, id, reply };
     } catch (err) {
       removeDir(dir);
       throw err;
@@ -152,20 +169,21 @@ export class AgentPool {
   }
 
   /** Lets go of a session and removes its folder. */
-  end(agent: Agent, sessionId: string): void {
-    const dir = agent.sessions.get(sessionId);
+  end({ agent, client, id }: Session): void {
+    const dir = agent.sessions.get(id);
     if (dir === undefined) return;
-    agent.sessions.delete(sessionId);
-    if (agent.canClose) void agent.client?.request('session/close', { sessionId }, SETUP_MS).catch(() => undefined);
+    agent.sessions.delete(id);
+    if (agent.canClose) void client.request('session/close', { sessionId: id }, SETUP_MS).catch(() => undefined);
     removeDir(dir);
   }
 
   /** Puts a session in the strictest mode on offer, then on the model, then on the effort. Ends it when that fails. */
-  private async choose(agent: Agent, session: Session, choice: CommandModelChoice, again = false): Promise<void> {
-    const { id: sessionId, reply } = session;
+  private async choose(session: Session, choice: CommandModelChoice, limit: Limit, again: boolean): Promise<void> {
+    const { agent, client, id: sessionId, reply } = session;
     const { modelId } = choice;
     const set = async (method: string, params: Json): Promise<void> => {
-      const { configOptions } = await (await agent.ready).request(method, { sessionId, ...params }, SETUP_MS);
+      if (limit.skip()) throw new AcpError(STOPPED);
+      const { configOptions } = await client.request(method, { sessionId, ...params }, timeLeft(limit.until));
       if (configOptions) reply.configOptions = configOptions;
     };
     try {
@@ -188,88 +206,105 @@ export class AgentPool {
       }
       agent.chosen = keyOf(choice);
     } catch (err) {
-      this.end(agent, sessionId);
+      this.end(session);
       throw err;
     }
   }
 
-  /** A program that shares one model between its sessions does one thing at a time. Others don't wait. */
-  private queue(agent: Agent): { myTurn: Promise<void>; leave: () => void } {
-    const myTurn = agent.line;
+  /**
+   * Readies `spare`, or a new session, for this choice. A program that shares one model between its sessions does one
+   * thing at a time: the next in line waits for `leave`, and one that was cancelled gives up its turn.
+   */
+  private enter(
+    choice: CommandModelChoice,
+    cancelled: () => boolean,
+    spare?: Promise<Session>,
+  ): { session: Promise<Session>; leave: () => void } {
+    const { subscription: id } = choice;
+    const shared = Boolean(PROGRAMS[id].settingsEnv);
+    const before = this.lines.get(id);
     let leave = (): void => undefined;
-    if (PROGRAMS[agent.id].settingsEnv) agent.line = new Promise((resolve) => (leave = resolve));
-    return { myTurn, leave };
+    if (shared) this.lines.set(id, new Promise((resolve) => (leave = resolve)));
+    // Elsewhere a cancelled session still opens, because the next prompt can use it.
+    const skip = (): boolean => !this.isConnected(id) || (shared && cancelled());
+    const setUp = async (): Promise<Session> => {
+      await before;
+      const kept = await spare?.catch(() => null);
+      const own = kept && !kept.agent.stopped ? kept : null;
+      if (skip()) {
+        if (own) return own;
+        throw new AcpError(STOPPED);
+      }
+      const agent = this.get(id);
+      await agent.ready;
+      const limit = { until: shared ? Date.now() + this.setupMs : Infinity, skip };
+      try {
+        const session = own ?? (await this.newSession(agent, limit));
+        if (!own || (shared && agent.chosen !== keyOf(choice))) await this.choose(session, choice, limit, own !== null);
+        return session;
+      } catch (err) {
+        // A late answer could still change the model, so the next in line gets a fresh program.
+        if (shared && messageOf(err) === TOO_SLOW) this.stop(agent);
+        throw err;
+      }
+    };
+    return { session: setUp(), leave };
   }
 
   /** A new session with this choice. */
-  async open(agent: Agent, choice: CommandModelChoice): Promise<Session> {
-    const { myTurn, leave } = this.queue(agent);
-    try {
-      await myTurn;
-      return await this.openNow(agent, choice);
-    } finally {
-      leave();
-    }
-  }
-
-  private async openNow(agent: Agent, choice: CommandModelChoice): Promise<Session> {
-    const session = await this.newSession(agent);
-    await this.choose(agent, session, choice);
+  open(choice: CommandModelChoice): Promise<Session> {
+    const { session, leave } = this.enter(choice, () => false);
+    session.then(leave, leave);
     return session;
   }
 
   /** The spare session for this choice, or a new one, ready for a prompt. Call `leave` when that is over. */
-  take(agent: Agent, choice: CommandModelChoice): { session: Promise<Session>; leave: () => void } {
+  take(choice: CommandModelChoice, cancelled: () => boolean): { session: Promise<Session>; leave: () => void } {
     const key = keyOf(choice);
     const spare = this.spares.get(key);
     this.spares.delete(key);
-    const { myTurn, leave } = this.queue(agent);
-    const ready = async (): Promise<Session> => {
-      await myTurn;
-      const session = await (spare?.session ?? this.openNow(agent, choice));
-      if (PROGRAMS[agent.id].settingsEnv && agent.chosen !== key) await this.choose(agent, session, choice, true);
-      return session;
-    };
-    return { session: ready(), leave };
+    return this.enter(choice, cancelled, spare?.session);
   }
 
   /**
    * Makes sure a session is waiting for the next prompt with this choice: `opened` when one is left over, or a new
    * one. Lets go of the oldest beyond three.
    */
-  keep(agent: Agent, choice: CommandModelChoice, opened?: Promise<Session>): Promise<unknown> {
-    if (agent.stopped) return Promise.resolve();
+  keep(choice: CommandModelChoice, opened?: Promise<Session>): Promise<void> {
     const key = keyOf(choice);
-    const drop = (from: Agent, session: Promise<Session>): unknown => session.then(({ id }) => this.end(from, id), () => undefined);
+    const drop = (session: Promise<Session>): unknown => session.then((s) => this.end(s), () => undefined);
     const known = this.spares.get(key);
-    if (known && opened) drop(agent, opened);
-    const spare = known ?? { agent, session: opened ?? this.open(agent, choice) };
+    if (known && opened) drop(opened);
+    const spare: { session: Promise<Session>; agent?: Agent } = known ?? { session: opened ?? this.open(choice) };
     this.spares.delete(key);
     this.spares.set(key, spare);
     if (this.spares.size > MAX_SPARES) {
       const [oldKey, old] = [...this.spares][0];
       this.spares.delete(oldKey);
-      drop(old.agent, old.session);
+      drop(old.session);
     }
-    return spare.session.catch(() => {
+    const forget = (): void => {
       if (this.spares.get(key) === spare) this.spares.delete(key);
-    });
+    };
+    return spare.session.then(({ agent }) => {
+      spare.agent = agent;
+      if (agent.stopped) forget();
+    }, forget);
   }
 
   /** Asks the program to end a turn, and stops the program if it doesn't. */
-  cancelTurn(agent: Agent, sessionId: string, turn: Promise<unknown>): void {
-    agent.client?.notify('session/cancel', { sessionId });
+  cancelTurn({ agent, client, id }: Session, turn: Promise<unknown>): void {
+    client.notify('session/cancel', { sessionId: id });
     const timer = setTimeout(() => this.stop(agent), this.cancelGraceMs);
     turn.then(() => clearTimeout(timer), () => clearTimeout(timer));
   }
 
-  /** Runs the provider's own browser sign-in, until a session opens. One time limit covers all of it. */
-  async signIn(asked: Agent): Promise<{ agent: Agent; session: Session }> {
-    const { id } = asked;
+  /** Runs the provider's own browser sign-in, until a session opens. */
+  async signIn(id: SubscriptionId, limit: Limit): Promise<Session> {
     const { signIn, terminalSignIn, settingsEnv } = PROGRAMS[id];
-    const deadline = Date.now() + this.signInMs;
+    const asked = this.get(id, limit.until);
     // With Oasis's settings folder, what the program saves while signing in could end up there.
-    const door = settingsEnv ? this.launch(id, true) : asked;
+    const door = settingsEnv ? this.launch(id, limit.until, true) : asked;
     try {
       const client = await door.ready;
       const offered = door.authMethods
@@ -277,13 +312,11 @@ export class AgentPool {
         .map((m) => m.id);
       let problem = `Open Terminal, run "${terminalSignIn}", then try again.`;
       for (const methodId of signIn?.filter((m) => offered.includes(m)) ?? offered) {
-        if (Date.now() >= deadline) break;
+        if (Date.now() >= limit.until || limit.skip()) break;
         try {
-          await client.request('authenticate', { methodId }, deadline - Date.now());
+          await client.request('authenticate', { methodId }, timeLeft(limit.until, Infinity));
           if (door !== asked) this.stop(asked); // It read the old sign-in when it started.
-          const agent = door === asked ? asked : this.get(id);
-          const session = await this.newSession(agent, Math.max(1, Math.min(SETUP_MS, deadline - Date.now())));
-          return { agent, session };
+          return await this.newSession(this.get(id, limit.until), limit);
         } catch (err) {
           if (door.stopped) throw err;
           problem = `Signing in didn't finish. ${messageOf(err)}`;
@@ -295,12 +328,13 @@ export class AgentPool {
     }
   }
 
-  private async start(agent: Agent): Promise<AcpClient> {
+  private async start(agent: Agent, until: number): Promise<AcpClient> {
     const { args, connector, settingsEnv } = PROGRAMS[agent.id];
     const appName = SUBSCRIPTION_META[agent.id].app;
-    const { app, command } = await this.locate(agent.id);
+    const dirs = await this.searchDirs();
+    const { app, command } = this.locate(agent.id, dirs);
     if (!app || !command) throw new AcpError(`${appName} isn't on this computer.`);
-    const env = programEnv(await this.searchDirs());
+    const env = programEnv(dirs);
     if (connector) env[connector.appEnv] = app;
     if (agent.stopped || this.disposed) throw new AcpError(STOPPED);
 
@@ -328,7 +362,7 @@ export class AgentPool {
         clientInfo: { name: 'oasis', version: '2.0.0' },
         clientCapabilities: { fs: { readTextFile: false, writeTextFile: false }, terminal: false },
       },
-      SETUP_MS,
+      timeLeft(until),
     );
     if (hello.protocolVersion !== 1) throw new AcpError(`Oasis can't talk to this version of ${appName}.`);
     const { sessionCapabilities } = isJson(hello.agentCapabilities) ? hello.agentCapabilities : {};

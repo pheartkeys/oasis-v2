@@ -86,7 +86,6 @@ export const defaultCliCommandRunner: CliCommandRunner = (command, args, opts = 
       stderr = (stderr + data).slice(0, MAX_OUTPUT_CHARS);
     });
     child.once('error', (err) => done(null, err.message));
-    child.once('exit', () => endGroup(child)); // A helper left behind would keep the output open.
     child.once('close', (code) => done(code));
   });
 

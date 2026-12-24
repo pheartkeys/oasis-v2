@@ -9,6 +9,7 @@ export const asList = (value: unknown): Json[] => (Array.isArray(value) ? value.
 
 /** The message when Oasis or the person stopped it. */
 export const STOPPED = 'Stopped.';
+export const TOO_SLOW = 'The program took too long to answer.';
 const MAX_LINE_CHARS = 8_000_000;
 
 /** An error whose message is fit to show the person. `code` is the program's JSON-RPC error code. */
@@ -79,7 +80,7 @@ export class AcpClient {
       const id = ++this.nextId;
       const timer = setTimeout(() => {
         this.waiting.delete(id);
-        reject(new AcpError('The program took too long to answer.'));
+        reject(new AcpError(TOO_SLOW));
       }, timeoutMs);
       this.waiting.set(id, { resolve, reject, timer });
       this.send({ id, method, params });

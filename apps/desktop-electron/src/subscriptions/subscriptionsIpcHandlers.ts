@@ -71,7 +71,6 @@ export function registerSubscriptionsIpcHandlers(params: RegisterSubscriptionsIp
   const { ipcMain, userDataDir, page, searchDirs = programDirs, runner = defaultCliCommandRunner } = params;
   const service = new SubscriptionService({ userDataDir, searchDirs, runner });
   let disposed = false;
-  void searchDirs(); // Asking the login shell takes a moment, so it is done before the first list.
   const handle = (name: string, run: (event: IpcMainInvokeEvent, ...args: unknown[]) => unknown): void => {
     ipcMain.handle(`oasis:subscriptions:${name}`, async (event, ...args: unknown[]) => {
       const frame = event.senderFrame;

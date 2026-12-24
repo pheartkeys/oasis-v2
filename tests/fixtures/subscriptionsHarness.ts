@@ -90,13 +90,13 @@ ln -s '../${name}/dist/index.js' "$P/node_modules/.bin/codex-acp"
 ${after}`);
 }
 
-export function register(appPage = APP_FILE): void {
+export function register(appPage = APP_FILE, searchDirs = async () => [binDir, '/usr/bin', '/bin']): void {
   handlers = new Map();
   registration = registerSubscriptionsIpcHandlers({
     ipcMain: { handle: (channel: string, fn: Handler) => handlers.set(channel, fn) } as never,
     userDataDir,
     page: appPage,
-    searchDirs: async () => [binDir, '/usr/bin', '/bin'],
+    searchDirs,
   });
 }
 

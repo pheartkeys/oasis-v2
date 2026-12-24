@@ -2,13 +2,14 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   AccountHomeManager,
   buildIsolatedChildEnv,
   createEphemeralAntigravityUsageHome,
   MAX_ACCOUNTS_PER_PROVIDER,
 } from '../../apps/desktop-electron/src/ai/accountHomeManager';
+import { registerAiIpcHandlers } from '../../apps/desktop-electron/src/ai/aiIpcHandlers';
 import { PROVIDER_DRIVERS, type CliCommandRunner } from '../../apps/desktop-electron/src/ai/providerDrivers';
 import {
   decodeObk1AesGcm,
@@ -18,6 +19,14 @@ import {
   type SafeStorageLike,
 } from '../../apps/desktop-electron/src/ai/secretStorage';
 import { LoopbackSignInRelay } from '../../apps/desktop-electron/src/ai/signInRelay';
+
+/** Both sides of the app joined: what the page calls arrives at the handlers in the main process. */
+const app = vi.hoisted(() => ({ page: null as unknown, handlers: new Map<string, (event: unknown, ...args: unknown[]) => unknown>() }));
+vi.mock('electron', () => ({
+  contextBridge: { exposeInMainWorld: (_name: string, bridge: unknown) => (app.page = bridge) },
+  ipcMain: { handle: (channel: string, fn: (event: unknown, ...args: unknown[]) => unknown) => app.handlers.set(channel, fn) },
+  ipcRenderer: { invoke: async (channel: string, ...args: unknown[]) => app.handlers.get(channel)!({}, ...args), on: vi.fn(), removeListener: vi.fn() },
+}));
 
 const tempDirs: string[] = [];
 
@@ -82,6 +91,18 @@ describe('obk1 AES-256-GCM SecretStorageVault & Redaction', () => {
     expect(safeVault.getBackendMode()).toBe('safeStorage');
     safeVault.setSecret('GEMINI_API_KEY', 'AIzaSyFakeKeyForUnitTest123456');
     expect(safeVault.getSecret('GEMINI_API_KEY')).toBe('AIzaSyFakeKeyForUnitTest123456');
+  });
+
+  it('saves and removes a secret from the page', async () => {
+    const vault = new SecretStorageVault(makeTempDir('oasis-page-'));
+    const db = { listProviderAccounts: () => [] } as never;
+    const { dispose } = registerAiIpcHandlers({ db, vault, homeManager: {} as never, skillsRoot: makeTempDir('oasis-skills-') });
+    await import('../../apps/desktop-electron/src/preload');
+    const { ai } = app.page as { ai: { setSecret: (id: string, value: string) => Promise<unknown> } };
+    expect(await ai.setSecret('CUSTOM_KEY', 'made-up')).toMatchObject({ ok: true, id: 'CUSTOM_KEY', configured: true });
+    expect(vault.getSecret('CUSTOM_KEY')).toBe('made-up');
+    expect(await ai.setSecret('CUSTOM_KEY', '')).toMatchObject({ ok: true, configured: false });
+    await dispose();
   });
 
   it('scrubs API keys, Bearer tokens, env vars, and stored secrets from text', () => {

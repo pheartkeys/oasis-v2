@@ -129,6 +129,7 @@ const PASSED_ON =
  * not: they are none of the program's business, and an API key could turn a subscription into paid use.
  */
 export function programEnv(searchDirs?: string[]): Record<string, string> {
-  const env = Object.fromEntries(Object.entries(process.env).filter(([name]) => PASSED_ON.test(name))) as Record<string, string>;
+  const names = Object.keys(process.env).filter((name) => PASSED_ON.test(name));
+  const env = Object.fromEntries(names.map((name) => [name, process.env[name] ?? '']));
   return searchDirs ? { ...env, PATH: searchDirs.join(':') } : env;
 }
