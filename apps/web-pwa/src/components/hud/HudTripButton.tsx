@@ -26,13 +26,13 @@ export const HudTripButton = React.memo(function HudTripButton() {
       data-testid="hud-trip-btn"
       onClick={() => setSidePanel(open ? null : 'trip')}
       aria-expanded={open}
-      title={`Trips, this trip, shortlist and tools${offline ? ' (working offline)' : ''}`}
+      title={`${rt.title} · ${rt.dates} · ${rt.getActiveBranch().name}. Trips, this trip, shortlist and tools${offline ? ' (working offline)' : ''}`}
       className={`inline-flex h-7 min-w-0 items-center gap-2 rounded-full border px-2.5 text-left text-[12px] cursor-pointer transition-colors ${open ? HUD_BUTTON_ON : HUD_BUTTON_IDLE}`}
     >
-      {/* One line: the dates join the name only where the header has room for them. */}
-      <span className="min-w-0 max-w-[7rem] truncate sm:max-w-[11rem] 2xl:max-w-[22rem]">
-        <span className="font-bold">{rt.title}</span>
-        <span className="max-2xl:sr-only">
+      {/* One line: the dates join the name where the header has room. Below 1280px they give way before the name does; above, a long name gives way to them. */}
+      <span className="flex min-w-0 max-w-[7rem] sm:max-w-[11rem] md:max-w-[16rem] lg:max-w-[20rem] xl:max-w-[24rem]">
+        <span className="max-w-full shrink-0 truncate font-bold xl:shrink">{rt.title}</span>
+        <span className="min-w-0 truncate whitespace-pre max-md:sr-only xl:max-w-[65%] xl:shrink-0">
           {' · '}{peers.length > 0 ? `${peers.length} planning with you` : `${rt.dates} · ${rt.getActiveBranch().name}`}
         </span>
       </span>

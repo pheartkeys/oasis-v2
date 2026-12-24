@@ -131,7 +131,7 @@ export const VoiceHuddleBar = React.memo(function VoiceHuddleBar() {
     <section
       aria-label="Talk to Oasis"
       data-testid="voice-huddle-bar"
-      className="smoke dock-center fixed bottom-[calc(var(--hud-bottom)+3rem)] z-[45] w-[min(calc(100vw-1rem),400px)] space-y-3 rounded-3xl p-3 text-[13px]"
+      className="smoke dock-center fixed bottom-(--hud-above) z-[45] w-[min(calc(100vw-1rem),400px)] space-y-3 rounded-3xl p-3 text-[13px]"
     >
       <div className="flex items-start gap-3">
         <button
@@ -171,12 +171,12 @@ export const VoiceHuddleBar = React.memo(function VoiceHuddleBar() {
           aria-label="Type a command or question"
           className="h-7 min-w-0 flex-1 bg-transparent text-[13px] outline-none placeholder:text-muted pointer-coarse:-my-1.5 pointer-coarse:h-10 pointer-coarse:text-[16px]"
         />
-        <button type="submit" aria-label="Run" className="btn-glass flex h-7 w-7 items-center justify-center cursor-pointer">
+        <button type="submit" aria-label="Run" className="btn-glass flex h-7 w-7 pointer-coarse:ml-1.5 items-center justify-center cursor-pointer">
           <ArrowUp className="h-4 w-4" />
         </button>
       </form>
 
-      <div className="flex flex-wrap gap-1.5">
+      <div className="flex flex-wrap gap-1.5 pointer-coarse:gap-y-4">
         {COMMANDS.map(([label, phrase]) => (
           <button key={phrase} type="button" onClick={() => runReflex(phrase)} className="btn-glass min-h-6 px-2.5 text-[12px] font-medium cursor-pointer">
             {label}

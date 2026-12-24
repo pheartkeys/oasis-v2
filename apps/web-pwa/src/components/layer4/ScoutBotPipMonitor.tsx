@@ -110,7 +110,7 @@ export const ScoutBotPipMonitor = React.memo(function ScoutBotPipMonitor() {
             {statusLabel}
           </span>
         </div>
-        <div className="flex items-center gap-1 shrink-0">
+        <div className="flex items-center gap-1 shrink-0 pointer-coarse:gap-5 pointer-coarse:pr-2.5">
           <button
             type="button"
             title="Interactive Human-Assist / Solve CAPTCHA"
@@ -132,7 +132,7 @@ export const ScoutBotPipMonitor = React.memo(function ScoutBotPipMonitor() {
       </div>
 
       {/* Token-Bucket Pacer Slider */}
-      <div className="flex items-center gap-2 font-mono-tabular text-[11px]">
+      <div className="flex items-center gap-2 font-mono-tabular text-[11px] pointer-coarse:pt-2">
         <span className="text-muted whitespace-nowrap">Pacer: {budget.toLocaleString()} tok/m</span>
         <input
           type="range"
@@ -141,7 +141,7 @@ export const ScoutBotPipMonitor = React.memo(function ScoutBotPipMonitor() {
           step={200}
           value={budget}
           onChange={(e) => setScoutTokenBudget(Number(e.target.value))}
-          className="flex-1 accent-coral h-1 cursor-pointer"
+          className="flex-1 accent-coral h-1 cursor-pointer pointer-coarse:h-10"
         />
       </div>
 

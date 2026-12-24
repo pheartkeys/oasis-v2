@@ -71,7 +71,7 @@ export const HudFiltersMenu = React.memo(function HudFiltersMenu() {
       <div className="space-y-3">
         <fieldset className="space-y-1.5">
           <legend className="text-[13px] font-semibold">What you're looking for</legend>
-          <div className="flex flex-wrap gap-1.5">
+          <div className="flex flex-wrap gap-1.5 pointer-coarse:gap-y-4">
             {(Object.keys(VERTICAL_LABELS) as Vertical[]).map((v) => {
               const on = filters.verticals.includes(v);
               return (
@@ -108,7 +108,7 @@ export const HudFiltersMenu = React.memo(function HudFiltersMenu() {
         <fieldset className="space-y-0.5">
           <legend className="text-[13px] font-semibold">Must have</legend>
           {MUST_HAVES.map(([key, label]) => (
-            <label key={key} className="tap flex min-h-8 items-center gap-2.5 text-[13px] cursor-pointer">
+            <label key={key} className="flex min-h-8 pointer-coarse:min-h-10 items-center gap-2.5 text-[13px] cursor-pointer">
               <input
                 type="checkbox"
                 checked={filters[key]}
@@ -118,7 +118,7 @@ export const HudFiltersMenu = React.memo(function HudFiltersMenu() {
               {label}
             </label>
           ))}
-          <label className="tap flex min-h-8 items-center gap-2.5 text-[13px] cursor-pointer">
+          <label className="flex min-h-8 pointer-coarse:min-h-10 items-center gap-2.5 text-[13px] cursor-pointer">
             <input
               type="checkbox"
               data-testid="hud-partner-scope-toggle"

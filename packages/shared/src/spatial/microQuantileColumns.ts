@@ -89,8 +89,9 @@ function median(values: number[]) {
   return (values[(values.length - 1) >> 1] + values[values.length >> 1]) / 2;
 }
 
-function sizeMisses(columns: Column[], gutter: number) {
+function assessLayout(columns: Column[], gutter: number) {
   const misses = new Set<number>();
+  let excess = 0;
   const cells: number[] = [];
   const visible: number[] = [];
   const columnByRank: number[] = [];
@@ -101,18 +102,20 @@ function sizeMisses(columns: Column[], gutter: number) {
         cells[i] = w * h;
         visible[i] = Math.max(4, w - gutter) * Math.max(4, h - gutter);
         columnByRank[i] = c;
+        if (i === 0 && columns.length === 3 && (c !== 1 || tile !== column[1])) misses.add(c);
       }
     }
   });
   for (const areas of [cells, visible]) {
     const mid = median([...areas]);
     for (let i = 0; i < areas.length; i++) {
+      excess = Math.max(excess, areas[i] / areas[0] - 1);
       if (areas[i] > areas[0] || (areas.length >= 81 && i < 9 && areas[i] < mid * (i === 0 ? 2.5 : 1.4))) {
         misses.add(columnByRank[i]);
       }
     }
   }
-  return misses;
+  return { misses, excess };
 }
 
 export function layoutColumns(
@@ -122,16 +125,16 @@ export function layoutColumns(
   if (count === 3) balanceCentre(columns);
   const rows = columns.map(column => splitAxis(column, count, 'yPosition').reverse());
   const middle = (count - 1) / 2;
-  function cut(c: number, rowStep: number, cellStep: number) {
-    return localRows(rows[c], rowStep).map((tile, r) => layoutMacroTileMicroQuantile(
+  function cut(c: number, rowStep: number, cellStep: number, groups = rows[c]) {
+    return localRows(groups, rowStep).map((tile, r) => layoutMacroTileMicroQuantile(
       tile, c * width, r * height, width, height, areaRatio, nodes.length / (count * count),
       c === middle, r === middle, cellStep,
     ));
   }
 
   const initial = columns.map((_, c) => cut(c, 0, 0));
-  const misses = sizeMisses(initial, gutter);
-  if (!misses.size) return initial;
+  const assessment = assessLayout(initial, gutter);
+  if (!assessment.misses.size) return initial;
 
   const mx = median(nodes.map(node => node.xValue));
   const my = median(nodes.map(node => node.yValue));
@@ -154,7 +157,12 @@ export function layoutColumns(
   const alternatives: Column[][] = columns.map(() => []);
   let best = initial;
   let fewest = Infinity;
-  function search(layout: Column[], failing: Set<number>) {
+  let leastExcess = assessment.excess;
+  function search(layout: Column[], { misses: failing, excess }: ReturnType<typeof assessLayout>) {
+    if (fewest === Infinity && excess < leastExcess) {
+      best = layout;
+      leastExcess = excess;
+    }
     if (!failing.size) {
       const wrong = layout.reduce((sum, col) => sum + crossings(col), 0);
       if (wrong < fewest) {
@@ -169,10 +177,25 @@ export function layoutColumns(
       const trial = [...layout];
       trial[c] = alternatives[c][i] ??= cut(c, rowStep, cellStep);
       if (crossings(trial[c]) >= fewest) continue;
-      search(trial, sizeMisses(trial, gutter));
+      search(trial, assessLayout(trial, gutter));
       if (fewest === 0) return;
     }
   }
-  search(initial, misses);
+  search(initial, assessment);
+  // A sparse column can defeat every row cut. Give the heavier centre cards
+  // a slightly smaller share of the count and slide both cuts in X order.
+  if (fewest === Infinity && count === 3) {
+    const sorted = columns.flat();
+    const lead = sorted.findIndex(node => node.attention.lead);
+    for (const shift of [0, -0.05, 0.05, -0.1, 0.1]) {
+      const lo = Math.round(nodes.length * (0.35 + shift));
+      const hi = Math.round(nodes.length * (0.65 + shift));
+      if (lo < 3 || hi - lo < 3 || sorted.length - hi < 3 || lead < lo || lead >= hi) continue;
+      const trial = [sorted.slice(0, lo), sorted.slice(lo, hi), sorted.slice(hi)].map((slice, c) =>
+        cut(c, 1, 1, splitAxis(slice, count, 'yPosition').reverse()),
+      );
+      if (trial[1][1].placements.some(p => p.node.attention.lead)) search(trial, assessLayout(trial, gutter));
+    }
+  }
   return best;
 }

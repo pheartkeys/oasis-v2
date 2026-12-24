@@ -155,7 +155,7 @@ export default function App() {
 
   return (
     <main className="relative h-screen w-screen overflow-hidden bg-ground text-ink">
-      <header className="hud-bar smoke fixed inset-x-2 top-2 z-40 flex flex-wrap items-center gap-x-1.5 gap-y-1 rounded-3xl p-1 xl:flex-nowrap xl:gap-x-2">
+      <header className="hud-bar smoke fixed inset-x-2 top-2 z-40 flex flex-wrap items-center gap-x-1.5 gap-y-1 rounded-3xl p-1 pointer-coarse:gap-y-3 xl:flex-nowrap xl:gap-x-2">
         <span className="order-1 flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-line bg-surface text-coral">
           <Palmtree role="img" aria-label="Oasis" className="h-4 w-4" />
         </span>

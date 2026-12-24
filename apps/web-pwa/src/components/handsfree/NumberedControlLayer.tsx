@@ -7,30 +7,34 @@ import { useLayer9Store } from '../../state/useLayer9Store';
 import { useSpatialStore } from '../../state/useSpatialStore';
 
 const MAX_BADGES = 24;
-const TOP_SAFE_PX = 56;
+/** Badges start under this layer's own bar, which hangs below the header and can wrap to two rows. */
+const topSafePx = (): number => (document.querySelector('[data-testid="numbered-control-layer"] > div')?.getBoundingClientRect().bottom ?? 120) + 6;
 const BOTTOM_SAFE_GAP_PX = 128;
 
 /** Every badge is a card's one number from `getNumberedCards`, so what people see, say and ask about always agree. */
 function collectVisibleOverlayTargets(): NumberedOverlayTarget[] {
   const { layout, camera } = useSpatialStore.getState();
   const maxX = window.innerWidth - 36;
-  const maxY = Math.max(TOP_SAFE_PX + 20, window.innerHeight - BOTTOM_SAFE_GAP_PX);
-  return getNumberedCards(MAX_BADGES).map(({ n, itemId, title }) => {
+  const topSafe = topSafePx();
+  const maxY = Math.max(topSafe + 20, window.innerHeight - BOTTOM_SAFE_GAP_PX);
+  return getNumberedCards(MAX_BADGES).flatMap(({ n, itemId, title }) => {
     const card = document.querySelector(`[data-item-id="${CSS.escape(itemId)}"]`)?.getBoundingClientRect();
     const r = layout.rectsById[itemId];
     const { left, top, width, height } = card ?? {
       left: r.x * camera.scale + camera.x, top: r.y * camera.scale + camera.y, width: r.width * camera.scale, height: r.height * camera.scale,
     };
-    return {
+    // Under the bar or the message box there is no room on the card for its badge.
+    if (top + height < topSafe || top > maxY) return [];
+    return [{
       id: itemId, index: n, label: title, kind: 'card', mutating: false,
       rect: {
         // On the card's corner, so its label stays readable.
         x: Math.max(8, Math.min(maxX, Math.round(left - 8))),
-        y: Math.max(TOP_SAFE_PX, Math.min(maxY, Math.round(top - 8))),
+        y: Math.max(topSafe, Math.min(maxY, Math.round(top - 8))),
         width: Math.round(width),
         height: Math.round(height),
       },
-    };
+    }];
   });
 }
 
@@ -86,8 +90,8 @@ export const NumberedControlLayer = React.memo(function NumberedControlLayer() {
       className="fixed inset-0 pointer-events-none z-[35]"
     >
       {/* Floating Numbered Controls Voice Bar */}
-      <div className="pointer-events-auto absolute top-(--hud-top) left-1/2 -translate-x-1/2 flex flex-col items-center gap-1.5 max-w-[min(94vw,620px)]">
-        <div hidden={!open} className="smoke rounded-2xl px-3 py-1.5 flex flex-wrap items-center gap-2 text-[12px]">
+      <div className="pointer-events-auto absolute top-(--hud-top) left-1/2 z-10 -translate-x-1/2 flex flex-col items-center gap-1.5 max-w-[min(94vw,620px)]">
+        <div hidden={!open} className="smoke rounded-2xl px-3 py-1.5 flex flex-wrap items-center gap-2 text-[12px] pointer-coarse:gap-4">
           <span className="inline-flex items-center gap-1 font-semibold text-ink whitespace-nowrap">
             <Hash className="h-3.5 w-3.5" />
             Numbered Controls Active (Alt+N)
@@ -100,7 +104,7 @@ export const NumberedControlLayer = React.memo(function NumberedControlLayer() {
               onChange={(e) => setCmdInput(e.target.value)}
               placeholder='Try "click 1" or "pin 2"...'
               aria-label="Numbered overlay command"
-              className="w-36 bg-surface border border-line-strong rounded-lg px-2 py-1 text-[12px] text-ink placeholder:text-muted outline-none"
+              className="w-36 bg-surface border border-line-strong rounded-lg px-2 py-1 text-[12px] text-ink placeholder:text-muted outline-none pointer-coarse:h-10 pointer-coarse:text-[16px]"
             />
             <button
               type="submit"

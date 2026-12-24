@@ -44,7 +44,7 @@ export function StatusPill({ children, tone, testId }: { children: React.ReactNo
 }
 
 /** Icon buttons that sit straight on a photo. */
-export const PHOTO_BTN = 'tap flex h-7 w-7 items-center justify-center rounded-full border border-line bg-chip text-ink hover:border-line-strong hover:bg-[rgb(9_14_19/0.88)] cursor-pointer';
+export const PHOTO_BTN = 'tap flex h-7 w-7 pointer-coarse:m-1 items-center justify-center rounded-full border border-line bg-chip text-ink hover:border-line-strong hover:bg-[rgb(9_14_19/0.88)] cursor-pointer';
 
 export function ShortlistButton({ item, active }: { item: MosaicItem; active: boolean }) {
   return (

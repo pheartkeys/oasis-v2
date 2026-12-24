@@ -9,6 +9,7 @@ import {
   type PoolStrategy,
 } from '@oasis/shared';
 import type { OasisSqliteStore, PersistedProviderAccountRecord } from '../sqliteStore';
+import { assertOwnPage } from '../subscriptions/subscriptionsIpcHandlers';
 import type { AccountHomeManager } from './accountHomeManager';
 import { runLiveProviderHealthCheck } from './liveHealthCheck';
 import { createNodeSkillFileLoader } from './nodeSkillLoader';
@@ -20,6 +21,8 @@ export interface RegisterAiIpcHandlersParams {
   vault: SecretStorageVault;
   homeManager: AccountHomeManager;
   skillsRoot: string;
+  /** The file or web address the main window shows. Only that page may change anything here. */
+  page: string;
   ollamaUrl?: string;
 }
 
@@ -62,7 +65,7 @@ export function registerAiIpcHandlers(params: RegisterAiIpcHandlersParams): {
   governanceEngine: ModelGovernanceEngine;
   dispose: () => Promise<void>;
 } {
-  const { db, vault, homeManager, skillsRoot, ollamaUrl } = params;
+  const { db, vault, homeManager, skillsRoot, page, ollamaUrl } = params;
   const pool = hydratePoolFromDb(db);
   const skillLoader = createNodeSkillFileLoader(skillsRoot);
 
@@ -95,7 +98,8 @@ export function registerAiIpcHandlers(params: RegisterAiIpcHandlersParams): {
     };
   });
 
-  ipcMain.handle('oasis:ai:createAccount', (_event, req: CreateAccountIpcInput) => {
+  ipcMain.handle('oasis:ai:createAccount', (event, req: CreateAccountIpcInput) => {
+    assertOwnPage(event, page);
     const activeAccounts = db.listProviderAccounts().filter(isActiveRecord);
     const existingCount = activeAccounts.filter((a) => a.provider === req.provider).length;
     const allocated = homeManager.allocateAccountHome(req.provider, existingCount);
@@ -129,7 +133,8 @@ export function registerAiIpcHandlers(params: RegisterAiIpcHandlersParams): {
     };
   });
 
-  ipcMain.handle('oasis:ai:removeAccount', (_event, input: string | { accountId: string }) => {
+  ipcMain.handle('oasis:ai:removeAccount', (event, input: string | { accountId: string }) => {
+    assertOwnPage(event, page);
     const accountId = typeof input === 'string' ? input : input.accountId;
     const existing = db.listProviderAccounts().find((a) => a.accountId === accountId);
     if (existing) {
@@ -151,7 +156,8 @@ export function registerAiIpcHandlers(params: RegisterAiIpcHandlersParams): {
 
   ipcMain.handle(
     'oasis:ai:setSecret',
-    (_event, req: { id: string; value: string | null }) => {
+    (event, req: { id: string; value: string | null }) => {
+      assertOwnPage(event, page);
       const id = req.id.trim();
       if (!id) {
         return { ok: false, error: 'Secret id must not be empty' };
@@ -177,13 +183,15 @@ export function registerAiIpcHandlers(params: RegisterAiIpcHandlersParams): {
     });
   });
 
-  ipcMain.handle('oasis:ai:invokeGovernance', async (_event, request: GovernanceRequest) => {
+  ipcMain.handle('oasis:ai:invokeGovernance', async (event, request: GovernanceRequest) => {
+    assertOwnPage(event, page);
     return governanceEngine.execute(request);
   });
 
   ipcMain.handle(
     'oasis:ai:startSignInRelay',
-    async (_event, req?: { provider?: ByosProviderId }) => {
+    async (event, req?: { provider?: ByosProviderId }) => {
+      assertOwnPage(event, page);
       if (activeRelay) {
         await activeRelay.stop();
         activeRelay = null;

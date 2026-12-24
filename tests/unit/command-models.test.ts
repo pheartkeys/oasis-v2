@@ -14,6 +14,7 @@ const info = (
 ): SubscriptionInfo => ({
   id,
   status: 'ready',
+  connected: over.status === undefined || over.status === 'ready',
   models: models.map((m) => ({ id: m, name: m.replace(/\[.*$/, '') })),
   defaultModelId: models[0] ?? null,
   detail: null,
@@ -80,6 +81,7 @@ function fakeBridge(infos: SubscriptionInfo[], over: Partial<SubscriptionsBridge
   const find = (id: SubscriptionId) => infos.find((i) => i.id === id)!;
   return {
     list: async () => infos,
+    refresh: async (id) => find(id),
     connect: async (id) => ({ ...find(id), status: 'ready' }),
     disconnect: async (id) => ({ ...find(id), status: 'available', models: [], defaultModelId: null }),
     installConnector: async (id) => ({ ...find(id), status: 'available' }),
@@ -127,6 +129,10 @@ describe('useCommandModelsStore', () => {
       ),
     ).toEqual({ ...none, reasoning: { subscription: 'claude', modelId: 'claude-fable-5-2' } });
     expect(parseSavedChoices(JSON.stringify({ voice: { subscription: 'claude', modelId: 'x'.repeat(500) } }))).toEqual(none);
+    // Cursor's ids carry their settings, so they run long.
+    const long = { subscription: 'cursor', modelId: `claude-opus-5[${'context=300k,'.repeat(21)}]` };
+    expect(long.modelId.length).toBeGreaterThan(200);
+    expect(parseSavedChoices(JSON.stringify({ voice: long })).voice).toEqual(long);
   });
 
   it('in a browser there is nothing to connect, and nothing breaks', async () => {
@@ -196,8 +202,9 @@ describe('useCommandModelsStore', () => {
   it('keeps an error per subscription in plain words and never throws', async () => {
     const bridge = fakeBridge([info('claude', [], { status: 'needs_connector' }), CHATGPT], {
       installConnector: async () => { throw new Error('ENOENT spawn npm /Users/someone/.secret'); },
-      list: async (force) => { if (force) throw new Error('boom'); return [CHATGPT, { id: 'nope' } as never, null as never]; },
+      list: async () => { if (failList) throw new Error('boom'); return [CHATGPT, { id: 'nope' } as never, null as never]; },
     });
+    let failList = false;
     const s = await loadStore({ bridge });
     await s.state().refresh();
     expect(s.state().subscriptions.map((i) => i.id)).toEqual(['chatgpt']); // junk from the bridge is dropped
@@ -207,8 +214,92 @@ describe('useCommandModelsStore', () => {
     expect(s.state().errors.claude).not.toMatch(/ENOENT|secret/);
     expect(s.state().errors.chatgpt).toBeUndefined();
 
-    await s.state().refresh(true);
+    failList = true;
+    await s.state().refresh();
     expect(s.state().listError).toBeTruthy();
     expect(s.state().subscriptions.map((i) => i.id)).toEqual(['chatgpt']); // the last good list stays
+  });
+
+  it('a list that answers late never undoes a connect or disconnect', async () => {
+    let answerList!: (infos: SubscriptionInfo[]) => void;
+    const claudeOff = info('claude', [], { status: 'available', defaultModelId: null });
+    const before = [claudeOff, CHATGPT];
+    let hold = false;
+    const bridge = fakeBridge(before, {
+      list: () => (hold ? new Promise((r) => (answerList = r)) : Promise.resolve(before)),
+      connect: async (id) => info(id, ['claude-sonnet-5-6']),
+      disconnect: async (id) => info(id, [], { status: 'available', defaultModelId: null }),
+    });
+    const s = await loadStore({ bridge });
+    await s.state().refresh();
+    const status = (id: SubscriptionId) => s.state().subscriptions.find((i) => i.id === id)?.status;
+
+    hold = true;
+    const slow = s.state().refresh(); // asked before the person acted
+    await Promise.resolve();
+    await s.state().connect('claude');
+    await s.state().disconnect('chatgpt');
+    answerList(before); // the old picture arrives last
+    await slow;
+    expect(status('claude')).toBe('ready');
+    expect(status('chatgpt')).toBe('available');
+  });
+
+  it('asks again for every row the Mac app has not looked for yet, connected or not', async () => {
+    // Right after launch every row is a placeholder: "available", no models, never checked.
+    const placeholder = (id: SubscriptionId, connected: boolean) =>
+      info(id, [], { status: 'available', connected, defaultModelId: null, checkedAt: 0, detail: 'Looking for it on this computer.' });
+    const real: Partial<Record<SubscriptionId, SubscriptionInfo>> = {
+      claude: info('claude', [], { status: 'needs_connector', defaultModelId: null }),
+      chatgpt: CHATGPT,
+      grok: info('grok', [], { status: 'not_installed', defaultModelId: null }),
+    };
+    const bridge = fakeBridge([], {
+      list: async () => [placeholder('claude', false), placeholder('chatgpt', true), placeholder('grok', false)],
+      refresh: async (id) => real[id]!,
+    });
+    const s = await loadStore({ bridge });
+    await s.state().refresh();
+    expect(s.state().subscriptions.map((i) => i.status)).toEqual(['needs_connector', 'ready', 'not_installed']);
+  });
+
+  it('loads each connected subscription on its own, so a slow one holds nothing up', async () => {
+    let answerCursor!: (i: SubscriptionInfo) => void;
+    const loading = (id: SubscriptionId) => info(id, [], { status: 'available', connected: true, defaultModelId: null });
+    const asked: SubscriptionId[] = [];
+    const bridge = fakeBridge([loading('chatgpt'), loading('cursor'), info('grok', [], { status: 'available', defaultModelId: null })], {
+      refresh: (id) => {
+        asked.push(id);
+        return id === 'cursor' ? new Promise((r) => (answerCursor = r)) : Promise.resolve(CHATGPT);
+      },
+    });
+    const s = await loadStore({ bridge });
+    const all = s.state().refresh();
+    await vi.waitFor(() => expect(s.getChoice('voice')).toEqual({ subscription: 'chatgpt', modelId: 'gpt-5.6-luna' }));
+    expect([...new Set(asked)].sort()).toEqual(['chatgpt', 'cursor']); // Grok isn't connected, so its program is never started
+    await vi.waitFor(() => expect(s.state().checking.chatgpt).toBe(false));
+    expect(s.state().checking.cursor).toBe(true);
+    expect(s.getChoice('voice')?.subscription).toBe('chatgpt'); // usable while Cursor is still loading
+
+    // Disconnecting while the slow one is still loading wins over its late answer.
+    await s.state().disconnect('cursor');
+    answerCursor(CURSOR);
+    await all;
+    expect(s.state().subscriptions.find((i) => i.id === 'cursor')?.status).toBe('available');
+    expect(s.state().checking.cursor).toBe(false);
+  });
+
+  it('drops models without a name instead of breaking, and says when a pick has nothing to run on', async () => {
+    const odd = { ...CHATGPT, models: [{ id: 'gpt-6.3-astra', name: 'Astra' }, { id: 'nameless' }, null, { id: 7, name: 'x' }] } as never;
+    const s = await loadStore({ bridge: fakeBridge([odd]), saved: JSON.stringify({ voice: { subscription: 'claude', modelId: 'claude-haiku-5-5' } }) });
+    await s.state().refresh();
+    expect(s.state().subscriptions[0].models).toEqual([{ id: 'gpt-6.3-astra', name: 'Astra' }]);
+    expect(() => s.resolveChoices(s.state().subscriptions, s.state().saved)).not.toThrow();
+
+    const none = await loadStore({ bridge: fakeBridge([]), saved: JSON.stringify({ voice: { subscription: 'claude', modelId: 'claude-haiku-5-5' } }) });
+    await none.state().refresh();
+    const resolved = none.resolveChoices(none.state().subscriptions, none.state().saved);
+    expect(resolved.voice).toEqual({ choice: null, source: 'unavailable' });
+    expect(resolved.utility).toEqual({ choice: null, source: 'suggested' });
   });
 });
