@@ -10,8 +10,11 @@ files:
   - dist-electron/**/*
   - package.json
   - "!node_modules/**/*"
+  - "!dist-electron/oasis-listen" # shipped beside the app below, where it can run
   - "!apps/cloud-worker/**/*"
 extraResources:
+  - from: dist-electron/oasis-listen
+    to: oasis-listen
   - from: skills/oasis-trip-orchestrator
     to: skills/oasis-trip-orchestrator
     filter:
@@ -30,7 +33,8 @@ mac:
   entitlements: build/entitlements.mac.plist
   entitlementsInherit: build/entitlements.mac.plist
   extendInfo:
-    NSMicrophoneUsageDescription: Oasis uses your microphone for <50ms reflex voice controls and spatial WebRTC planning huddles.
+    NSMicrophoneUsageDescription: Oasis listens only while the microphone button is on, so you can speak to it.
+    NSSpeechRecognitionUsageDescription: Oasis listens only while the microphone button is on, so you can speak to it.
     NSCameraUsageDescription: Oasis uses your camera optionally for AR On-Trip wayfinding previews.
 dmg:
   title: Oasis — 4D Spatial Travel OS

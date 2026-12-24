@@ -19,6 +19,7 @@ import { registerCommsIpcHandlers } from './comms/commsIpcHandlers';
 import { registerScoutIpcHandlers } from './scout/scoutIpcHandlers';
 import { ScoutBotComputer } from './scout/scoutBotComputer';
 import { registerShareIpcHandlers } from './share/shareIpcHandlers';
+import { registerSpeechIpcHandlers } from './speech/speechIpcHandlers';
 import { OasisSqliteStore } from './sqliteStore';
 import { AuthVaultSqliteStore } from './authVaultStore';
 import { ConnectorsFleetSqliteStore } from './connectorsFleetStore';
@@ -212,6 +213,7 @@ if (process.argv.includes('--mcp-stdio')) {
     }
     registerMcpIpcHandlers({ mcpServer });
     registerShareIpcHandlers({ sendShareToRenderer });
+    registerSpeechIpcHandlers({ ipcMain, app });
 
     // Lazy Sandboxed Scout Workbot (instantiates BrowserWindow strictly on first live inspectUrl)
     scoutComputer = new ScoutBotComputer({ userDataDir });
