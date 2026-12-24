@@ -94,11 +94,15 @@ describe('Freefall flight grammar, streaming, instant speech, memory, and card d
       `highlight ${thirteenRefs}`,
       `compare ${thirteenRefs}`,
       'point #3',
+      'point #1 ""',
       'point "Quieter side"',
       'point #3 "Quieter side" extra',
       'say',
+      'say ""',
       'done',
+      'done ""',
       'search',
+      'search "   "',
       'search quiet beach',
       'say "unterminated',
       'say "escaped end \\"',
@@ -190,6 +194,11 @@ describe('Freefall flight grammar, streaming, instant speech, memory, and card d
       ...doneStream.end(),
     ].map((c) => c.verb)).toEqual(['pan', 'done']);
 
+    const tailStream = new FlightStream();
+    expect(tailStream.push('open #1')).toEqual([]);
+    expect(tailStream.end()).toEqual([{ verb: 'open', refs: [1], args: {}, text: null, raw: 'open #1' }]);
+    expect(tailStream.end()).toEqual([]);
+
     const manyLines = Array.from({ length: 30 }, (_, i) => `open #${i + 1}`).join('\n');
     const capped = runWhole(manyLines);
     expect(capped).toHaveLength(24);
@@ -201,6 +210,7 @@ describe('Freefall flight grammar, streaming, instant speech, memory, and card d
     const memory = new FlightMemory();
 
     memory.remember(parseFlightLine('zoom in')!, 1_000);
+    expect(memory.resolve('不要 more', 1_500)).toBeNull();
     for (const phrase of ['again', 'Do that again!', 'a little more', 'a bit more', 'MORE.']) {
       expect(memory.resolve(phrase, 2_000)).toMatchObject({ verb: 'zoom', args: { direction: 'in' } });
     }
@@ -249,7 +259,15 @@ describe('Freefall flight grammar, streaming, instant speech, memory, and card d
       ['cheapest first', { verb: 'axis', args: { axis: 'x', key: 'price' } }],
       ['only refundable', { verb: 'filter', args: { name: 'refundable', value: 'on' } }],
       ['only step-free', { verb: 'filter', args: { name: 'step_free', value: 'on' } }],
+      ['only pets', { verb: 'filter', args: { name: 'pets', value: 'on' } }],
+      ['only fast wifi', { verb: 'filter', args: { name: 'fast_wifi', value: 'on' } }],
+      ['clear filters', { verb: 'clear_filters', refs: [] }],
+      ['focus on 3', { verb: 'focus', refs: [3] }],
+      ['pin 2', { verb: 'pin', refs: [2] }],
+      ['sort by rating', { verb: 'axis', args: { axis: 'y', key: 'rating' } }],
       ['zoom in a bit', { verb: 'zoom', args: { direction: 'in' } }],
+      ['zoom out', { verb: 'zoom', args: { direction: 'out' } }],
+      ['pan left', { verb: 'pan', args: { direction: 'left' } }],
     ];
 
     for (const [utterance, expected] of instantCases) {
@@ -266,14 +284,15 @@ describe('Freefall flight grammar, streaming, instant speech, memory, and card d
       expect(matchInstantCommand(`open number ${word}`)?.refs).toEqual([idx + 1]);
     });
 
-    expect(matchInstantCommand('')).toBeNull();
-    expect(matchInstantCommand('open zero')).toBeNull();
-    expect(matchInstantCommand('open twenty one')).toBeNull();
-    expect(matchInstantCommand('open 1000')).toBeNull();
-    expect(matchInstantCommand('compare 2')).toBeNull();
-    expect(matchInstantCommand('compare 1 and')).toBeNull();
-    expect(matchInstantCommand('what should we look at next on Friday')).toBeNull();
-    expect(matchInstantCommand('open three if it has step free access')).toBeNull();
+    for (const nonMatch of [
+      '', 'open zero', 'open twenty one', 'open 1000', 'compare 2', 'compare 1 and',
+      'не надо stop', '请不要 pin 2', 'next é', '不要 more',
+      'wheelchair accessible', 'free cancellation', 'pet friendly', 'remove 2', 'throw away 2',
+      'sort by effective cost', 'sort by duration', 'sort by distance',
+      'what should we look at next on Friday', 'open three if it has step free access',
+    ]) {
+      expect(matchInstantCommand(nonMatch), `expected null for: ${nonMatch}`).toBeNull();
+    }
   });
 
   it('classifies person-gated and view-changing commands and sanitizes card descriptions within maxChars', () => {
@@ -319,9 +338,26 @@ describe('Freefall flight grammar, streaming, instant speech, memory, and card d
       expect(parseFlightLine(line)).toBeNull();
     }
 
-    const tight = describeCards(cards, 45);
-    expect(tight).toEqual(['#1 Hotel Aria | $420 | Only 2 left']);
-    expect(tight.join('\n').length).toBeLessThanOrEqual(45);
+    const twoLineBudget = lines[0]!.length + 1 + lines[1]!.length;
+    const twoCards = describeCards(cards, twoLineBudget);
+    expect(twoCards).toEqual([lines[0], lines[1]]);
+    expect(twoCards.join('\n').length).toBe(twoLineBudget);
+    expect(describeCards(cards, twoLineBudget - 1)).toEqual([lines[0]]);
     expect(describeCards(cards, 10)).toEqual([]);
+
+    const manyCards: NumberedCard[] = Array.from({ length: 30 }, (_, idx) => ({
+      n: idx + 1,
+      itemId: `m${idx + 1}`,
+      title: `Seaside Boutique Hotel Number ${idx + 1}`,
+      price: 250 + idx * 15,
+      reason: 'Steps from beach and quiet courtyard',
+    }));
+    const allFormatted = describeCards(manyCards, 50_000);
+    const defaultCapped = describeCards(manyCards);
+    expect(defaultCapped.length).toBeGreaterThan(1);
+    expect(defaultCapped.length).toBeLessThan(manyCards.length);
+    expect(defaultCapped).toEqual(allFormatted.slice(0, defaultCapped.length));
+    expect(defaultCapped.join('\n').length).toBeLessThanOrEqual(1200);
+    expect(defaultCapped.join('\n').length + 1 + allFormatted[defaultCapped.length]!.length).toBeGreaterThan(1200);
   });
 });

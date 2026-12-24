@@ -1,3 +1,4 @@
+import { normalizeFlightPhrase } from './flightCommands';
 import type { FlightCommand, FlightVerb } from './flightTypes';
 
 const MEMORY_WINDOW_MS = 15_000;
@@ -32,15 +33,6 @@ const REVERSE_DIRECTION: ReadonlyMap<string, string> = new Map<string, string>([
   ['up', 'down'],
   ['down', 'up'],
 ]);
-
-function normalizeMemoryPhrase(utterance: string): string {
-  return utterance
-    .toLowerCase()
-    .replace(/['’]/g, '')
-    .replace(/[^a-z0-9\s]/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim();
-}
 
 function cloneCommand(command: FlightCommand, raw: string): FlightCommand {
   return {
@@ -93,7 +85,7 @@ export class FlightMemory {
       return null;
     }
 
-    const phrase = normalizeMemoryPhrase(utterance);
+    const phrase = normalizeFlightPhrase(utterance);
     if (!phrase) return null;
     const raw = utterance.trim();
 
