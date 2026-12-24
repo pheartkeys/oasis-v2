@@ -1,0 +1,174 @@
+import React, { useEffect, useMemo, useState } from 'react';
+import {
+  COMMAND_KINDS,
+  type CommandKind,
+  type CommandModelChoice,
+  type SubscriptionEffort,
+  type SubscriptionInfo,
+} from '@oasis/shared';
+import {
+  getSubscriptionsBridge,
+  resolveChoices,
+  useCommandModelsStore,
+  type ResolvedChoice,
+} from '../../state/useCommandModelsStore';
+import { PANEL_HEADING } from '../hud/HudMenu';
+import { ModelPicker, TOUCH } from './ModelPicker';
+
+const KIND_META: Record<CommandKind, { name: string; hint: string }> = {
+  voice: { name: 'Voice', hint: 'Quick spoken answers' },
+  utility: { name: 'Everyday', hint: 'Typed requests and changes to your view' },
+  reasoning: { name: 'Deep thinking', hint: 'Hard trade-offs, group plans, points' },
+};
+
+type TryResult = { state: 'running' } | { state: 'done'; text: string; timing: string | null } | { state: 'failed' };
+
+const SMALL = `h-7 shrink-0 px-3 text-[12px] cursor-pointer ${TOUCH}`;
+
+function KindRow({ kind, resolved, ready }: { kind: CommandKind; resolved: ResolvedChoice; ready: readonly SubscriptionInfo[] }) {
+  const { name, hint } = KIND_META[kind];
+  const { choice, source } = resolved;
+  const setChoice = useCommandModelsStore((s) => s.setChoice);
+  const [efforts, setEfforts] = useState<SubscriptionEffort[]>([]);
+  const [tried, setTried] = useState<TryResult | null>(null);
+  const subscription = choice?.subscription;
+  const modelId = choice?.modelId;
+
+  useEffect(() => {
+    setEfforts([]);
+    setTried(null);
+    const bridge = getSubscriptionsBridge();
+    if (!bridge || !subscription || !modelId) return;
+    let current = true;
+    bridge.efforts(subscription, modelId).then(
+      (list) => current && setEfforts(Array.isArray(list) ? list : []),
+      () => {}, // no effort picker is the right result when a provider can't say
+    );
+    return () => {
+      current = false;
+    };
+  }, [subscription, modelId]);
+
+  const tryIt = async (c: CommandModelChoice) => {
+    const bridge = getSubscriptionsBridge();
+    if (!bridge) return;
+    setTried({ state: 'running' });
+    try {
+      const res = await bridge.prompt({
+        requestId: crypto.randomUUID(),
+        choice: c,
+        system: 'This is a quick connection test. Reply with one short, friendly sentence.',
+        text: 'Say hello.',
+        timeoutMs: 30_000,
+      });
+      const seconds = (ms: number) => `${(ms / 1000).toFixed(1)} s`;
+      const timing =
+        typeof res.firstTokenMs === 'number' ? `First word in ${seconds(res.firstTokenMs)}`
+        : typeof res.totalMs === 'number' ? `Answered in ${seconds(res.totalMs)}`
+        : null;
+      if (!res.ok || !res.text.trim()) setTried({ state: 'failed' });
+      else setTried({ state: 'done', text: res.text.trim().slice(0, 280), timing });
+    } catch {
+      setTried({ state: 'failed' });
+    }
+  };
+
+  return (
+    <li data-testid={`command-model-${kind}`} className="px-3 py-2">
+      <div className="grid items-start gap-x-3 gap-y-1.5 sm:grid-cols-[minmax(0,14rem)_minmax(0,1fr)]">
+        <div className="min-w-0">
+          <div className="flex items-center gap-1.5">
+            <span className="text-[13px] font-semibold text-ink">{name}</span>
+            {choice && source === 'suggested' && (
+              <span className="rounded-full border border-line px-1.5 text-[11px] leading-5 text-ink-soft">Suggested</span>
+            )}
+          </div>
+          <div className="text-[11px] text-ink-soft">{hint}</div>
+        </div>
+
+        {choice ? (
+          <div className="flex min-w-0 flex-wrap items-center gap-1.5 pointer-coarse:gap-y-3">
+            <ModelPicker
+              label={`${name} model`}
+              subscriptions={ready}
+              value={choice}
+              onPick={(next) => setChoice(kind, next)}
+              testId={`command-model-${kind}-picker`}
+            />
+            {efforts.length > 0 && (
+              <select
+                aria-label={`${name} effort`}
+                data-testid={`command-model-${kind}-effort`}
+                value={choice.effort && efforts.some((e) => e.id === choice.effort) ? choice.effort : ''}
+                onChange={(e) => setChoice(kind, { subscription: choice.subscription, modelId: choice.modelId, ...(e.target.value ? { effort: e.target.value } : {}) })}
+                className="btn-glass h-8 max-w-[9rem] cursor-pointer px-2.5 text-[12px] pointer-coarse:h-10"
+              >
+                <option value="">Usual effort</option>
+                {efforts.map((e) => (
+                  <option key={e.id} value={e.id}>{e.name}</option>
+                ))}
+              </select>
+            )}
+            <button
+              type="button"
+              data-testid={`command-model-${kind}-try`}
+              aria-label={`Try the ${name.toLowerCase()} model`}
+              disabled={tried?.state === 'running'}
+              onClick={() => void tryIt(choice)}
+              className={`btn-glass ${SMALL}`}
+            >
+              {tried?.state === 'running' ? 'Asking…' : 'Try it'}
+            </button>
+          </div>
+        ) : (
+          <span className="text-[12px] text-ink-soft">Built-in answers</span>
+        )}
+      </div>
+
+      {choice && source === 'unavailable' && (
+        <p className="mt-1 text-[12px] text-ink-soft">
+          The model you picked isn't available right now, so Oasis is using this one. Your pick comes back when it does.
+        </p>
+      )}
+      {choice && source === 'chosen' && (
+        <button type="button" onClick={() => setChoice(kind, null)} className="mt-1 cursor-pointer text-[11px] text-ink-soft underline underline-offset-2 hover:text-ink pointer-coarse:min-h-10">
+          Use the suggestion instead
+        </button>
+      )}
+      <div aria-live="polite" data-testid={`command-model-${kind}-result`}>
+        {tried?.state === 'done' && (
+          <p className="mt-1.5 rounded-xl bg-sunk px-2.5 py-1.5 text-[12px] text-ink">
+            “{tried.text}”
+            {tried.timing && <span className="ml-2 whitespace-nowrap text-ink-soft font-mono-tabular">{tried.timing}</span>}
+          </p>
+        )}
+        {tried?.state === 'failed' && (
+          <p className="mt-1.5 text-[12px] text-rose-800">No reply this time. Check the subscription above is ready, then try again.</p>
+        )}
+      </div>
+    </li>
+  );
+}
+
+export const CommandModelsPart = React.memo(function CommandModelsPart() {
+  const subscriptions = useCommandModelsStore((s) => s.subscriptions);
+  const saved = useCommandModelsStore((s) => s.saved);
+  const resolved = useMemo(() => resolveChoices(subscriptions, saved), [subscriptions, saved]);
+  const ready = useMemo(() => subscriptions.filter((s) => s.status === 'ready'), [subscriptions]);
+
+  return (
+    <section aria-labelledby="ai-models-kinds" data-testid="ai-models-kinds">
+      <h3 id="ai-models-kinds" className={PANEL_HEADING}>Which model does what</h3>
+      {ready.length === 0 && (
+        <p className="mb-1.5 text-[12px] text-ink-soft">
+          Connect a subscription to choose a model for each kind of request. Until then Oasis uses its built-in answers.
+        </p>
+      )}
+      <ul className="divide-y divide-line rounded-2xl border border-line bg-surface">
+        {COMMAND_KINDS.map((kind) => (
+          <KindRow key={kind} kind={kind} resolved={resolved[kind]} ready={ready} />
+        ))}
+      </ul>
+    </section>
+  );
+});
