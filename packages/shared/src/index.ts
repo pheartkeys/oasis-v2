@@ -16,6 +16,7 @@ export * from './mcp/mcpToolCatalog';
 export * from './mcp/mcpDispatcher';
 export * from './intelligence/intelligenceTypes';
 export * from './intelligence/attentionTypes';
+export * from './intelligence/attentionPriority';
 export * from './intelligence/salienceCompiler';
 export * from './intelligence/mmrAndCascade';
 export * from './intelligence/attentionGovernor';
