@@ -172,12 +172,9 @@ describe('BYOS Provider Drivers (5 drivers) & LoopbackSignInRelay', () => {
         return {
           ok: true,
           exitCode: 0,
-          stdout: '-p --output-format --model app-server acp usage --json --no-auto-update --permission-mode agent stdio serve list run',
+          stdout: '-p --output-format --model app-server acp --no-auto-update --permission-mode agent stdio serve list run',
           stderr: '',
         };
-      }
-      if (cmd === 'antigravity' && args[0] === 'usage') {
-        return { ok: true, exitCode: 0, stdout: JSON.stringify({ shortWindowRemainingPct: 73, longWindowRemainingPct: 89 }), stderr: '' };
       }
       return { ok: true, exitCode: 0, stdout: '', stderr: '' };
     };
@@ -186,6 +183,9 @@ describe('BYOS Provider Drivers (5 drivers) & LoopbackSignInRelay', () => {
       const cap = await PROVIDER_DRIVERS[id].detectCapabilities(mockRunner);
       expect(cap.available).toBe(true);
       expect(cap.supportedFlags.length).toBeGreaterThan(0);
+      const usage = PROVIDER_DRIVERS[id].readRateLimits();
+      expect(usage.shortWindowRemainingPct).toBe(id === 'local_http' ? 100 : null);
+      expect(usage.longWindowRemainingPct).toBe(id === 'local_http' ? 100 : null);
     }
 
     const claudeSpec = PROVIDER_DRIVERS.claude.buildLaunchSpec({
@@ -198,24 +198,13 @@ describe('BYOS Provider Drivers (5 drivers) & LoopbackSignInRelay', () => {
     expect(claudeSpec.env.CLAUDE_CONFIG_DIR).toBe('/tmp/h-claude');
     expect(claudeSpec.env.CLAUDECODE).toBeUndefined();
 
-    const codexSpec = PROVIDER_DRIVERS.codex.buildLaunchSpec({ homeDir: '/tmp/h-codex', modelId: 'gpt-5-codex', authMode: 'device_code' });
-    expect(codexSpec.args).toEqual(['app-server']);
+    const codexSpec = PROVIDER_DRIVERS.codex.buildLaunchSpec({ homeDir: '/tmp/h-codex', modelId: 'gpt-5-codex' });
+    expect([codexSpec.command, ...codexSpec.args]).toEqual(['codex-acp']);
     expect(codexSpec.env.CODEX_HOME).toBe('/tmp/h-codex');
-    expect(codexSpec.initialFrames?.map((f) => JSON.parse(f).method)).toEqual([
-      'initialize',
-      'account/login/start',
-      'account/rateLimits/read',
-    ]);
 
-    const agSrc = makeTempDir('oasis-ag-driver-');
-    fs.writeFileSync(path.join(agSrc, 'auth.json'), '{}');
-    const agSpec = PROVIDER_DRIVERS.antigravity.buildLaunchSpec({ homeDir: agSrc, modelId: 'gemini-2.5-pro', prompt: 'Audit flights' });
-    expect(agSpec.args).toEqual(['acp']);
-    expect(agSpec.env.GEMINI_HOME).toBe(agSrc);
-    expect(agSpec.initialFrames?.map((f) => JSON.parse(f).method)).toEqual(['initialize', 'session/new', 'session/prompt']);
-    const agUsage = await PROVIDER_DRIVERS.antigravity.readRateLimits({ homeDir: agSrc, runner: mockRunner });
-    expect(agUsage.shortWindowRemainingPct).toBe(73);
-    expect(agUsage.longWindowRemainingPct).toBe(89);
+    const agSpec = PROVIDER_DRIVERS.antigravity.buildLaunchSpec({ homeDir: '/tmp/h-ag', modelId: 'gemini-2.5-pro', prompt: 'Audit flights' });
+    expect([agSpec.command, ...agSpec.args]).toEqual(['agy', 'acp']);
+    expect(agSpec.env.GEMINI_HOME).toBe('/tmp/h-ag');
 
     const grokSpec = PROVIDER_DRIVERS.grok.buildLaunchSpec({ homeDir: '/tmp/h-grok', modelId: 'grok-4', prompt: 'Compare villas' });
     expect(grokSpec.args).toEqual(['--no-auto-update', '--permission-mode', 'default', 'agent', 'stdio']);

@@ -1,4 +1,5 @@
 import { contextBridge, ipcRenderer } from 'electron';
+import type { SubscriptionsBridge } from '@oasis/shared';
 import type {
   CustomPartnerCartridgeRow,
   SponsoredListingRow,
@@ -53,6 +54,7 @@ export interface OasisDesktopBridge {
     invokeGovernance: (req: unknown) => Promise<unknown>;
     startSignInRelay: () => Promise<unknown>;
   };
+  subscriptions: SubscriptionsBridge;
   mcp: {
     listTools: () => Promise<unknown[]>;
     callTool: (req: { toolName: string; args?: Record<string, unknown>; context?: unknown }) => Promise<unknown>;
@@ -223,6 +225,23 @@ const bridge: OasisDesktopBridge = {
     runHealthCheck: () => ipcRenderer.invoke('oasis:ai:runHealthCheck'),
     invokeGovernance: (req) => ipcRenderer.invoke('oasis:ai:invokeGovernance', req),
     startSignInRelay: () => ipcRenderer.invoke('oasis:ai:startSignInRelay'),
+  },
+  subscriptions: {
+    list: (refresh) => ipcRenderer.invoke('oasis:subscriptions:list', refresh),
+    connect: (id) => ipcRenderer.invoke('oasis:subscriptions:connect', id),
+    disconnect: (id) => ipcRenderer.invoke('oasis:subscriptions:disconnect', id),
+    installConnector: (id) => ipcRenderer.invoke('oasis:subscriptions:installConnector', id),
+    efforts: (id, modelId) => ipcRenderer.invoke('oasis:subscriptions:efforts', id, modelId),
+    prewarm: (choice) => ipcRenderer.invoke('oasis:subscriptions:prewarm', choice),
+    prompt: (req) => ipcRenderer.invoke('oasis:subscriptions:prompt', req),
+    cancel: (requestId) => ipcRenderer.invoke('oasis:subscriptions:cancel', requestId),
+    onChunk: (handler) => {
+      const listener = (_ev: Electron.IpcRendererEvent, chunk: { requestId: string; text: string }) => handler(chunk);
+      ipcRenderer.on('oasis:subscriptions:chunk', listener);
+      return () => {
+        ipcRenderer.removeListener('oasis:subscriptions:chunk', listener);
+      };
+    },
   },
   mcp: {
     listTools: () => ipcRenderer.invoke('oasis:mcp:listTools'),
