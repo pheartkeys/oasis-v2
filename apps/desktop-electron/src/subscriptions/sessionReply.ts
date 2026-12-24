@@ -57,6 +57,8 @@ export function strictestMode(session: Json): string | null {
 
 /** Whether a piece of answer text comes from the program itself, such as a warning, and not from the model. */
 export function isNotice(id: SubscriptionId, update: Json, text: string): boolean {
-  if (id === 'chatgpt') return typeof update.messageId !== 'string'; // Only the model's own text has one.
+  // The connector words its own warnings like this, and gives them no id. Any other text could be the answer.
+  // ponytail: that includes the error text of some failed turns, which arrives the same way as an answer without an id.
+  if (id === 'chatgpt') return typeof update.messageId !== 'string' && /^(Config warning|Warning): /.test(text);
   return id === 'cursor' && CURSOR_NOTICES.includes(text.trim());
 }

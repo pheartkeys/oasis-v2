@@ -1,23 +1,30 @@
-import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import type { SubscriptionId } from '@oasis/shared';
-import { buildIsolatedChildEnv } from '../ai/accountHomeManager';
+import { endGroup, spawnGroup } from './processGroups';
+
+export interface Connector {
+  bin: string;
+  name: string;
+  version: string;
+  /** The variable that tells it which app to use. */
+  appEnv: string;
+}
 
 interface Program {
   /** The provider's own program, which holds the person's sign-in. */
   app: string;
   args: string[];
-  /** A small extra program that speaks ACP for the app, and the variable that tells it which app to use. */
-  connector?: { bin: string; name: string; version: string; appEnv: string };
+  /** A small extra program that speaks ACP for the app. */
+  connector?: Connector;
   /** Sign-in methods to try, in order. `null` means whatever the program offers. */
   signIn: string[] | null;
   /** What the person runs when signing in only works in a terminal. Never taken from the program. */
   terminalSignIn: string;
   /**
    * For a program that saves every model choice as the person's own default and shares it between sessions:
-   * the variable that moves its settings to a folder of Oasis. The sign-in is kept elsewhere and still works.
+   * the variable that moves its settings to a folder of Oasis. Signing in still goes through the person's own folders.
    */
   settingsEnv?: string;
 }
@@ -70,24 +77,16 @@ const MARK = '__OASIS_PATH__';
 /** Asks a login shell for its PATH. Empty when it fails or takes too long. */
 export function readLoginShellPath(shell = process.env.SHELL || '/bin/zsh', timeoutMs = 5_000): Promise<string> {
   return new Promise((resolve) => {
-    const child = spawn(shell, ['-ilc', `printf '${MARK}%s${MARK}' "$PATH"`], {
-      stdio: ['ignore', 'pipe', 'ignore'],
-      detached: true,
-    });
+    const child = spawnGroup(shell, ['-ilc', `printf '${MARK}%s${MARK}' "$PATH"`], { env: programEnv() });
     let out = '';
     const done = (value: string): void => {
       clearTimeout(timer);
-      child.stdout.destroy();
+      endGroup(child);
       resolve(value);
     };
-    const timer = setTimeout(() => {
-      done('');
-      try {
-        if (child.pid) process.kill(-child.pid, 'SIGKILL');
-      } catch {
-        // Already gone.
-      }
-    }, timeoutMs);
+    const timer = setTimeout(() => done(''), timeoutMs);
+    child.stdin.end();
+    child.stderr.resume();
     child.stdout.setEncoding('utf8').on('data', (data: string) => {
       out += data;
       const parts = out.split(MARK);
@@ -122,8 +121,14 @@ export function findProgram(name: string, searchDirs: string[]): string | null {
   return null;
 }
 
-/** The person's environment without Claude Code's session variables. Their home stays, so their sign-in works. */
-export function programEnv(searchDirs: string[]): Record<string, string> {
-  const { OASIS_LOCAL_HTTP_HOME: _unused, ...env } = buildIsolatedChildEnv('local_http', '');
-  return { ...env, PATH: searchDirs.join(':') };
+const PASSED_ON =
+  /^(HOME|USER|LOGNAME|SHELL|PATH|TMPDIR|LANG|LC_\w+|TERM|__CF_USER_TEXT_ENCODING|NODE_EXTRA_CA_CERTS|(https?|all|no)_proxy|(HTTPS?|ALL|NO)_PROXY)$/;
+
+/**
+ * The only variables a program gets. Their home is among them, so the person's sign-in works. Keys and tokens are
+ * not: they are none of the program's business, and an API key could turn a subscription into paid use.
+ */
+export function programEnv(searchDirs?: string[]): Record<string, string> {
+  const env = Object.fromEntries(Object.entries(process.env).filter(([name]) => PASSED_ON.test(name))) as Record<string, string>;
+  return searchDirs ? { ...env, PATH: searchDirs.join(':') } : env;
 }

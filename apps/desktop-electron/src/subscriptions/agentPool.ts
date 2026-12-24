@@ -6,7 +6,6 @@ import { findProgram, programEnv, PROGRAMS } from './programs';
 import { readModels, readOption, strictestMode } from './sessionReply';
 
 const SETUP_MS = 30_000;
-const SIGN_IN_MS = 5 * 60_000;
 const MAX_SPARES = 3;
 const SIGNED_OUT = -32000;
 
@@ -23,8 +22,14 @@ export interface Agent {
   canClose: boolean;
   authMethods: Json[];
   listeners: Map<string, (update: Json) => void>;
-  /** The model it was last told to use, in any session. */
-  model?: string;
+  /** Its private folder, with one in it for each open session. Gone when it stops. */
+  dir: string;
+  sessions: Map<string, string>;
+  /** Only there to sign in, with the person's own settings. Never opens a session. */
+  signingIn: boolean;
+  /** For a program that shares its model: the last one in line, and the choice it was last told to use. */
+  line: Promise<void>;
+  chosen: string | null;
   idle?: NodeJS.Timeout;
 }
 
@@ -33,14 +38,23 @@ export interface Session {
   reply: Json;
 }
 
+const removeDir = (dir: string): void => {
+  try {
+    fs.rmSync(dir, { recursive: true, force: true });
+  } catch {
+    // Still being written to. The next start of Oasis removes it.
+  }
+};
+
 /** Keeps at most one program running per subscription, and a few sessions open ahead of time. */
 export class AgentPool {
   idleMs = 10 * 60_000;
   cancelGraceMs = 5_000;
+  signInMs = 5 * 60_000;
 
   private readonly workDir: string;
   private readonly settingsDir: string;
-  private readonly agents = new Map<SubscriptionId, Agent>();
+  private readonly agents = new Set<Agent>();
   private readonly spares = new Map<string, { agent: Agent; session: Promise<Session> }>();
   private disposed = false;
 
@@ -51,7 +65,7 @@ export class AgentPool {
   ) {
     this.workDir = path.join(userDataDir, 'acp-workspace');
     this.settingsDir = path.join(userDataDir, 'acp-settings');
-    fs.rmSync(this.workDir, { recursive: true, force: true });
+    removeDir(this.workDir);
   }
 
   /** Where the provider's app and the program that speaks ACP for it are. Starts nothing. */
@@ -60,19 +74,33 @@ export class AgentPool {
     const dirs = await this.searchDirs();
     const app = findProgram(appName, dirs);
     if (!connector) return { app, command: app };
-    return { app, command: findProgram(connector.bin, [path.join(this.connectorDir, 'node_modules/.bin'), ...dirs]) };
+    return { app, command: findProgram(connector.bin, [path.join(this.connectorDir, id, 'node_modules/.bin'), ...dirs]) };
   }
 
   get(id: SubscriptionId): Agent {
-    let agent = this.agents.get(id);
-    if (!agent) {
-      const fresh: Agent = { id, ready: null!, client: null, stopped: false, canClose: false, authMethods: [], listeners: new Map() };
-      this.agents.set(id, fresh);
-      fresh.ready = this.start(fresh);
-      fresh.ready.catch(() => this.stop(fresh));
-      agent = fresh;
-    }
+    const agent = [...this.agents].find((a) => a.id === id && !a.signingIn) ?? this.launch(id);
     this.touch(agent);
+    return agent;
+  }
+
+  private launch(id: SubscriptionId, signingIn = false): Agent {
+    const agent: Agent = {
+      id,
+      ready: null!,
+      client: null,
+      stopped: false,
+      canClose: false,
+      authMethods: [],
+      listeners: new Map(),
+      dir: '',
+      sessions: new Map(),
+      signingIn,
+      line: Promise.resolve(),
+      chosen: null,
+    };
+    this.agents.add(agent);
+    agent.ready = this.start(agent);
+    agent.ready.catch(() => this.stop(agent));
     return agent;
   }
 
@@ -87,92 +115,141 @@ export class AgentPool {
   stop(agent: Agent): void {
     agent.stopped = true;
     clearTimeout(agent.idle);
-    if (this.agents.get(agent.id) === agent) this.agents.delete(agent.id);
+    this.agents.delete(agent);
     for (const [key, spare] of this.spares) if (spare.agent === agent) this.spares.delete(key);
     agent.client?.stop();
+    if (agent.dir) removeDir(agent.dir);
   }
 
   stopSubscription(id: SubscriptionId): void {
-    const agent = this.agents.get(id);
-    if (agent) this.stop(agent);
+    for (const agent of [...this.agents]) if (agent.id === id) this.stop(agent);
   }
 
   dispose(): void {
     this.disposed = true;
-    for (const agent of [...this.agents.values()]) this.stop(agent);
+    for (const agent of [...this.agents]) this.stop(agent);
   }
 
-  async newSession(agent: Agent): Promise<Session> {
+  /** A new session in an empty folder of its own. */
+  async newSession(agent: Agent, timeoutMs = SETUP_MS): Promise<Session> {
     const client = await agent.ready;
-    const reply = await client.request('session/new', { cwd: this.workDir, mcpServers: [] }, SETUP_MS);
-    if (typeof reply.sessionId !== 'string') throw new AcpError("The program didn't open a session.");
-    return { id: reply.sessionId, reply };
-  }
-
-  /** A new session in the strictest mode on offer, then with the model, then with the effort. */
-  async open(agent: Agent, choice: CommandModelChoice): Promise<Session> {
-    const client = await agent.ready;
-    const session = await this.newSession(agent);
-    const { id: sessionId, reply } = session;
+    if (agent.stopped) throw new AcpError(STOPPED);
+    const dir = fs.mkdtempSync(path.join(agent.dir, 'session-'));
     try {
-      const modeId = strictestMode(reply);
-      if (modeId) await client.request('session/set_mode', { sessionId, modeId }, SETUP_MS);
-
-      const { modelId } = choice;
-      const models = readModels(reply);
-      if (!models.values.some((m) => m.id === modelId)) {
-        throw new AcpError(`${SUBSCRIPTION_META[agent.id].name} no longer offers this model. Pick another one.`);
+      const reply = await client.request('session/new', { cwd: dir, mcpServers: [] }, timeoutMs);
+      const { sessionId: id } = reply;
+      if (typeof id !== 'string') throw new AcpError("The program didn't open a session.");
+      if (agent.sessions.has(id)) {
+        this.stop(agent); // Its answers could end up with the wrong question.
+        throw new AcpError('The program mixed up two conversations.');
       }
-      if (models.current !== modelId) await this.setModel(agent, session, modelId);
-
-      // A model without the chosen effort just answers at its own pace.
-      const effort = readOption(reply.configOptions, 'thought_level');
-      if (choice.effort && effort?.current !== choice.effort && effort?.values.some((e) => e.id === choice.effort)) {
-        await client.request('session/set_config_option', { sessionId, configId: effort.configId, value: choice.effort }, SETUP_MS);
-      }
-      return session;
+      agent.sessions.set(id, dir);
+      return { id, reply };
     } catch (err) {
-      this.close(agent, sessionId);
+      removeDir(dir);
       throw err;
     }
   }
 
-  private async setModel(agent: Agent, { id: sessionId, reply }: Session, modelId: string): Promise<void> {
-    const client = await agent.ready;
-    const { configId } = readModels(reply);
-    agent.model = modelId;
-    const { configOptions } = configId
-      ? await client.request('session/set_config_option', { sessionId, configId, value: modelId }, SETUP_MS)
-      : await client.request('session/set_model', { sessionId, modelId }, SETUP_MS);
-    if (configOptions) reply.configOptions = configOptions;
-  }
-
-  close(agent: Agent, sessionId: string): void {
+  /** Lets go of a session and removes its folder. */
+  end(agent: Agent, sessionId: string): void {
+    const dir = agent.sessions.get(sessionId);
+    if (dir === undefined) return;
+    agent.sessions.delete(sessionId);
     if (agent.canClose) void agent.client?.request('session/close', { sessionId }, SETUP_MS).catch(() => undefined);
+    removeDir(dir);
   }
 
-  /** The spare session for this choice, or a new one, ready for a prompt right away. */
-  async take(agent: Agent, choice: CommandModelChoice): Promise<Session> {
-    const key = keyOf(choice);
-    const spare = this.spares.get(key);
-    this.spares.delete(key);
-    const session = await (spare?.session ?? this.open(agent, choice));
-    // ponytail: with a shared model, a choice made for another session in the moment the prompt starts still wins.
-    if (PROGRAMS[agent.id].settingsEnv && agent.model !== choice.modelId) await this.setModel(agent, session, choice.modelId);
+  /** Puts a session in the strictest mode on offer, then on the model, then on the effort. Ends it when that fails. */
+  private async choose(agent: Agent, session: Session, choice: CommandModelChoice, again = false): Promise<void> {
+    const { id: sessionId, reply } = session;
+    const { modelId } = choice;
+    const set = async (method: string, params: Json): Promise<void> => {
+      const { configOptions } = await (await agent.ready).request(method, { sessionId, ...params }, SETUP_MS);
+      if (configOptions) reply.configOptions = configOptions;
+    };
+    try {
+      const modeId = strictestMode(reply);
+      if (modeId && !again) await set('session/set_mode', { modeId });
+
+      const models = readModels(reply);
+      if (!models.values.some((m) => m.id === modelId)) {
+        throw new AcpError(`${SUBSCRIPTION_META[agent.id].name} no longer offers this model. Pick another one.`);
+      }
+      agent.chosen = null;
+      if (again || models.current !== modelId) {
+        if (models.configId === null) await set('session/set_model', { modelId });
+        else await set('session/set_config_option', { configId: models.configId, value: modelId });
+      }
+      // A model without the chosen effort just answers at its own pace.
+      const effort = readOption(reply.configOptions, 'thought_level');
+      if (choice.effort && effort?.current !== choice.effort && effort?.values.some((e) => e.id === choice.effort)) {
+        await set('session/set_config_option', { configId: effort.configId, value: choice.effort });
+      }
+      agent.chosen = keyOf(choice);
+    } catch (err) {
+      this.end(agent, sessionId);
+      throw err;
+    }
+  }
+
+  /** A program that shares one model between its sessions does one thing at a time. Others don't wait. */
+  private queue(agent: Agent): { myTurn: Promise<void>; leave: () => void } {
+    const myTurn = agent.line;
+    let leave = (): void => undefined;
+    if (PROGRAMS[agent.id].settingsEnv) agent.line = new Promise((resolve) => (leave = resolve));
+    return { myTurn, leave };
+  }
+
+  /** A new session with this choice. */
+  async open(agent: Agent, choice: CommandModelChoice): Promise<Session> {
+    const { myTurn, leave } = this.queue(agent);
+    try {
+      await myTurn;
+      return await this.openNow(agent, choice);
+    } finally {
+      leave();
+    }
+  }
+
+  private async openNow(agent: Agent, choice: CommandModelChoice): Promise<Session> {
+    const session = await this.newSession(agent);
+    await this.choose(agent, session, choice);
     return session;
   }
 
-  /** Makes sure a session is waiting for the next prompt with this choice. Lets go of the oldest beyond three. */
-  keep(agent: Agent, choice: CommandModelChoice, opening?: Promise<Session>): Promise<unknown> {
+  /** The spare session for this choice, or a new one, ready for a prompt. Call `leave` when that is over. */
+  take(agent: Agent, choice: CommandModelChoice): { session: Promise<Session>; leave: () => void } {
+    const key = keyOf(choice);
+    const spare = this.spares.get(key);
+    this.spares.delete(key);
+    const { myTurn, leave } = this.queue(agent);
+    const ready = async (): Promise<Session> => {
+      await myTurn;
+      const session = await (spare?.session ?? this.openNow(agent, choice));
+      if (PROGRAMS[agent.id].settingsEnv && agent.chosen !== key) await this.choose(agent, session, choice, true);
+      return session;
+    };
+    return { session: ready(), leave };
+  }
+
+  /**
+   * Makes sure a session is waiting for the next prompt with this choice: `opened` when one is left over, or a new
+   * one. Lets go of the oldest beyond three.
+   */
+  keep(agent: Agent, choice: CommandModelChoice, opened?: Promise<Session>): Promise<unknown> {
     if (agent.stopped) return Promise.resolve();
     const key = keyOf(choice);
-    const spare = this.spares.get(key) ?? { agent, session: opening ?? this.open(agent, choice) };
+    const drop = (from: Agent, session: Promise<Session>): unknown => session.then(({ id }) => this.end(from, id), () => undefined);
+    const known = this.spares.get(key);
+    if (known && opened) drop(agent, opened);
+    const spare = known ?? { agent, session: opened ?? this.open(agent, choice) };
     this.spares.delete(key);
     this.spares.set(key, spare);
     if (this.spares.size > MAX_SPARES) {
       const [oldKey, old] = [...this.spares][0];
       this.spares.delete(oldKey);
-      old.session.then(({ id }) => this.close(old.agent, id), () => undefined);
+      drop(old.agent, old.session);
     }
     return spare.session.catch(() => {
       if (this.spares.get(key) === spare) this.spares.delete(key);
@@ -186,24 +263,36 @@ export class AgentPool {
     turn.then(() => clearTimeout(timer), () => clearTimeout(timer));
   }
 
-  /** Runs the provider's own browser sign-in, until a session opens. */
-  async signIn(agent: Agent): Promise<Session> {
-    const client = await agent.ready;
-    const { signIn, terminalSignIn } = PROGRAMS[agent.id];
-    const offered = agent.authMethods
-      .filter((m) => (m.type ?? (isJson(m._meta) ? m._meta.type : undefined) ?? 'agent') === 'agent')
-      .map((m) => m.id);
-    let problem = `Open Terminal, run "${terminalSignIn}", then try again.`;
-    for (const methodId of signIn?.filter((id) => offered.includes(id)) ?? offered) {
-      try {
-        await client.request('authenticate', { methodId }, SIGN_IN_MS);
-        return await this.newSession(agent);
-      } catch (err) {
-        if (agent.stopped) throw err;
-        problem = `Signing in didn't finish. ${messageOf(err)}`;
+  /** Runs the provider's own browser sign-in, until a session opens. One time limit covers all of it. */
+  async signIn(asked: Agent): Promise<{ agent: Agent; session: Session }> {
+    const { id } = asked;
+    const { signIn, terminalSignIn, settingsEnv } = PROGRAMS[id];
+    const deadline = Date.now() + this.signInMs;
+    // With Oasis's settings folder, what the program saves while signing in could end up there.
+    const door = settingsEnv ? this.launch(id, true) : asked;
+    try {
+      const client = await door.ready;
+      const offered = door.authMethods
+        .filter((m) => (m.type ?? (isJson(m._meta) ? m._meta.type : undefined) ?? 'agent') === 'agent')
+        .map((m) => m.id);
+      let problem = `Open Terminal, run "${terminalSignIn}", then try again.`;
+      for (const methodId of signIn?.filter((m) => offered.includes(m)) ?? offered) {
+        if (Date.now() >= deadline) break;
+        try {
+          await client.request('authenticate', { methodId }, deadline - Date.now());
+          if (door !== asked) this.stop(asked); // It read the old sign-in when it started.
+          const agent = door === asked ? asked : this.get(id);
+          const session = await this.newSession(agent, Math.max(1, Math.min(SETUP_MS, deadline - Date.now())));
+          return { agent, session };
+        } catch (err) {
+          if (door.stopped) throw err;
+          problem = `Signing in didn't finish. ${messageOf(err)}`;
+        }
       }
+      throw new AcpError(problem, SIGNED_OUT);
+    } finally {
+      if (door !== asked) this.stop(door);
     }
-    throw new AcpError(problem, SIGNED_OUT);
   }
 
   private async start(agent: Agent): Promise<AcpClient> {
@@ -216,8 +305,10 @@ export class AgentPool {
     if (agent.stopped || this.disposed) throw new AcpError(STOPPED);
 
     fs.mkdirSync(this.workDir, { recursive: true, mode: 0o700 });
-    fs.chmodSync(this.workDir, 0o700);
-    if (settingsEnv) {
+    agent.dir = fs.mkdtempSync(path.join(this.workDir, `${agent.id}-`));
+    const cwd = path.join(agent.dir, 'program');
+    fs.mkdirSync(cwd);
+    if (settingsEnv && !agent.signingIn) {
       env[settingsEnv] = path.join(this.settingsDir, agent.id);
       fs.mkdirSync(env[settingsEnv], { recursive: true, mode: 0o700 });
     }
@@ -225,7 +316,7 @@ export class AgentPool {
       command,
       args,
       env,
-      cwd: this.workDir,
+      cwd,
       onUpdate: (sessionId, update) => agent.listeners.get(sessionId)?.(update),
       onExit: () => this.stop(agent),
     });

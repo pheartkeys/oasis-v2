@@ -5,13 +5,21 @@ import fs from 'node:fs';
 
 const opts = JSON.parse(process.env.FAKE_ACP || '{}');
 const log = (entry) => opts.log && fs.appendFileSync(opts.log, `${JSON.stringify({ pid: process.pid, ...entry })}\n`);
-const write = (msg) => process.stdout.write(`${JSON.stringify({ jsonrpc: '2.0', ...msg })}\n`);
+let held = null; // What waits while a line is only half written.
+const write = (msg) => {
+  const line = `${JSON.stringify({ jsonrpc: '2.0', ...msg })}\n`;
+  if (held) held.push(line);
+  else process.stdout.write(line);
+};
 const update = (sessionId, body) => ({ method: 'session/update', params: { sessionId, update: body } });
 const chunk = (sessionId, text, messageId = 'm1') => update(sessionId, { sessionUpdate: 'agent_message_chunk', messageId, content: { type: 'text', text } });
 
+// What codex-acp 1.11.0 sent in the real check.
+const WARNING = 'Warning: Exceeded skills context budget. All skill descriptions were removed and 715 additional skills were not included in the model-visible skills list.\n\n';
 const sessions = new Map();
 const hanging = new Map();
-let signedIn = !opts.signedOut;
+// With signInFile the sign-in lasts longer than one process, like a real one.
+let signedIn = !opts.signedOut || Boolean(opts.signInFile && fs.existsSync(opts.signInFile));
 let count = 0;
 const shared = opts.sharedModel ? { model: 'tiny', effort: 'high' } : null;
 
@@ -37,12 +45,20 @@ function configOptions(s) {
 
 function prompt(id, { sessionId, prompt: [{ text }] }) {
   const end = (stopReason = 'end_turn') => write({ id, result: { stopReason } });
-  log({ answeredBy: sessions.get(sessionId).model });
   if (text.includes('PAY')) {
     write(chunk(sessionId, '\n\nAdd a payment method to continue'));
     return end();
   }
-  if (text.includes('WARN')) write(chunk(sessionId, 'Warning: too many skills.\n\n', null));
+  if (text.includes('WARN')) write(chunk(sessionId, WARNING, null));
+  if (text.includes('NOID')) write(chunk(sessionId, 'No id. ', null));
+  if (text.includes('BADID')) {
+    const deep = '['.repeat(200_000) + ']'.repeat(200_000);
+    process.stdout.write(`{"jsonrpc":"2.0","id":${deep},"method":"session/request_permission","params":{}}\n`);
+    write({ id: { a: 1 }, method: 'fs/read_text_file', params: {} });
+  }
+  if (text.includes('HUGE')) write(chunk(sessionId, 'x'.repeat(8_000_001)));
+  if (text.includes('LONG')) write(chunk(sessionId, 'x'.repeat(200_001)));
+  if (text.includes('FLOOD')) for (let i = 0; i < 20_000; i++) write(chunk(sessionId, 'x'));
   if (text.includes('FAILED')) return end();
   if (text.includes('CRASH')) {
     process.stderr.write('fatal: token sk-ant-abcdef1234567890 broke\n');
@@ -52,7 +68,7 @@ function prompt(id, { sessionId, prompt: [{ text }] }) {
   if (text.includes('LIMIT')) return write({ id, error: { code: -32603, message: 'Internal error', data: { details: 'Usage limit reached' } } });
   if (text.includes('HANG')) {
     write(chunk(sessionId, 'one '));
-    return hanging.set(sessionId, () => end('cancelled'));
+    return hanging.set(sessionId, () => { write(chunk(sessionId, 'late')); end('cancelled'); });
   }
   if (text.includes('TOOL')) {
     write(update(sessionId, { sessionUpdate: 'tool_call', toolCallId: 't1', title: 'rm', kind: 'execute', status: 'pending' }));
@@ -73,8 +89,21 @@ function prompt(id, { sessionId, prompt: [{ text }] }) {
   ].map((m) => `${JSON.stringify({ jsonrpc: '2.0', ...m })}\n`).join('');
   const bytes = Buffer.from(`not json\n${lines}`);
   const cut = bytes.indexOf(Buffer.from('é')) + 1;
+  if (held) {
+    write(chunk(sessionId, 'Café ready')); // Another answer is being cut in two right now.
+    return end();
+  }
   process.stdout.write(bytes.subarray(0, cut));
-  setTimeout(() => { process.stdout.write(bytes.subarray(cut)); end(); }, 30);
+  held = [];
+  // Cursor reads its model a moment after the prompt arrives.
+  setTimeout(() => {
+    const { model, effort } = sessions.get(sessionId);
+    log({ answered: text, model, effort });
+    process.stdout.write(bytes.subarray(cut));
+    held.splice(0).forEach((line) => process.stdout.write(line));
+    held = null;
+    end();
+  }, 30);
 }
 
 function handle({ id, method, params }) {
@@ -87,11 +116,15 @@ function handle({ id, method, params }) {
     }), opts.startDelay ?? 0);
   }
   if (method === 'authenticate') {
-    return setTimeout(() => { signedIn = true; reply({}); }, opts.authDelay ?? 0);
+    return setTimeout(() => {
+      signedIn = !opts.neverSignsIn;
+      if (opts.signInFile) fs.writeFileSync(opts.signInFile, '');
+      reply({});
+    }, opts.authDelay ?? 0);
   }
   if (method === 'session/new') {
     if (!signedIn) return write({ id, error: { code: -32000, message: 'Authentication required' } });
-    const sessionId = `s${++count}`;
+    const sessionId = opts.sameId ? 's1' : `s${++count}`;
     const s = shared ?? { model: 'smart', effort: 'high' };
     sessions.set(sessionId, s);
     const availableModes = (opts.modes ?? ['default', 'plan']).map((m) => ({ id: m, name: m }));

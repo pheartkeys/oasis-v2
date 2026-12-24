@@ -16,6 +16,8 @@ export interface RegisterSubscriptionsIpcHandlersParams {
 }
 
 const MAX_TEXT = 200_000;
+/** Pieces of an answer that arrive this close together go to the page as one. */
+const JOIN_MS = 30;
 
 function parseString(value: unknown, what: string, max: number, min = 1): string {
   if (typeof value !== 'string' || value.length < min || value.length > max) throw new Error(`Bad ${what}`);
@@ -53,7 +55,9 @@ function parsePrompt(value: unknown): SubscriptionPromptRequest {
 /** Only Oasis's own page may spend the person's subscriptions, even if the window is ever sent elsewhere. */
 function isOwnPage(url: string, page: string): boolean {
   try {
-    return page.startsWith('http') ? new URL(url).origin === new URL(page).origin : fileURLToPath(url) === page;
+    if (!page.startsWith('http')) return fileURLToPath(url) === page;
+    const [a, b] = [new URL(url), new URL(page)];
+    return a.origin === b.origin && a.pathname === b.pathname;
   } catch {
     return false;
   }
@@ -66,14 +70,19 @@ export function registerSubscriptionsIpcHandlers(params: RegisterSubscriptionsIp
 } {
   const { ipcMain, userDataDir, page, searchDirs = programDirs, runner = defaultCliCommandRunner } = params;
   const service = new SubscriptionService({ userDataDir, searchDirs, runner });
+  let disposed = false;
+  void searchDirs(); // Asking the login shell takes a moment, so it is done before the first list.
   const handle = (name: string, run: (event: IpcMainInvokeEvent, ...args: unknown[]) => unknown): void => {
     ipcMain.handle(`oasis:subscriptions:${name}`, async (event, ...args: unknown[]) => {
-      if (!isOwnPage(event.senderFrame?.url ?? '', page)) throw new Error('Not allowed from this page');
+      const frame = event.senderFrame;
+      if (!frame || frame !== event.sender.mainFrame || !isOwnPage(frame.url, page)) throw new Error('Not allowed from this page');
+      if (disposed) throw new Error('Oasis is closing');
       return run(event, ...args);
     });
   };
 
-  handle('list', (_event, refresh) => service.list(refresh === true));
+  handle('list', () => service.list());
+  handle('refresh', (_event, id) => service.refresh(parseId(id)));
   handle('connect', (_event, id) => service.connect(parseId(id)));
   handle('disconnect', (_event, id) => service.disconnect(parseId(id)));
   handle('installConnector', (_event, id) => service.installConnector(parseId(id)));
@@ -82,7 +91,7 @@ export function registerSubscriptionsIpcHandlers(params: RegisterSubscriptionsIp
   handle('cancel', (_event, requestId) =>
     service.cancel(requestId === undefined ? undefined : parseString(requestId, 'request id', 200)),
   );
-  handle('prompt', (event, input) => {
+  handle('prompt', async (event, input) => {
     let req: SubscriptionPromptRequest;
     try {
       req = parsePrompt(input);
@@ -90,10 +99,48 @@ export function registerSubscriptionsIpcHandlers(params: RegisterSubscriptionsIp
       const error = err instanceof Error ? err.message : 'Bad request';
       return { ok: false, text: '', modelId: '', stopReason: null, firstTokenMs: null, totalMs: 0, error };
     }
-    return service.prompt(req, (text) => {
-      if (!event.sender.isDestroyed()) event.sender.send('oasis:subscriptions:chunk', { requestId: req.requestId, text });
-    });
+    // The answer belongs to the page that asked. Once that page is left, nothing more is sent and the prompt ends.
+    const { sender, senderFrame } = event;
+    let gone = false;
+    const leave = (): void => {
+      gone = true;
+      service.cancel(req.requestId);
+    };
+    const onNavigation = (details: { isMainFrame: boolean; isSameDocument: boolean }): void => {
+      if (details.isMainFrame && !details.isSameDocument) leave();
+    };
+    let joined = '';
+    let timer: NodeJS.Timeout | undefined;
+    const flush = (): void => {
+      clearTimeout(timer);
+      timer = undefined;
+      const text = joined;
+      joined = '';
+      if (text && !gone && senderFrame && !senderFrame.isDestroyed()) {
+        senderFrame.send('oasis:subscriptions:chunk', { requestId: req.requestId, text });
+      }
+    };
+    sender.on('did-start-navigation', onNavigation);
+    sender.on('render-process-gone', leave);
+    sender.on('destroyed', leave);
+    try {
+      return await service.prompt(req, (text) => {
+        joined += text;
+        timer ??= setTimeout(flush, JOIN_MS);
+      });
+    } finally {
+      flush();
+      sender.off('did-start-navigation', onNavigation);
+      sender.off('render-process-gone', leave);
+      sender.off('destroyed', leave);
+    }
   });
 
-  return { service, dispose: () => service.dispose() };
+  return {
+    service,
+    dispose: () => {
+      disposed = true;
+      service.dispose();
+    },
+  };
 }

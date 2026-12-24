@@ -1,5 +1,6 @@
-import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process';
+import type { ChildProcessWithoutNullStreams } from 'node:child_process';
 import { redactSecretsFromText } from '../ai/secretStorage';
+import { spawnGroup, stopGroup } from './processGroups';
 
 export type Json = Record<string, unknown>;
 export const isJson = (value: unknown): value is Json =>
@@ -9,7 +10,6 @@ export const asList = (value: unknown): Json[] => (Array.isArray(value) ? value.
 /** The message when Oasis or the person stopped it. */
 export const STOPPED = 'Stopped.';
 const MAX_LINE_CHARS = 8_000_000;
-const KILL_AFTER_MS = 2_000;
 
 /** An error whose message is fit to show the person. `code` is the program's JSON-RPC error code. */
 export class AcpError extends Error {
@@ -58,19 +58,16 @@ export class AcpClient {
       onExit: () => void;
     },
   ) {
-    // Detached gives it its own process group, so helpers it starts are stopped with it.
-    this.child = spawn(opts.command, opts.args, { cwd: opts.cwd, env: opts.env, stdio: 'pipe', detached: true });
+    this.child = spawnGroup(opts.command, opts.args, { cwd: opts.cwd, env: opts.env });
     this.child.stdout.setEncoding('utf8').on('data', (data: string) => this.read(data));
     this.child.stderr.setEncoding('utf8').on('data', (data: string) => {
       this.stderr = (this.stderr + data).slice(-2_000);
     });
-    this.child.stdin.on('error', () => undefined); // The exit event reports it.
     this.child.once('error', () => this.fail(new AcpError('The program could not be started.')));
     this.child.once('exit', () => {
       const reason = shorten(this.stderr.trim().split('\n').pop() ?? '');
       this.fail(new AcpError(`The program stopped unexpectedly.${reason ? ` ${reason}` : ''}`));
     });
-    process.once('exit', this.killNow);
   }
 
   request(method: string, params: Json, timeoutMs: number): Promise<Json> {
@@ -108,6 +105,7 @@ export class AcpClient {
     this.buffer += data;
     let end: number;
     while (!this.failure && (end = this.buffer.indexOf('\n')) >= 0) {
+      if (end > MAX_LINE_CHARS) break;
       const line = this.buffer.slice(0, end);
       this.buffer = this.buffer.slice(end + 1);
       this.receive(line);
@@ -128,7 +126,9 @@ export class AcpClient {
     if (!isJson(message)) return;
     if (typeof message.method === 'string') {
       const params = isJson(message.params) ? message.params : {};
-      if (message.id !== undefined && message.id !== null) this.answer(message.id, message.method, params);
+      const { id } = message;
+      if (typeof id === 'string' || (typeof id === 'number' && Number.isFinite(id))) this.answer(id, message.method, params);
+      else if (id !== undefined && id !== null) return; // Not an id that can be answered.
       else if (message.method === 'session/update' && typeof params.sessionId === 'string' && isJson(params.update)) {
         this.opts.onUpdate(params.sessionId, params.update);
       }
@@ -143,7 +143,7 @@ export class AcpClient {
   }
 
   /** The program may ask for permission or files. The answer is always no. */
-  private answer(id: unknown, method: string, params: Json): void {
+  private answer(id: string | number, method: string, params: Json): void {
     if (method !== 'session/request_permission') {
       this.send({ id, error: { code: -32601, message: 'Not supported' } });
       return;
@@ -162,22 +162,7 @@ export class AcpClient {
     }
     this.waiting.clear();
     this.child.stdin.end();
-    this.signal('SIGTERM');
-    setTimeout(() => {
-      this.killNow();
-      process.removeListener('exit', this.killNow);
-    }, KILL_AFTER_MS).unref();
+    stopGroup(this.child);
     this.opts.onExit();
-  }
-
-  private readonly killNow = (): void => this.signal('SIGKILL');
-
-  private signal(signal: NodeJS.Signals): void {
-    if (!this.child.pid) return;
-    try {
-      process.kill(-this.child.pid, signal);
-    } catch {
-      // Already gone.
-    }
   }
 }

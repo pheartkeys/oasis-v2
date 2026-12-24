@@ -1,5 +1,6 @@
-import { execFile } from 'node:child_process';
 import type { ByosProviderId } from '@oasis/shared';
+import { endGroup, spawnGroup } from '../subscriptions/processGroups';
+import { programEnv } from '../subscriptions/programs';
 import { buildIsolatedChildEnv } from './accountHomeManager';
 
 export type ProviderProtocol = 'cli_json' | 'acp_stdio' | 'http_openai';
@@ -62,35 +63,31 @@ export interface ProviderDriver {
 }
 
 const DEFAULT_TIMEOUT_MS = 3500;
+const MAX_OUTPUT_CHARS = 1024 * 1024;
 const LOCAL_HTTP_DEFAULT_URL = 'http://127.0.0.1:11434/v1';
 
+/** Runs a command to its end with only the variables a program needs. Nothing it starts outlives it or Oasis. */
 export const defaultCliCommandRunner: CliCommandRunner = (command, args, opts = {}) =>
   new Promise((resolve) => {
-    execFile(
-      command,
-      args,
-      {
-        env: opts.env,
-        cwd: opts.cwd,
-        timeout: opts.timeoutMs ?? DEFAULT_TIMEOUT_MS,
-        maxBuffer: 1024 * 1024,
-        windowsHide: true,
-      },
-      (err, stdout, stderr) => {
-        if (!err) {
-          resolve({ ok: true, exitCode: 0, stdout: String(stdout), stderr: String(stderr) });
-          return;
-        }
-        const e = err as NodeJS.ErrnoException & { killed?: boolean; code?: number | string };
-        resolve({
-          ok: false,
-          exitCode: typeof e.code === 'number' ? e.code : null,
-          stdout: String(stdout ?? ''),
-          stderr: String(stderr || e.message || ''),
-          timedOut: Boolean(e.killed),
-        });
-      },
-    );
+    const child = spawnGroup(command, args, { env: opts.env ?? programEnv(), cwd: opts.cwd });
+    let stdout = '';
+    let stderr = '';
+    const done = (exitCode: number | null, problem = '', timedOut = false): void => {
+      clearTimeout(timer);
+      endGroup(child);
+      resolve({ ok: exitCode === 0, exitCode, stdout, stderr: stderr || problem, ...(timedOut ? { timedOut } : {}) });
+    };
+    const timer = setTimeout(() => done(null, 'Timed out', true), opts.timeoutMs ?? DEFAULT_TIMEOUT_MS);
+    child.stdin.end();
+    child.stdout.setEncoding('utf8').on('data', (data: string) => {
+      stdout = (stdout + data).slice(0, MAX_OUTPUT_CHARS);
+    });
+    child.stderr.setEncoding('utf8').on('data', (data: string) => {
+      stderr = (stderr + data).slice(0, MAX_OUTPUT_CHARS);
+    });
+    child.once('error', (err) => done(null, err.message));
+    child.once('exit', () => endGroup(child)); // A helper left behind would keep the output open.
+    child.once('close', (code) => done(code));
   });
 
 async function probeBinaryHandshake(

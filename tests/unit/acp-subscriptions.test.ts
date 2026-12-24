@@ -1,96 +1,12 @@
 import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import type { SubscriptionId, SubscriptionInfo, SubscriptionPromptResult } from '@oasis/shared';
-import type { CliCommandRunner } from '../../apps/desktop-electron/src/ai/providerDrivers';
-import { readLoginShellPath } from '../../apps/desktop-electron/src/subscriptions/programs';
-import { registerSubscriptionsIpcHandlers } from '../../apps/desktop-electron/src/subscriptions/subscriptionsIpcHandlers';
+import { describe, expect, it } from 'vitest';
+import type { SubscriptionInfo } from '@oasis/shared';
+import {
+  alive, binDir, call, chunks, connect, FakePage, handlers, install, log, pids, prompt, refresh, register, registration, sent, starts, statusOf, until, userDataDir, useSubscriptions,
+} from '../fixtures/subscriptionsHarness';
 
-const FAKE_AGENT = fileURLToPath(new URL('../fixtures/fake-acp-agent.mjs', import.meta.url));
-
-type Entry = { pid: number; method?: string; params?: Record<string, any>; [key: string]: any };
-type Handler = (event: unknown, ...args: unknown[]) => Promise<unknown>;
-
-let root: string;
-let binDir: string;
-let userDataDir: string;
-let logFile: string;
-let chunks: Array<{ requestId: string; text: string }>;
-let npmCalls: Array<{ command: string; args: string[] }>;
-let handlers: Map<string, Handler>;
-let registration: ReturnType<typeof registerSubscriptionsIpcHandlers>;
-
-const page = (url = 'file:///Applications/Oasis%202.app/dist/index.html#trip') => ({
-  senderFrame: { url },
-  sender: { isDestroyed: () => false, send: (_channel: string, payload: { requestId: string; text: string }) => chunks.push(payload) },
-});
-const call = <T>(name: string, ...args: unknown[]) => handlers.get(`oasis:subscriptions:${name}`)!(page(), ...args) as Promise<T>;
-const connect = (id: SubscriptionId = 'gemini') => call<SubscriptionInfo>('connect', id);
-const prompt = (text: string, more: Record<string, unknown> = {}) =>
-  call<SubscriptionPromptResult>('prompt', { requestId: 'r1', choice: { subscription: 'gemini', modelId: 'smart', effort: 'low' }, system: 'Be brief.', text, ...more });
-const log = (): Entry[] => (fs.existsSync(logFile) ? fs.readFileSync(logFile, 'utf8').trim().split('\n').map((l) => JSON.parse(l)) : []);
-const sent = (method: string) => log().filter((e) => e.method === method);
-const statusOf = async (id: SubscriptionId) => (await call<SubscriptionInfo[]>('list')).find((s) => s.id === id)!;
-
-function alive(pid: number): boolean {
-  try {
-    process.kill(pid, 0);
-    return true;
-  } catch {
-    return false;
-  }
-}
-
-async function until(check: () => boolean, ms = 4000): Promise<void> {
-  const limit = Date.now() + ms;
-  while (!check()) {
-    if (Date.now() > limit) throw new Error(`Timed out waiting for ${check}`);
-    await new Promise((r) => setTimeout(r, 15));
-  }
-}
-
-function script(name: string, body: string, dir = binDir): string {
-  fs.mkdirSync(dir, { recursive: true });
-  const file = path.join(dir, name);
-  fs.writeFileSync(file, `#!/bin/sh\n${body}\n`, { mode: 0o755 });
-  return file;
-}
-
-/** Puts a fake provider program on the search path. */
-function install(name: string, opts: Record<string, unknown> = {}): void {
-  script(name, `FAKE_ACP='${JSON.stringify({ log: logFile, ...opts })}' exec '${process.execPath}' '${FAKE_AGENT}' "$@"`);
-}
-
-function register(runner?: CliCommandRunner): void {
-  handlers = new Map();
-  registration = registerSubscriptionsIpcHandlers({
-    ipcMain: { handle: (channel: string, fn: Handler) => handlers.set(channel, fn) } as never,
-    userDataDir,
-    page: '/Applications/Oasis 2.app/dist/index.html',
-    searchDirs: async () => [binDir, '/usr/bin', '/bin'],
-    runner,
-  });
-}
-
-beforeEach(() => {
-  root = fs.mkdtempSync(path.join(os.tmpdir(), 'oasis-acp-'));
-  binDir = path.join(root, 'bin');
-  userDataDir = path.join(root, 'data');
-  logFile = path.join(root, 'log.jsonl');
-  chunks = [];
-  npmCalls = [];
-  fs.mkdirSync(binDir);
-  register();
-});
-
-afterEach(async () => {
-  registration.dispose();
-  const pids = [...new Set(log().flatMap((e) => [e.pid, e.helper]).filter(Boolean))];
-  await until(() => !pids.some(alive));
-  fs.rmSync(root, { recursive: true, force: true });
-});
+useSubscriptions();
 
 describe('finding and connecting subscriptions', () => {
   it('lists what is on this computer without starting anything', async () => {
@@ -106,7 +22,7 @@ describe('finding and connecting subscriptions', () => {
   it('signs in, loads every grouped model, remembers only the id, and forgets on disconnect', async () => {
     install('agy', { signedOut: true, helper: true });
     const [info, twin] = await Promise.all([connect(), connect()]);
-    expect(info).toMatchObject({ status: 'ready', defaultModelId: 'smart', detail: null });
+    expect(info).toMatchObject({ status: 'ready', connected: true, defaultModelId: 'smart', detail: null });
     expect(twin).toEqual(info);
     expect(info.models).toEqual([
       { id: 'tiny', name: 'Tiny', description: 'Quick' },
@@ -116,36 +32,19 @@ describe('finding and connecting subscriptions', () => {
     expect(sent('authenticate').map((e) => e.params)).toEqual([{ methodId: 'oauth-personal' }]);
     expect(sent('initialize')).toHaveLength(1);
 
-    const start = log()[0];
-    expect(start.start).toEqual(['acp']);
-    expect(fs.realpathSync(start.cwd)).toBe(fs.realpathSync(path.join(userDataDir, 'acp-workspace')));
-    expect(fs.statSync(start.cwd).mode & 0o777).toBe(0o700);
-    expect(start.env).not.toContain('CLAUDECODE');
-    expect(start.env).not.toContain('GEMINI_HOME');
+    expect(log()[0].start).toEqual(['acp']);
     expect(JSON.parse(fs.readFileSync(path.join(userDataDir, 'subscriptions.json'), 'utf8'))).toEqual({ connected: ['gemini'] });
 
     const opened = sent('session/new').length;
-    expect((await statusOf('gemini')).models).toHaveLength(3);
+    expect(await statusOf('gemini')).toEqual(info);
     expect(sent('session/new')).toHaveLength(opened);
-    await call('list', true);
+    expect((await refresh()).models).toHaveLength(3);
     expect(sent('session/new').length).toBeGreaterThan(opened);
 
-    expect((await call<SubscriptionInfo>('disconnect', 'gemini')).status).toBe('available');
-    await until(() => !log().flatMap((e) => [e.pid, e.helper]).filter(Boolean).some(alive));
+    expect(await call('disconnect', 'gemini')).toMatchObject({ status: 'available', connected: false });
+    await until(() => !pids().some(alive));
     expect(sent('logout')).toEqual([]);
     expect((await prompt('hello')).error).toMatch(/Connect Gemini/);
-  });
-
-  it("keeps Cursor's settings apart from the person's own, and always answers with the chosen model", async () => {
-    install('cursor-agent', { sharedModel: true });
-    await connect('cursor');
-    expect(log()[0].settings).toBe(path.join(userDataDir, 'acp-settings', 'cursor'));
-    expect(fs.statSync(log()[0].settings).mode & 0o777).toBe(0o700);
-    const smart = { subscription: 'cursor', modelId: 'smart' };
-    await call('prewarm', smart);
-    await call('prewarm', { ...smart, modelId: 'tiny' });
-    expect((await prompt('hello', { choice: smart })).ok).toBe(true);
-    expect(log().map((e) => e.answeredBy).filter(Boolean)).toEqual(['smart']);
   });
 
   it("doesn't pass off a program's own messages as an answer", async () => {
@@ -158,8 +57,9 @@ describe('finding and connecting subscriptions', () => {
     expect(cursor).toMatchObject({ ok: false, text: '', firstTokenMs: null, error: 'Cursor says: Add a payment method to continue' });
     const choice = { subscription: 'chatgpt', modelId: 'smart' };
     expect(await prompt('WARN', { choice })).toMatchObject({ ok: true, text: 'Café ready' });
-    expect(await prompt('WARN FAILED', { choice })).toMatchObject({ ok: false, error: 'ChatGPT says: Warning: too many skills.' });
-    expect(chunks.map((c) => c.text).join('')).toBe('Café ready');
+    expect(await prompt('NOID', { choice })).toMatchObject({ ok: true, text: 'No id. Café ready' });
+    expect(await prompt('WARN FAILED', { choice })).toMatchObject({ ok: false, error: expect.stringMatching(/^ChatGPT says: Warning: Exceeded skills/) });
+    expect(chunks.map((c) => c.text).join('')).toBe('Café readyNo id. Café ready');
   });
 
   it('never lets a prompt become a command of the program', async () => {
@@ -181,7 +81,9 @@ describe('finding and connecting subscriptions', () => {
     registration.dispose();
     install('agy', { signedOut: true });
     register();
-    expect(await statusOf('gemini')).toMatchObject({ status: 'signed_out', models: [] });
+    expect(await statusOf('gemini')).toMatchObject({ status: 'available', connected: true, models: [] });
+    expect(await refresh()).toMatchObject({ status: 'signed_out', connected: true, models: [] });
+    expect((await statusOf('gemini')).status).toBe('signed_out');
     expect(sent('authenticate')).toEqual([]);
   });
 
@@ -210,39 +112,6 @@ describe('finding and connecting subscriptions', () => {
     expect((await connecting).status).toBe('available');
     expect(fs.existsSync(path.join(userDataDir, 'subscriptions.json')) && fs.readFileSync(path.join(userDataDir, 'subscriptions.json'), 'utf8')).not.toContain('gemini');
   });
-
-  it('installs only the two known connectors, at fixed versions', async () => {
-    install('codex');
-    install('npm');
-    install('agy');
-    register(async (command, args) => {
-      npmCalls.push({ command, args });
-      script('codex-acp', 'exit 0', path.join(userDataDir, 'acp-connectors', 'node_modules', '.bin'));
-      return { ok: true, exitCode: 0, stdout: '', stderr: '' };
-    });
-    expect((await call<SubscriptionInfo>('installConnector', 'gemini')).status).toBe('available');
-    expect((await call<SubscriptionInfo>('installConnector', 'claude')).status).toBe('not_installed');
-    expect(npmCalls).toEqual([]);
-    const both = await Promise.all([call<SubscriptionInfo>('installConnector', 'chatgpt'), call<SubscriptionInfo>('installConnector', 'chatgpt')]);
-    expect(both.map((s) => s.status)).toEqual(['available', 'available']);
-    expect(npmCalls).toEqual([{
-      command: path.join(binDir, 'npm'),
-      args: ['install', '--prefix', path.join(userDataDir, 'acp-connectors'), '--ignore-scripts', '--no-audit', '--no-fund', '@agentclientprotocol/codex-acp@1.11.0'],
-    }]);
-  });
-
-  it('says so when the connector download fails', async () => {
-    install('codex');
-    install('npm');
-    register(async () => ({ ok: false, exitCode: 1, stdout: '', stderr: 'npm ERR! network' }));
-    expect(await call('installConnector', 'chatgpt')).toMatchObject({ status: 'needs_connector', detail: expect.stringContaining("didn't finish") });
-  });
-
-  it('reads PATH from the login shell and gives up on a stuck one', async () => {
-    expect(await readLoginShellPath(script('sh-ok', 'echo hello; PATH="/from/shell:/bin"; eval "$2"'))).toBe('/from/shell:/bin');
-    expect(await readLoginShellPath(script('sh-stuck', 'sleep 30'), 200)).toBe('');
-    expect(await readLoginShellPath('/no/such/shell')).toBe('');
-  });
 });
 
 describe('prompting', () => {
@@ -253,7 +122,7 @@ describe('prompting', () => {
     expect(result).toMatchObject({ ok: true, text: 'Café ready', modelId: 'smart', stopReason: 'end_turn' });
     expect(result.firstTokenMs).toBeGreaterThanOrEqual(0);
     expect(result.totalMs).toBeGreaterThanOrEqual(result.firstTokenMs!);
-    expect(chunks).toEqual([{ requestId: 'r1', text: 'Caf' }, { requestId: 'r1', text: 'é ready' }]);
+    expect(chunks.map((c) => c.text).join('')).toBe('Café ready');
 
     const turn = sent('session/prompt')[0].params!;
     expect(turn.prompt).toEqual([{ type: 'text', text: 'Be brief.\n\nhello' }]);
@@ -300,7 +169,7 @@ describe('prompting', () => {
     install('agy', { startDelay: 400 });
     register();
     const answer = prompt('hello');
-    await until(() => log().filter((e) => e.start).length === 2);
+    await until(() => starts().length === 2);
     await call('cancel');
     expect(await answer).toMatchObject({ ok: false, error: 'Stopped.', firstTokenMs: null });
     expect((await prompt('second')).ok).toBe(true);
@@ -370,9 +239,16 @@ describe('prompting', () => {
     await expect(call('efforts', 'gemini', 5)).rejects.toThrow();
     await expect(call('prewarm', { subscription: 'gemini' })).rejects.toThrow();
     await expect(call('cancel', 5)).rejects.toThrow();
+    const list = handlers.get('oasis:subscriptions:list')!;
     for (const url of ['https://evil.example/', 'file:///Users/me/Downloads/index.html', '']) {
-      await expect(handlers.get('oasis:subscriptions:list')!(page(url))).rejects.toThrow();
+      await expect(list(new FakePage(url).event)).rejects.toThrow();
     }
+    const own = new FakePage();
+    await expect(list({ sender: own, senderFrame: { ...own.mainFrame } })).rejects.toThrow(); // A frame inside the page.
+    await expect(list({ sender: own, senderFrame: null })).rejects.toThrow();
+    register('http://localhost:5173/');
+    expect(await handlers.get('oasis:subscriptions:list')!(new FakePage('http://localhost:5173/?a=1#trip').event)).toHaveLength(5);
+    await expect(handlers.get('oasis:subscriptions:list')!(new FakePage('http://localhost:5173/other.html').event)).rejects.toThrow();
     expect(log()).toHaveLength(started);
   });
 });

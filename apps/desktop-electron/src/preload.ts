@@ -193,6 +193,10 @@ export interface OasisDesktopBridge {
   onDeepLink: (handler: (url: string) => void) => () => void;
 }
 
+/** For what only the person may start. The page has no other way to reach `ipcRenderer`. */
+const fromClick = <T>(run: () => Promise<T>): Promise<T> =>
+  navigator.userActivation.isActive ? run() : Promise.reject(new Error('This needs a click.'));
+
 const bridge: OasisDesktopBridge = {
   isDesktop: true,
   platform: process.platform,
@@ -227,10 +231,11 @@ const bridge: OasisDesktopBridge = {
     startSignInRelay: () => ipcRenderer.invoke('oasis:ai:startSignInRelay'),
   },
   subscriptions: {
-    list: (refresh) => ipcRenderer.invoke('oasis:subscriptions:list', refresh),
-    connect: (id) => ipcRenderer.invoke('oasis:subscriptions:connect', id),
+    list: () => ipcRenderer.invoke('oasis:subscriptions:list'),
+    refresh: (id) => ipcRenderer.invoke('oasis:subscriptions:refresh', id),
+    connect: (id) => fromClick(() => ipcRenderer.invoke('oasis:subscriptions:connect', id)),
     disconnect: (id) => ipcRenderer.invoke('oasis:subscriptions:disconnect', id),
-    installConnector: (id) => ipcRenderer.invoke('oasis:subscriptions:installConnector', id),
+    installConnector: (id) => fromClick(() => ipcRenderer.invoke('oasis:subscriptions:installConnector', id)),
     efforts: (id, modelId) => ipcRenderer.invoke('oasis:subscriptions:efforts', id, modelId),
     prewarm: (choice) => ipcRenderer.invoke('oasis:subscriptions:prewarm', choice),
     prompt: (req) => ipcRenderer.invoke('oasis:subscriptions:prompt', req),
