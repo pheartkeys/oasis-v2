@@ -73,6 +73,8 @@ export * from './reality/stripeEscrowAdapter';
 export * from './reality/mapStyleConfig';
 export * from './handsfree/handsfreeTypes';
 export * from './handsfree/flightTypes';
+export * from './handsfree/flightCommands';
+export * from './handsfree/flightMemory';
 export * from './handsfree/gazeSmoother';
 export * from './handsfree/dwellStabilizer';
 export * from './handsfree/mediapipeGazeEngine';
