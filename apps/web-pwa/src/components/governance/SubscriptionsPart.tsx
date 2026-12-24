@@ -7,7 +7,6 @@ import { TOUCH } from './ModelPicker';
 
 type RowAction = 'connect' | 'disconnect' | 'installConnector' | 'recheck';
 
-
 /** What a row says and the one thing its button does. */
 function describe(id: SubscriptionId, info: SubscriptionInfo | undefined): { state: string; button?: string; action?: RowAction; note?: string } {
   const { app } = SUBSCRIPTION_META[id];
@@ -49,7 +48,9 @@ export const SubscriptionsPart = React.memo(function SubscriptionsPart() {
 
   const rows = SUBSCRIPTION_IDS.map((id) => {
     const info = subscriptions.find((s) => s.id === id);
-    return { id, info, ...describe(id, info) };
+    // Connected, models not in yet (the first seconds of every launch): nothing to press until its own check settles.
+    const loading = info?.connected === true && info.status !== 'ready' && checking[id] === true;
+    return { id, info, ...describe(id, info), ...(loading ? { button: undefined, action: undefined } : {}) };
   });
   // One coral button at most: the first thing to do when nothing is connected yet.
   const noneReady = !subscriptions.some((s) => s.status === 'ready');

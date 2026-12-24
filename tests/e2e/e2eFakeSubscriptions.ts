@@ -50,6 +50,10 @@ export async function installFakeSubscriptions(page: Page, infos: SubscriptionIn
             list: async () => [...state.values()],
             refresh: async (id: SubscriptionId) => {
               await wait(slow[id] ?? 250);
+              const now = state.get(id)!;
+              // Connected with no models yet means it was still loading: this is where its models arrive.
+              const models = catalog[id];
+              if (now.connected && now.status !== 'ready' && models) state.set(id, { ...now, status: 'ready', models, defaultModelId: models[0]?.id ?? null });
               return state.get(id)!;
             },
             connect: change((id) => {

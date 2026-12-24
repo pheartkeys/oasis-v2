@@ -29,6 +29,11 @@ function KindRow({ kind, resolved, ready }: { kind: CommandKind; resolved: Resol
   const { name, hint } = KIND_META[kind];
   const { choice, source } = resolved;
   const setChoice = useCommandModelsStore((s) => s.setChoice);
+  /** The saved pick's subscription is connected and its models are still on their way. */
+  const pickLoading = useCommandModelsStore((s) => {
+    const info = s.subscriptions.find((i) => i.id === s.saved[kind]?.subscription);
+    return info?.connected === true && info.status !== 'ready' && s.checking[info.id] === true;
+  });
   const [efforts, setEfforts] = useState<SubscriptionEffort[]>([]);
   const [tried, setTried] = useState<TryResult | null>(null);
   /** The test that is running now. A reply to any other request is for a model no longer shown here. */
@@ -138,15 +143,13 @@ function KindRow({ kind, resolved, ready }: { kind: CommandKind; resolved: Resol
         )}
       </div>
 
-      {!choice && source === 'unavailable' && (
+      {source === 'unavailable' && (
         <p data-testid={`command-model-${kind}-note`} className="mt-1 text-[12px] text-ink-soft">
-          The model you picked needs a subscription that isn't connected right now, so Oasis is using its built-in answers. Your pick comes back when it does.
-        </p>
-      )}
-
-      {choice && source === 'unavailable' && (
-        <p className="mt-1 text-[12px] text-ink-soft">
-          The model you picked isn't available right now, so Oasis is using this one. Your pick comes back when it does.
+          {pickLoading
+            ? 'Checking your subscription… The model you picked comes back in a moment.'
+            : choice
+              ? "The model you picked isn't available right now, so Oasis is using this one. Your pick comes back when it does."
+              : "The model you picked needs a subscription that isn't connected right now, so Oasis is using its built-in answers. Your pick comes back when it does."}
         </p>
       )}
       {choice && source === 'chosen' && (

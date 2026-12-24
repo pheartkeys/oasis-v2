@@ -52,10 +52,11 @@ test.describe('AI models screen', () => {
     await expect(dialog.getByTestId('pool-example-chip')).toHaveCount(6);
     await expect(dialog.getByText('Made-up usage, not real numbers')).toHaveCount(6);
 
-    // An account added here is marked too, and a key is only called saved when it was. A browser can't save one.
-    await dialog.getByPlaceholder('API key (optional)').fill('not-a-real-key');
+    // An account added here is marked too. There is no key field: nothing would ever read a key saved here.
+    await expect(dialog.getByPlaceholder(/API key/)).toHaveCount(0);
+    await expect(dialog.getByRole('combobox', { name: 'Auth mode' }).getByRole('option', { name: 'API key' })).toHaveCount(0);
     await dialog.getByRole('button', { name: 'Add Account' }).click();
-    await expect(dialog.getByText('the key was not saved')).toBeVisible();
+    await expect(dialog.getByText('Added. Its usage numbers are made up.')).toBeVisible();
     await expect(dialog.getByTestId('pool-example-chip').filter({ hasText: 'Added here' })).toHaveCount(1);
     await expect(dialog.getByText('Made-up usage, not real numbers')).toHaveCount(7);
 
@@ -184,7 +185,7 @@ test.describe('AI models screen', () => {
     await dialog.getByTestId('command-model-voice-try').click();
     await page.keyboard.press('Escape');
     await expect(dialog).toBeHidden();
-    expect((await calls()).filter((c) => c.startsWith('cancel'))).toHaveLength(2);
+    await expect.poll(async () => (await calls()).filter((c) => c.startsWith('cancel')).length).toBe(2);
   });
 
   test('the keyboard never gets lost: Tab stays inside, Escape always works, focus goes back', async ({ page }) => {
@@ -235,5 +236,94 @@ test.describe('AI models screen', () => {
     await dialog.getByRole('button', { name: 'Disconnect ChatGPT' }).click();
     await expect(dialog.getByTestId('command-model-voice-note')).toContainText("isn't connected right now");
     expect(errors).toEqual([]);
+  });
+
+  test('a connected subscription that is still loading says so, and Connect follows Add connector', async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('oasis-command-models', JSON.stringify({ voice: { subscription: 'chatgpt', modelId: 'gpt-5.6-luna' } })));
+    await installFakeSubscriptions(
+      page,
+      [fakeInfo('claude', 'needs_connector'), fakeInfo('chatgpt', 'available', [], { connected: true })],
+      { slow: { chatgpt: 2500 }, catalog: { chatgpt: CHATGPT.map((id) => ({ id, name: id })) } },
+    );
+    const dialog = await openAiModels(page);
+    const row = dialog.getByTestId('subscription-row-chatgpt');
+
+    // The first seconds of every launch: connected, models not in yet.
+    await expect(row).toContainText('Checking…');
+    await expect(row.getByRole('button')).toHaveCount(0);
+    await expect(dialog.getByTestId('command-model-voice-note')).toContainText('Checking your subscription');
+    await expect(dialog.getByTestId('command-model-voice')).not.toContainText("isn't connected");
+
+    await expect(row).toContainText('Ready · 3 models');
+    await expect(dialog.getByTestId('command-model-voice-picker')).toContainText('gpt-5.6-luna');
+
+    // Adding a connector and connecting are two clicks: the row offers Connect as soon as the download is done.
+    await dialog.getByRole('button', { name: 'Add connector Claude' }).click();
+    await expect(dialog.getByRole('button', { name: 'Connect Claude' })).toBeVisible();
+    await expect(dialog.getByTestId('subscription-row-claude')).toContainText('Found on this Mac');
+  });
+
+  test('it steps aside for an approval, export and the group mediator, and leaves focus to them', async ({ page }) => {
+    await page.goto('/');
+    await expect(page.getByTestId('lod-badge')).toBeVisible();
+    const open = async () => {
+      await openTools(page);
+      await page.getByTestId('intel-provider-hub-btn').click();
+      await expect(page.getByTestId('ai-models-dialog')).toBeVisible();
+    };
+    const dialog = page.getByTestId('ai-models-dialog');
+    const tripButtonFocused = () => page.evaluate(() => document.activeElement?.getAttribute('data-testid') === 'hud-trip-btn');
+
+    // Voice commands still arrive while this screen is up. The voice bar's own box stands in for the microphone.
+    await openTools(page);
+    await page.getByTestId('intel-voice-huddle-btn').click();
+    const say = async (words: string) => {
+      await page.evaluate((text) => {
+        const input = document.querySelector<HTMLInputElement>('input[aria-label="Type a command or question"]')!;
+        Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(input, text);
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+      }, words);
+      // A second step, so React has the words before the form is sent.
+      await page.evaluate(() => document.querySelector<HTMLInputElement>('input[aria-label="Type a command or question"]')!.form!.requestSubmit());
+    };
+
+    await open();
+    await say('open export');
+    await expect(dialog).toBeHidden();
+    await expect(page.getByRole('button', { name: 'Close export modal' })).toBeVisible();
+    expect(await tripButtonFocused()).toBe(false);
+    await page.getByRole('button', { name: 'Close export modal' }).click();
+
+    await open();
+    await say('open mediator');
+    await expect(dialog).toBeHidden();
+    await expect(page.getByRole('button', { name: 'Close group mediator' })).toBeVisible();
+    await page.getByRole('button', { name: 'Close group mediator' }).click();
+
+    // An approval: a card's closest view stays behind this screen, and its booking button is pressed from there.
+    await page.reload();
+    await expect(page.getByTestId('lod-badge')).toBeVisible();
+    const cardId = await page.evaluate(() => {
+      const cards = [...document.querySelectorAll<HTMLElement>('[data-testid="spatial-world"] > [data-item-id]')];
+      const inView = cards.find((el) => {
+        const r = el.getBoundingClientRect();
+        return r.left >= 120 && r.right <= window.innerWidth - 120 && r.top >= 130 && r.bottom <= window.innerHeight - 160 && r.width >= 90 && r.height >= 70;
+      });
+      return (inView ?? cards[0]).getAttribute('data-item-id');
+    });
+    await page.locator(`[data-item-id="${cardId}"]`).click();
+    await expect(page.getByTestId('lod3-workbench')).toBeVisible();
+    // The closest view covers the header, so the way to this screen is pressed without the mouse.
+    for (const id of ['hud-trip-btn', 'open-tools-btn', 'intel-provider-hub-btn']) await page.getByTestId(id).dispatchEvent('click');
+    await expect(dialog).toBeVisible();
+    await page.evaluate(() => {
+      const book = [...document.querySelectorAll<HTMLElement>('[data-testid="lod3-workbench"] button')].find((b) => b.textContent?.includes('Review and book'));
+      book!.click();
+    });
+    await expect(dialog).toBeHidden();
+    await expect(page.getByTestId('tier3-approval-modal')).toBeVisible();
+    expect(await tripButtonFocused()).toBe(false);
+    await page.getByRole('button', { name: 'Close Tier 3 checkout modal' }).click(); // reachable, so nothing covers it
+    await expect(page.getByTestId('tier3-approval-modal')).toBeHidden();
   });
 });

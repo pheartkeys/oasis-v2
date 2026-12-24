@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { KeyRound, Plus, ShieldAlert, ShieldCheck, Trash2 } from 'lucide-react';
+import { Plus, ShieldAlert, ShieldCheck, Trash2 } from 'lucide-react';
 import { createDefaultByosAccounts, type ByosProviderId, type PoolAccountRecord, type PoolStrategy } from '@oasis/shared';
 import { useGovernanceUiStore } from '../../state/useGovernanceUiStore';
 
@@ -20,9 +20,10 @@ const SIGN_IN_NAMES: Record<PoolAccountRecord['authMode'], string> = {
   api_key: 'API key',
   local: 'On this Mac',
 };
+// No key can be saved from here, so the form doesn't offer the API key kind.
+const ADDABLE_SIGN_INS = ['oauth', 'device_code', 'local'] as const;
 const STRATEGY_NAMES: Record<PoolStrategy, string> = { fillFirst: 'One at a time', spread: 'Spread out' };
 
-type KeyStore = (req: { accountId: string; provider: string; apiKey: string }) => Promise<unknown>;
 
 export const AccountsPoolTab = React.memo(function AccountsPoolTab() {
   const engine = useGovernanceUiStore((s) => s.engine);
@@ -34,7 +35,6 @@ export const AccountsPoolTab = React.memo(function AccountsPoolTab() {
   const [provider, setProvider] = useState<ByosProviderId>('claude');
   const [label, setLabel] = useState('');
   const [authMode, setAuthMode] = useState<PoolAccountRecord['authMode']>('oauth');
-  const [apiKey, setApiKey] = useState('');
   const [vaultSavedNotice, setVaultSavedNotice] = useState<string | null>(null);
 
   void poolRevision;
@@ -42,33 +42,11 @@ export const AccountsPoolTab = React.memo(function AccountsPoolTab() {
   const strategy = engine.pool.getStrategy();
   const frontierHeadroom = engine.pool.computeFrontierHeadroomPct();
 
-  const handleAddAccount = async (e: React.FormEvent) => {
+  const handleAddAccount = (e: React.FormEvent) => {
     e.preventDefault();
-    const key = apiKey.trim();
-    // The key is not handed to the pool: it is saved here, so this form only says "saved" once it really was.
-    const created = addSimulatedAccount({
-      provider,
-      label: label.trim() || `${PROVIDER_NAMES[provider]} account ${accounts.length + 1}`,
-      authMode: key ? 'api_key' : authMode,
-    });
+    addSimulatedAccount({ provider, label: label.trim() || `${PROVIDER_NAMES[provider]} account ${accounts.length + 1}`, authMode });
     setLabel('');
-    setApiKey('');
-    if (!key) {
-      setVaultSavedNotice('Added. Its usage numbers are made up.');
-      return;
-    }
-    const storeApiKey = (window as unknown as { oasisDesktop?: { ai?: { storeApiKey?: KeyStore } } }).oasisDesktop?.ai?.storeApiKey;
-    if (!storeApiKey) {
-      setVaultSavedNotice('Added, but the key was not saved. Keys can only be saved in the Oasis Mac app.');
-      return;
-    }
-    try {
-      const result = await storeApiKey({ accountId: created.accountId, provider, apiKey: key });
-      const refused = result === false || (!!result && typeof result === 'object' && (result as { ok?: unknown }).ok === false);
-      setVaultSavedNotice(refused ? 'Added, but the key could not be saved.' : 'Added, and the key is saved encrypted on this Mac.');
-    } catch {
-      setVaultSavedNotice('Added, but the key could not be saved.');
-    }
+    setVaultSavedNotice('Added. Its usage numbers are made up.');
   };
 
   return (
@@ -200,12 +178,9 @@ export const AccountsPoolTab = React.memo(function AccountsPoolTab() {
       </div>
 
       {/* Add an account */}
-      <form onSubmit={(e) => void handleAddAccount(e)} className="rounded-xl bg-surface border border-line p-3.5 space-y-2.5">
-        <div className="text-[12px] font-semibold text-ink flex items-center gap-1.5">
-          <KeyRound className="h-3.5 w-3.5 text-ink-soft" />
-          Add an account or save an API key
-        </div>
-        <div className="grid grid-cols-1 sm:grid-cols-4 gap-2">
+      <form onSubmit={handleAddAccount} className="rounded-xl bg-surface border border-line p-3.5 space-y-2.5">
+        <div className="text-[12px] font-semibold text-ink">Add an example account</div>
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
           <select
             aria-label="Provider"
             value={provider}
@@ -231,17 +206,10 @@ export const AccountsPoolTab = React.memo(function AccountsPoolTab() {
             onChange={(e) => setAuthMode(e.target.value as PoolAccountRecord['authMode'])}
             className="rounded-xl bg-surface border border-line-strong px-2.5 py-1.5 text-[13px] text-ink outline-none"
           >
-            {(Object.keys(SIGN_IN_NAMES) as Array<PoolAccountRecord['authMode']>).map((mode) => (
+            {ADDABLE_SIGN_INS.map((mode) => (
               <option key={mode} value={mode}>{SIGN_IN_NAMES[mode]}</option>
             ))}
           </select>
-          <input
-            type="password"
-            value={apiKey}
-            onChange={(e) => setApiKey(e.target.value)}
-            placeholder="API key (optional)"
-            className="rounded-xl bg-surface border border-line-strong px-2.5 py-1.5 text-[13px] text-ink outline-none"
-          />
         </div>
         <div className="flex items-center justify-between gap-2">
           <span aria-live="polite" className="text-[12px] text-ink">{vaultSavedNotice ?? ''}</span>

@@ -3,6 +3,7 @@ import { Activity, ChevronDown, Cpu, ShieldAlert, Sliders, Users, X } from 'luci
 import { useCommandModelsStore } from '../../state/useCommandModelsStore';
 import { useGovernanceUiStore } from '../../state/useGovernanceUiStore';
 import { useLayer4Store } from '../../state/useLayer4Store';
+import { useLayer5Store } from '../../state/useLayer5Store';
 import { AccountsPoolTab } from './AccountsPoolTab';
 import { CommandModelsPart } from './CommandModelsPart';
 import { GovernanceDagTab } from './GovernanceDagTab';
@@ -41,20 +42,23 @@ export const ProviderHubModal = React.memo(function ProviderHubModal({
   const pendingTier3Approvals = useGovernanceUiStore((s) => s.pendingTier3Approvals);
   const dismissTier3Gate = useGovernanceUiStore((s) => s.dismissTier3Gate);
 
+  // A modal dialog covers everything else on the page, so this screen steps aside for anything that opens while
+  // it is up: an approval for a booking or payment first of all, and export or the group mediator opened by voice.
   const approvalOpen = useLayer4Store((s) => s.tier3ModalOpen);
+  const steppingAside = useLayer5Store((s) => s.exportModalOpen || s.mediatorOpen) || approvalOpen;
 
-  const handleClose = () => {
+  const handleClose = (leaveFocus = false) => {
     setProviderHubOpen(false);
     onClose?.();
     // The dialog hands focus back to what opened it. The menus that open this screen close as they do, so that
-    // button is usually gone: go to the header button that leads back to them instead of nowhere.
-    if (document.activeElement === document.body) document.querySelector<HTMLElement>('[data-testid="hud-trip-btn"]')?.focus();
+    // button is usually gone: go to the header button that leads back to them instead of nowhere. When this
+    // screen steps aside, focus belongs to what it stepped aside for.
+    if (!leaveFocus && document.activeElement === document.body) document.querySelector<HTMLElement>('[data-testid="hud-trip-btn"]')?.focus();
   };
 
-  // A booking or payment that needs the person's OK always comes first: this screen steps aside for it.
-  const isOpen = (open ?? storeOpen) && !approvalOpen;
+  const isOpen = (open ?? storeOpen) && !steppingAside;
   useEffect(() => {
-    if (approvalOpen && (open ?? storeOpen)) handleClose();
+    if (steppingAside && (open ?? storeOpen)) handleClose(true);
   });
   useEffect(() => {
     if (!isOpen) return;
@@ -71,7 +75,7 @@ export const ProviderHubModal = React.memo(function ProviderHubModal({
       aria-labelledby="ai-models-title"
       data-testid="ai-models-dialog"
       data-scroll-isolated="true"
-      onClose={handleClose}
+      onClose={() => handleClose()}
       // Only the dimmed area around the panel is the dialog element itself.
       onClick={(e) => {
         if (e.target === e.currentTarget) e.currentTarget.close();
