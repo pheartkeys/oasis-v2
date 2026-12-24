@@ -290,6 +290,7 @@ export class SubscriptionService {
     const { name } = SUBSCRIPTION_META[id];
     const generation = this.generations.get(id);
     const outdated = (): boolean => this.generations.get(id) !== generation;
+    const began = Date.now();
     const limit: Limit = { until: connecting ? Date.now() + this.pool.signInMs : Infinity, skip: outdated };
     await this.found;
     const before = this.look(id);
@@ -323,9 +324,10 @@ export class SubscriptionService {
       if (signedOut || !this.connected.has(id)) this.pool.stopSubscription(id);
       const here = this.look(id);
       if (here.status !== 'available') return here;
-      // Something else stopped the program, and what that saved is newer.
-      if (messageOf(err) === STOPPED && (this.known.has(id) || !here.connected)) return this.now(id);
-      const detail = signedOut && !connecting ? `Sign in to ${name} to use it here.` : messageOf(err);
+      const stopped = messageOf(err) === STOPPED;
+      // Something else stopped the program. What that saved since is newer, and anything older is no longer true.
+      if (stopped && (this.known.get(id)?.checkedAt ?? 0) > began) return this.now(id);
+      const detail = signedOut && !connecting ? `Sign in to ${name} to use it here.` : stopped ? `${name} stopped. Try again.` : messageOf(err);
       const info: SubscriptionInfo = { ...here, status: signedOut ? 'signed_out' : 'error', detail };
       if (here.connected) this.known.set(id, info);
       return info;

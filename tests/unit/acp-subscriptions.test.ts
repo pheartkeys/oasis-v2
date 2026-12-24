@@ -251,6 +251,35 @@ describe('prompting', () => {
     expect(alive(starts()[1].pid)).toBe(true);
   });
 
+  it('never answers from a Cursor whose model may still change', async () => {
+    install('cursor-agent', { sharedModel: true, slowSession: 400, lateOn: 'smart[x=1]' });
+    await connect('cursor');
+    registration.service.pool.setupMs = 600;
+    const unsure = prompt('hello', { requestId: 'a', choice: { subscription: 'cursor', modelId: 'smart[x=1]' }, timeoutMs: 4000 });
+    await until(() => sent('session/set_config_option').length === 1);
+    const check = refresh('cursor'); // Keeps the program, because it has more time.
+    expect((await unsure).error).toBe('The program took too long to answer.');
+    expect((await check).status).toBe('ready');
+    registration.service.pool.setupMs = 10_000;
+    expect((await prompt('B', { requestId: 'b', system: '', choice: { subscription: 'cursor', modelId: 'smart' }, timeoutMs: 4000 })).ok).toBe(true);
+    expect(log().find((e) => e.answered === 'B')!.model).toBe('smart');
+    await until(() => !alive(starts()[0].pid));
+  });
+
+  it('says so when the program of a connect is stopped for another reason', async () => {
+    install('agy', { stubborn: true, slowSession: 500 });
+    await connect();
+    registration.service.pool.cancelGraceMs = 100;
+    const turn = prompt('HANG', { timeoutMs: 4000 });
+    await until(() => sent('session/prompt').length === 1);
+    const again = connect();
+    await until(() => sent('session/new').length === 3);
+    await call('cancel');
+    await turn;
+    expect(await again).toMatchObject({ status: 'error', connected: true, detail: 'Gemini stopped. Try again.' });
+    expect(await statusOf('gemini')).toMatchObject({ status: 'error', detail: 'Gemini stopped. Try again.' });
+  });
+
   it('refuses a model that is no longer offered and ignores an effort the model lacks', async () => {
     install('agy');
     await connect();

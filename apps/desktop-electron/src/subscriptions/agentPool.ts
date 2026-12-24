@@ -29,6 +29,8 @@ export interface Agent {
   signingIn: boolean;
   /** For a program that shares its model: the choice it was last told to use. */
   chosen: string | null;
+  /** A change of model got no answer in time and may still happen. No prompt uses the program after that. */
+  unsure?: boolean;
   idle?: NodeJS.Timeout;
 }
 
@@ -243,6 +245,7 @@ export class AgentPool {
     const skip = (): boolean => !this.isConnected(id) || (shared && cancelled());
     const setUp = async (): Promise<Session> => {
       await before;
+      for (const a of [...this.agents]) if (a.id === id && a.unsure) this.stop(a);
       const limit = { until: shared ? Date.now() + this.setupMs : Infinity, skip };
       const kept = await spare?.catch(() => null);
       const own = kept && !kept.agent.stopped ? kept : null;
@@ -251,15 +254,20 @@ export class AgentPool {
         throw new AcpError(STOPPED);
       }
       const agent = this.get(id);
+      let choosing = false;
       try {
         await inTime(agent.ready, limit.until);
         const session = own ?? (await this.newSession(agent, limit));
-        if (!own || (shared && agent.chosen !== keyOf(choice))) await this.choose(session, choice, limit, own !== null);
+        choosing = !own || (shared && agent.chosen !== keyOf(choice));
+        if (choosing) await this.choose(session, choice, limit, own !== null);
         return session;
       } catch (err) {
-        // A late answer could still change the model, so the next in line gets a fresh program. Unless a connect or
-        // refresh is waiting for this one: that has more time, and only this request gives up.
-        if (shared && messageOf(err) === TOO_SLOW && !this.isLoading(id)) this.stop(agent);
+        // A late answer could still change the model, so the next in line gets a fresh program. A connect or refresh
+        // that waits for this one has more time, so it keeps the program until the next prompt's turn.
+        if (shared && messageOf(err) === TOO_SLOW) {
+          if (this.isLoading(id)) agent.unsure = choosing;
+          else this.stop(agent);
+        }
         throw err;
       }
     };

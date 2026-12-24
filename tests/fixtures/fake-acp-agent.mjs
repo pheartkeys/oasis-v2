@@ -22,6 +22,7 @@ const hanging = new Map();
 let signedIn = !opts.signedOut || Boolean(opts.signInFile && fs.existsSync(opts.signInFile));
 let count = 0;
 let refused = 0;
+let late = null; // A change that is only made when the next prompt arrives, after the ones sent later.
 const shared = opts.sharedModel ? { model: 'tiny', effort: 'high' } : null;
 
 log({ start: process.argv.slice(2), env: Object.keys(process.env), cwd: process.cwd(), path: process.env.PATH, own: process.env.CODEX_PATH, settings: process.env.CURSOR_CONFIG_DIR });
@@ -138,10 +139,15 @@ function handle({ id, method, params }) {
   if (method === 'session/set_config_option') {
     if (params.value === opts.stuckOn) return undefined;
     const s = sessions.get(params.sessionId);
+    if (params.value === opts.lateOn) return (late = () => (s[params.configId] = params.value));
     s[params.configId] = params.value;
     return reply({ configOptions: configOptions(s) });
   }
-  if (method === 'session/prompt') return prompt(id, params);
+  if (method === 'session/prompt') {
+    late?.();
+    late = null;
+    return prompt(id, params);
+  }
   if (method === 'session/cancel') {
     if (!opts.stubborn) hanging.get(params.sessionId)?.();
     return undefined;
