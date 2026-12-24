@@ -64,7 +64,8 @@ function matchesFilters(
 /** Anchor both halves of a short list at the actual
  * median so a single expensive outlier cannot stretch the midpoint. */
 function innerBreakpoints(values: number[], size: number, descending: boolean): AxisBreakpoint[] {
-  values.sort((a, b) => a - b);
+  values = values.filter(Number.isFinite).sort((a, b) => a - b);
+  if (!values.length) return [];
   const mid = (values[(values.length - 1) >> 1] + values[values.length >> 1]) / 2;
   const limits = [values[0], mid, values[values.length - 1]];
   return [0, 1].map(index => {
@@ -226,7 +227,7 @@ export function buildMicroQuantileTreemap(
   for (let c = 0; c < cols; c++) {
     const originX = c * tileWidth;
     const bulk = columns[c].flatMap(tile => tile.placements)
-      .filter(p => p.node.attention.rank > 27).map(p => p.node.xValue);
+      .filter(p => p.node.attention.rank > 27 && Number.isFinite(p.node.xValue)).map(p => p.node.xValue);
     if (bulk.length) {
       xBreakpoints.push({
         index: c, pixelStart: originX, pixelEnd: originX + tileWidth,
@@ -237,7 +238,7 @@ export function buildMicroQuantileTreemap(
       const originY = r * tileHeight;
       const { placements, microCols, microRows } = columns[c][r];
       for (const { node } of placements) {
-        if (node.attention.rank <= 27) continue;
+        if (node.attention.rank <= 27 || !Number.isFinite(node.yValue)) continue;
         yRowMin[r] = Math.min(yRowMin[r], node.yValue);
         yRowMax[r] = Math.max(yRowMax[r], node.yValue);
       }
