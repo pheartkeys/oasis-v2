@@ -84,11 +84,14 @@
   }
 }
 
-/* The shade under a card's text. It rises from the edge that holds the text and thins out over the photo. */
+/* The shade under a card's text. It rises from the edge that holds the text and thins out over the photo.
+   `--fade` is how far it reaches past the text, so a tall photo has a long, soft edge.
+   One gradient for both, since two would show a hairline where they meet. */
 .photo-fade {
   --shade: 7 12 17;
+  --reach: var(--fade, 4.5rem);
   position: relative;
-  background: linear-gradient(to top, rgb(var(--shade) / 0.88), rgb(var(--shade) / 0.64));
+  isolation: isolate;
   text-shadow: 0 1px 2px rgb(0 0 0 / 0.4);
 }
 
@@ -96,30 +99,35 @@
   --to: to top;
   content: '';
   position: absolute;
-  inset: auto 0 100%;
-  height: 4.5rem;
+  z-index: -1;
+  inset: calc(-1 * var(--reach)) 0 0;
   pointer-events: none;
-  background: linear-gradient(var(--to), rgb(var(--shade) / 0.64), rgb(var(--shade) / 0.36) 38%, rgb(var(--shade) / 0.12) 72%, transparent);
+  background: linear-gradient(
+    var(--to),
+    rgb(var(--shade) / 0.88),
+    rgb(var(--shade) / 0.64) calc(100% - var(--reach)),
+    rgb(var(--shade) / 0.59) calc(100% - 0.88 * var(--reach)),
+    rgb(var(--shade) / 0.5) calc(100% - 0.74 * var(--reach)),
+    rgb(var(--shade) / 0.37) calc(100% - 0.58 * var(--reach)),
+    rgb(var(--shade) / 0.23) calc(100% - 0.42 * var(--reach)),
+    rgb(var(--shade) / 0.11) calc(100% - 0.26 * var(--reach)),
+    rgb(var(--shade) / 0.03) calc(100% - 0.12 * var(--reach)),
+    transparent
+  );
 }
 
 .photo-fade-side {
-  background: linear-gradient(to right, rgb(var(--shade) / 0.88), rgb(var(--shade) / 0.64));
+  --reach: var(--fade, 5.5rem);
 }
 
 .photo-fade-side::before {
   --to: to right;
-  inset: 0 auto 0 100%;
-  width: 5.5rem;
-  height: auto;
-}
-
-.photo-fade-top {
-  background: linear-gradient(to bottom, rgb(var(--shade) / 0.88), rgb(var(--shade) / 0.64));
+  inset: 0 calc(-1 * var(--reach)) 0 0;
 }
 
 .photo-fade-top::before {
   --to: to bottom;
-  inset: 100% 0 auto;
+  inset: 0 0 calc(-1 * var(--reach));
 }
 
 /* Small section heading inside a glass panel. */

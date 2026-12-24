@@ -78,19 +78,20 @@ export const ReplyDock = React.memo(function ReplyDock() {
   }, [place]);
 
   if (place !== 'dock') return null;
-  // On a tablet the overview map and the side panel take the right side, so the answer keeps to the left.
+  // On a tablet the overview map and the side panel take the right side, so the answer keeps to the left. On a phone held
+  // sideways it takes the map's corner instead, because anywhere else it covers the middle card's price.
   const at = comparing
     ? 'bottom-4 sm:bottom-6 [--dock:0rem]'
     : card
       ? 'bottom-4 sm:bottom-6 lg:bottom-[calc(4.5rem+var(--message))] [--dock:0rem]'
-      : `bottom-(--hud-above) sm:max-lg:left-2 sm:max-lg:translate-x-0 sm:max-lg:items-start ${panel ? 'sm:max-lg:[--dock:21.5rem]' : ''}`;
+      : `bottom-(--hud-above) sm:max-lg:left-2 sm:max-lg:translate-x-0 sm:max-lg:items-start ${panel ? 'sm:max-lg:[--dock:21.5rem]' : 'sideways:left-auto sideways:right-2 sideways:w-[max(14rem,50vw-11rem)]'}`;
   return (
     <div
       ref={dock}
       data-scroll-isolated="true"
-      className={`dock-center pointer-events-none fixed z-[45] flex w-[min(calc(100vw-var(--dock)-1rem),560px)] flex-col items-center gap-1.5 *:pointer-events-auto ${at}`}
+      className={`@container dock-center pointer-events-none fixed z-[45] flex w-[min(calc(100vw-var(--dock)-1rem),560px)] flex-col items-center gap-1.5 *:pointer-events-auto ${at}`}
     >
-      <ReplyArea showSuggested={!card && !comparing} className="smoke rounded-[18px] py-1 pl-3.5 pr-1.5 max-sm:w-full" />
+      <ReplyArea showSuggested={!card && !comparing} className="smoke rounded-[18px] py-1 pl-3.5 pr-1.5 @max-md:w-full" />
     </div>
   );
 });

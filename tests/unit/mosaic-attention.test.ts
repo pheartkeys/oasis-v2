@@ -263,6 +263,21 @@ describe('Mosaic placement by attention', () => {
     }
   });
 
+  it('never squeezes a card of a short list into a strip too thin to read', () => {
+    let next = 7;
+    const random = () => (next = (next * 16807) % 2147483647) / 2147483647;
+    for (let round = 0; round < 80; round++) {
+      const onlyIds = CATALOG_ITEMS.map(item => ({ id: item.id, at: random() })).sort((a, b) => a.at - b.at)
+        .slice(0, 9 + round % 12).map(({ id }) => id);
+      const { rectsById, leadItemId } = buildMicroQuantileTreemap({ ...request, attention: { ...context, onlyIds } });
+      const lead = rectsById[leadItemId!];
+      for (const rect of Object.values(rectsById)) {
+        expect(rect.height).toBeGreaterThan(55);
+        expect(rect.width * rect.height).toBeLessThanOrEqual(lead.width * lead.height + 1);
+      }
+    }
+  });
+
   it('keeps the lead largest even when both axes resolve to the same value', () => {
     const layout = buildMicroQuantileTreemap({ ...request, yAxis: 'effectiveCost' });
     const lead = layout.rectsById[layout.leadItemId!];

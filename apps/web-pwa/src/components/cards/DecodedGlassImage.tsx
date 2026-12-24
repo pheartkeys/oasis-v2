@@ -6,6 +6,8 @@ interface DecodedGlassImageProps {
   fallbackGradient: string;
   /** On-screen width, used to fetch a photo no larger than needed. */
   widthPx: number;
+  /** Asked for before every other photo. */
+  first?: boolean;
   className?: string;
 }
 
@@ -25,6 +27,7 @@ export const DecodedGlassImage = React.memo(function DecodedGlassImage({
   alt,
   fallbackGradient,
   widthPx,
+  first = false,
   className = '',
 }: DecodedGlassImageProps) {
   const [shown, setShown] = useState<string | null>(null);
@@ -48,6 +51,7 @@ export const DecodedGlassImage = React.memo(function DecodedGlassImage({
     setFailed(false);
     const img = new Image();
     img.decoding = 'async';
+    if (first) img.fetchPriority = 'high';
     img.src = url;
     img.decode().then(
       () => { if (!cancelled) setShown(url); },
@@ -56,7 +60,7 @@ export const DecodedGlassImage = React.memo(function DecodedGlassImage({
     return () => {
       cancelled = true;
     };
-  }, [url]);
+  }, [url, first]);
 
   return (
     <div
@@ -67,7 +71,7 @@ export const DecodedGlassImage = React.memo(function DecodedGlassImage({
         <img src={shown} alt={alt} draggable={false} className="h-full w-full object-cover" />
       ) : (
         !failed && (preview
-          ? <img src={preview} alt="" draggable={false} className="h-full w-full object-cover" />
+          ? <img src={preview} alt="" fetchPriority={first ? 'high' : undefined} draggable={false} className="h-full w-full object-cover" />
           : <div className="absolute inset-0 oasis-shimmer opacity-70" />)
       )}
     </div>
