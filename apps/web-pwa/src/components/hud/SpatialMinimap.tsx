@@ -6,6 +6,7 @@ import {
   type LayoutRect,
   type ViewportSize,
 } from '@oasis/shared';
+import { getWorldBounds } from '../../hooks/horizonLayout';
 import { useTripRegistryStore } from '../../runtime/tripRegistry';
 import { useGestureStore } from '../../state/useGestureStore';
 import { useGovernanceUiStore } from '../../state/useGovernanceUiStore';
@@ -81,11 +82,11 @@ export function getMinimapTileFill(params: {
   isGuided: boolean;
 }): string {
   if (params.isDisrupted) return 'rgba(244,63,94,0.78)';
-  if (params.isShortlisted) return 'rgba(245,158,11,0.88)';
-  if (params.isGuided) return 'rgba(251,191,36,0.72)';
+  if (params.isShortlisted) return 'rgba(255,122,98,0.88)';
+  if (params.isGuided) return 'rgba(255,160,140,0.72)';
   if (params.rect.portfolioRole === 'pareto_contrast') return 'rgba(56,189,248,0.44)';
   if (params.rect.portfolioRole === 'opportunity_probe') return 'rgba(52,211,153,0.48)';
-  return 'rgba(228,228,231,0.28)';
+  return '#b9c6d3';
 }
 
 interface SpatialMinimapProps {
@@ -110,7 +111,6 @@ export const SpatialMinimap = React.memo(function SpatialMinimap({
   const layout = useSpatialStore((s) => s.layout);
   const camera = useSpatialStore((s) => s.camera);
   const viewport = useSpatialStore((s) => s.viewport);
-  const tripDockOpen = useSpatialStore((s) => s.tripDockOpen);
   const focusedItemId = useSpatialStore((s) => s.focusedItemId);
   const compareOverlayOpen = useSpatialStore((s) => s.compareOverlayOpen);
   const tripSegments = useSpatialStore((s) => s.tripSegments);
@@ -141,14 +141,19 @@ export const SpatialMinimap = React.memo(function SpatialMinimap({
     return set;
   }, [l5Ctx?.activeDisruption, tripSegments, viewMode]);
 
-  const worldW = Math.max(1, layout.worldWidth);
-  const worldH = Math.max(1, layout.worldHeight);
+  const bounds = useMemo(() => getWorldBounds(layout), [layout]);
+  const worldW = Math.max(1, bounds.maxX - bounds.minX);
+  const worldH = Math.max(1, bounds.maxY - bounds.minY);
   const scaleX = MINIMAP_WIDTH / worldW;
   const scaleY = MINIMAP_HEIGHT / worldH;
 
   const vpBox = useMemo(
-    () => computeMinimapViewportBox({ camera, viewport, worldWidth: worldW, worldHeight: worldH }),
-    [camera, viewport, worldW, worldH],
+    () =>
+      computeMinimapViewportBox({
+        camera: { x: camera.x + bounds.minX * camera.scale, y: camera.y + bounds.minY * camera.scale, scale: camera.scale },
+        viewport, worldWidth: worldW, worldHeight: worldH,
+      }),
+    [bounds, camera, viewport, worldW, worldH],
   );
 
   const flatRects = useMemo(() => {
@@ -165,10 +170,10 @@ export const SpatialMinimap = React.memo(function SpatialMinimap({
   if (!minimapOpen || focusedItemId || compareOverlayOpen || isFullCanvasReplaced) return null;
 
   const targetFromEvent = (e: React.PointerEvent<SVGSVGElement>): CameraState => {
-    const bounds = e.currentTarget.getBoundingClientRect();
-    const normX = (e.clientX - bounds.left) / Math.max(1, bounds.width);
-    const normY = (e.clientY - bounds.top) / Math.max(1, bounds.height);
-    return computeMinimapCameraTarget({
+    const box = e.currentTarget.getBoundingClientRect();
+    const normX = (e.clientX - box.left) / Math.max(1, box.width);
+    const normY = (e.clientY - box.top) / Math.max(1, box.height);
+    const target = computeMinimapCameraTarget({
       normX,
       normY,
       camera,
@@ -176,6 +181,7 @@ export const SpatialMinimap = React.memo(function SpatialMinimap({
       worldWidth: worldW,
       worldHeight: worldH,
     });
+    return { ...target, x: target.x - bounds.minX * camera.scale, y: target.y - bounds.minY * camera.scale };
   };
 
   const handlePointerDown = (e: React.PointerEvent<SVGSVGElement>) => {
@@ -215,19 +221,17 @@ export const SpatialMinimap = React.memo(function SpatialMinimap({
       data-testid="spatial-minimap"
       data-trip-id={activeTripId}
       data-scroll-isolated="true"
-      className={`pointer-events-auto fixed top-14 z-[28] oasis-glass rounded-2xl p-2.5 space-y-1.5 transition-[right] duration-200 ${
-        tripDockOpen ? 'right-[340px]' : 'right-3'
-      }`}
+      className="on-photo smoke dock-right fixed bottom-[calc(var(--zoom-y)+3rem)] z-[28] space-y-1.5 rounded-2xl p-2"
     >
       <div className="flex items-center justify-between gap-2">
-        <span className="text-[9.5px] font-semibold uppercase tracking-wider text-zinc-300">
-          MiniMap · {layout.totalItems}
+        <span className="text-[11px] font-semibold text-ink-soft">
+          All {layout.totalItems} cards
         </span>
         <button
           type="button"
-          aria-label="Collapse minimap"
+          aria-label="Close overview"
           onClick={() => setMinimapOpen(false)}
-          className="rounded-md p-0.5 text-zinc-400 hover:bg-white/10 hover:text-zinc-100 cursor-pointer"
+          className="rounded-md p-0.5 text-muted hover:bg-ink/[0.06] hover:text-ink cursor-pointer"
         >
           <X className="h-3 w-3" />
         </button>
@@ -243,8 +247,9 @@ export const SpatialMinimap = React.memo(function SpatialMinimap({
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerUp}
         onPointerCancel={handlePointerUp}
-        className="block rounded-lg bg-zinc-950/90 border border-white/10 cursor-crosshair touch-none select-none"
+        className="block rounded-lg bg-surface border border-line cursor-crosshair touch-none select-none"
       >
+        <g transform={`translate(${-bounds.minX * scaleX} ${-bounds.minY * scaleY})`}>
         {/* Macro chunk boundary grid */}
         {layout.tiles.map((tile) => (
           <rect
@@ -254,7 +259,7 @@ export const SpatialMinimap = React.memo(function SpatialMinimap({
             width={tile.width * scaleX}
             height={tile.height * scaleY}
             fill="none"
-            stroke="rgba(255,255,255,0.08)"
+            stroke="rgb(255 255 255 / 0.2)"
             strokeWidth={0.75}
           />
         ))}
@@ -288,8 +293,8 @@ export const SpatialMinimap = React.memo(function SpatialMinimap({
             <rect
               key={`ghost-${peer.peerId}`}
               data-minimap-peer={peer.peerId}
-              x={Math.max(0, peer.viewportBounds.x * scaleX)}
-              y={Math.max(0, peer.viewportBounds.y * scaleY)}
+              x={peer.viewportBounds.x * scaleX}
+              y={peer.viewportBounds.y * scaleY}
               width={Math.max(8, Math.min(MINIMAP_WIDTH, peer.viewportBounds.width * scaleX))}
               height={Math.max(6, Math.min(MINIMAP_HEIGHT, peer.viewportBounds.height * scaleY))}
               rx={1.5}
@@ -301,6 +306,8 @@ export const SpatialMinimap = React.memo(function SpatialMinimap({
           ) : null,
         )}
 
+        </g>
+
         {/* Active User Viewport Box */}
         <rect
           data-testid="minimap-viewport-rect"
@@ -309,24 +316,20 @@ export const SpatialMinimap = React.memo(function SpatialMinimap({
           width={vpBox.width}
           height={vpBox.height}
           rx={2}
-          fill="rgba(245,158,11,0.16)"
-          stroke="#F59E0B"
+          fill="rgba(255,122,98,0.16)"
+          stroke="#ff7a62"
           strokeWidth={1.5}
         />
       </svg>
 
-      <div className="flex items-center justify-between text-[8.5px] font-mono-tabular text-zinc-400">
+      <div className="flex items-center justify-between text-[11px] font-mono-tabular text-muted">
         <span className="flex items-center gap-1.5">
-          <span className="inline-block h-1.5 w-1.5 rounded-full bg-zinc-300/70" />
-          Core
-          <span className="inline-block h-1.5 w-1.5 rounded-full bg-sky-400/80" />
-          Edge
-          <span className="inline-block h-1.5 w-1.5 rounded-full bg-amber-400" />
-          ★
-        </span>
-        <span>
-          {peers.length > 0 ? `${peers.length} peers · ` : ''}
-          {Math.round(camera.scale * 100)}%
+          <span className="inline-block h-1.5 w-1.5 rounded-full bg-line-strong" />
+          Best fit
+          <span className="inline-block h-1.5 w-1.5 rounded-full bg-sky-400" />
+          Trade-off
+          <span className="inline-block h-1.5 w-1.5 rounded-full bg-coral" />
+          Shortlist
         </span>
       </div>
     </aside>

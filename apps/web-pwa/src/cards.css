@@ -1,0 +1,167 @@
+/*
+ * Cards: the photo is the whole card, in its own colours. Text sits on a soft neutral shade, and everything
+ * else is smoked glass that takes its colour from the photo behind. `on-photo` flips the palette to white on
+ * glass so the same widgets work on a photo and on a page. `--tint-edge` (cardTint) only colours the glow.
+ */
+.on-photo {
+  --color-surface: rgb(255 255 255 / 0.08);
+  --color-sunk: rgb(0 0 0 / 0.22);
+  --color-chip: rgb(9 14 19 / 0.68);
+  --color-line: rgb(255 255 255 / 0.17);
+  --color-line-strong: rgb(255 255 255 / 0.36);
+  --color-ink: #ffffff;
+  --color-ink-soft: #eef3f7;
+  --color-muted: #e8eef3;
+  --color-on: rgb(255 255 255 / 0.92);
+  --color-on-ink: #14283a;
+  --color-emerald-50: rgb(16 185 129 / 0.2);
+  --color-emerald-100: rgb(16 185 129 / 0.26);
+  --color-emerald-700: #6ee7a8;
+  --color-emerald-800: #a7f3c9;
+  --color-emerald-900: #a7f3c9;
+  --color-sky-50: rgb(56 189 248 / 0.18);
+  --color-sky-100: rgb(56 189 248 / 0.24);
+  --color-sky-700: #7dd3fc;
+  --color-sky-800: #bae6fd;
+  --color-sky-900: #bae6fd;
+  --color-rose-50: rgb(190 18 60 / 0.42);
+  --color-rose-100: rgb(190 18 60 / 0.55);
+  --color-rose-700: #fda4af;
+  --color-rose-800: #ffe4e6;
+  --color-fuchsia-100: rgb(192 38 211 / 0.4);
+  --color-fuchsia-900: #fae8ff;
+  color: var(--color-ink);
+  color-scheme: dark;
+}
+
+/* Pop-ups opened from a card cover other text, so they are solid. */
+.on-photo [role='dialog'] {
+  --color-surface: #17222c;
+}
+
+/* An opened card: thin bright edge, a glow in the trip kind's colour, and a deep drop shadow. */
+.photo-card {
+  border: 1px solid rgb(255 255 255 / 0.38);
+  background: #10181f;
+  box-shadow:
+    0 0 0 1px rgb(0 0 0 / 0.3),
+    0 0 44px -4px color-mix(in srgb, var(--tint-edge, #fff) 42%, transparent),
+    0 36px 80px -28px rgb(0 0 0 / 0.7);
+}
+
+/* Smoked glass panel inside an opened card. Opened views only: grid cards never blur. */
+@utility photo-glass {
+  background: rgb(15 22 29 / 0.44);
+  border: 1px solid rgb(255 255 255 / 0.22);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.16), 0 14px 34px -16px rgb(0 0 0 / 0.55);
+  backdrop-filter: blur(26px) saturate(1.6) brightness(0.68);
+}
+
+/* The shade behind an opened card's name: dark at the top left corner, gone by the middle of the photo. */
+.photo-shade {
+  background:
+    radial-gradient(125% 95% at 0% 0%, rgb(6 11 16 / 0.86) 0%, rgb(6 11 16 / 0.68) 42%, rgb(6 11 16 / 0.3) 64%, transparent 82%),
+    linear-gradient(to top, rgb(6 11 16 / 0.62), transparent 24%);
+}
+
+/* On a phone the name runs the full width, so the shade comes down from the top instead. */
+@media (width < 64rem) {
+  .photo-shade {
+    background: linear-gradient(to bottom, rgb(6 11 16 / 0.82), rgb(6 11 16 / 0.66) 38vh, rgb(6 11 16 / 0.3) 62vh);
+  }
+}
+
+/* The shade under a card's text. It rises from the edge that holds the text and thins out over the photo. */
+.photo-fade {
+  --shade: 7 12 17;
+  position: relative;
+  background: linear-gradient(to top, rgb(var(--shade) / 0.88), rgb(var(--shade) / 0.64));
+  text-shadow: 0 1px 2px rgb(0 0 0 / 0.4);
+}
+
+.photo-fade::before {
+  --to: to top;
+  content: '';
+  position: absolute;
+  inset: auto 0 100%;
+  height: 4.5rem;
+  pointer-events: none;
+  background: linear-gradient(var(--to), rgb(var(--shade) / 0.64), rgb(var(--shade) / 0.36) 38%, rgb(var(--shade) / 0.12) 72%, transparent);
+}
+
+.photo-fade-side {
+  background: linear-gradient(to right, rgb(var(--shade) / 0.88), rgb(var(--shade) / 0.64));
+}
+
+.photo-fade-side::before {
+  --to: to right;
+  inset: 0 auto 0 100%;
+  width: 5.5rem;
+  height: auto;
+}
+
+.photo-fade-top {
+  background: linear-gradient(to bottom, rgb(var(--shade) / 0.88), rgb(var(--shade) / 0.64));
+}
+
+.photo-fade-top::before {
+  --to: to bottom;
+  inset: 100% 0 auto;
+}
+
+/* Small section heading inside a glass panel. */
+.cap {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--color-muted);
+}
+
+/* Inputs, selects and steppers inside a glass panel. */
+.photo-field {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: 2.25rem;
+  padding: 0 0.625rem;
+  border: 1px solid var(--color-line);
+  border-radius: 0.625rem;
+  background: var(--color-surface);
+  color: var(--color-ink);
+  font-size: 13px;
+}
+
+.photo-field:hover,
+.photo-field:focus-within {
+  border-color: var(--color-line-strong);
+}
+
+.quiet-scroll {
+  scrollbar-width: none;
+}
+
+/* Notes opened from a card. In the top layer, so the card can't cut them off; centred without anchor support. */
+@supports (position-area: bottom span-right) {
+  .card-note {
+    inset: auto;
+    margin: 0.375rem 0;
+    position-area: bottom span-right;
+    position-try-fallbacks: flip-inline, flip-block, flip-block flip-inline;
+  }
+}
+
+/* Fine print: 11px on a grid card, where every pixel is budgeted, and 12px once a card is opened. */
+.fine {
+  font-size: 11px;
+}
+
+[role='dialog'] .fine {
+  font-size: 12px;
+}
+
+/* The little map keeps a fixed strip height on a grid card and its true shape once a card is opened. */
+[role='dialog'] .mini-map {
+  height: auto;
+  aspect-ratio: 100 / 38;
+}

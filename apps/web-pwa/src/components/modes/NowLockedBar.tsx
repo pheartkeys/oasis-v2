@@ -44,9 +44,9 @@ export const NowLockedBar = React.memo(function NowLockedBar() {
     if (viewportWidth >= 768) return null;
     return (
       <button type="button" data-testid="now-locked-mobile-trigger" onClick={() => setNowLocked(true)}
-        className="oasis-amber-btn fixed bottom-20 right-3 z-35 inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-[11.5px] shadow-xl cursor-pointer md:hidden"
+        className="btn-primary dock-right fixed bottom-40 z-[34] inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-[13px] shadow-xl cursor-pointer md:hidden"
       >
-        <Lock className="h-3.5 w-3.5" /> Lock to Now
+        <Lock className="h-3.5 w-3.5" /> Just what's next
       </button>
     );
   }
@@ -75,52 +75,52 @@ export const NowLockedBar = React.memo(function NowLockedBar() {
         swipeStartX.current = null;
         if (Math.abs(dx) > 42) stepNowLocked(dx < 0 ? 1 : -1, total);
       }}
-      className="fixed bottom-20 left-1/2 -translate-x-1/2 z-35 w-[min(95vw,560px)] rounded-2xl bg-[#12141C]/90 backdrop-blur-2xl border border-amber-400/40 p-3 shadow-[0_24px_64px_rgba(0,0,0,0.78)] text-[12px]"
+      className="fixed bottom-[5.75rem] left-1/2 -translate-x-1/2 z-35 w-[min(95vw,560px)] rounded-2xl bg-surface backdrop-blur-2xl border border-line-strong p-3 shadow-panel text-[13px]"
     >
       <div className="flex items-center justify-between gap-2">
         <button type="button" aria-label="Previous segment" onClick={() => stepNowLocked(-1, total)}
-          className="rounded-xl bg-white/10 hover:bg-white/15 p-2 text-white cursor-pointer"
+          className="rounded-xl bg-ink/[0.06] hover:bg-ink/10 p-2 text-ink cursor-pointer"
         ><ChevronLeft className="h-4 w-4" /></button>
 
         <div className="min-w-0 flex-1 text-center">
-          <div className="flex items-center justify-center gap-1.5 text-[10px] font-mono-tabular text-amber-300">
-            <span>STEP {safeIdx + 1}/{total}</span>
+          <div className="flex items-center justify-center gap-1.5 text-[11px] font-mono-tabular text-ink">
+            <span>{safeIdx + 1} of {total}</span>
             <span>·</span>
-            <span>{seg?.status === 'active_now' ? 'ACTIVE NOW' : `IN ${seg?.countdownMinutes ?? 15}m`}</span>
-            {offlineSimMode && <span className="inline-flex items-center gap-0.5 text-emerald-300"><WifiOff className="h-3 w-3" /> OFFLINE VAULT</span>}
+            <span>{seg?.status === 'active_now' ? 'Happening now' : `In ${seg?.countdownMinutes ?? 15} min`}</span>
+            {offlineSimMode && <span className="inline-flex items-center gap-0.5 text-emerald-800"><WifiOff className="h-3 w-3" /> Offline copy</span>}
           </div>
-          <div className="truncate text-[14px] font-bold text-white">{title}</div>
-          <div className="text-[10.5px] text-zinc-400 font-mono-tabular">
-            Walk {seg?.liveGpsWalkMin ?? 6}m · Transit {seg?.liveGpsTransitMin ?? 9}m
+          <div className="truncate text-[15px] font-bold text-ink">{title}</div>
+          <div className="text-[12px] text-muted font-mono-tabular">
+            {seg?.liveGpsWalkMin ?? 6} min walk · {seg?.liveGpsTransitMin ?? 9} min transit
           </div>
         </div>
 
         <button type="button" aria-label="Next segment" onClick={() => stepNowLocked(1, total)}
-          className="rounded-xl bg-white/10 hover:bg-white/15 p-2 text-white cursor-pointer"
+          className="rounded-xl bg-ink/[0.06] hover:bg-ink/10 p-2 text-ink cursor-pointer"
         ><ChevronRight className="h-4 w-4" /></button>
       </div>
 
-      <div className="mt-2.5 flex items-center justify-between gap-2 border-t border-white/12 pt-2">
+      <div className="mt-2.5 flex items-center justify-between gap-2 border-t border-line pt-2">
         <button type="button" data-testid="now-locked-expand-pass" onClick={() => setExpanded((v) => !v)}
-          className="oasis-amber-btn flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl py-1.5 text-[11px] cursor-pointer"
-        ><QrCode className="h-3.5 w-3.5" /> {expanded ? 'Hide Offline QR & Show-Cards' : 'Show Offline QR, Taxi & Allergy Pass'}</button>
+          className="btn-primary flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl py-1.5 text-[12px] cursor-pointer"
+        ><QrCode className="h-3.5 w-3.5" /> {expanded ? 'Hide pass and cards' : 'Show pass, taxi and allergy cards'}</button>
         <button type="button" onClick={() => setNowLocked(false)}
-          className="inline-flex items-center gap-1 rounded-xl bg-white/10 hover:bg-white/15 px-3 py-1.5 text-[11px] text-zinc-200 cursor-pointer"
-        ><Unlock className="h-3.5 w-3.5" /> Unlock</button>
+          className="inline-flex items-center gap-1 rounded-xl bg-ink/[0.06] hover:bg-ink/10 px-3 py-1.5 text-[12px] text-ink cursor-pointer"
+        ><Unlock className="h-3.5 w-3.5" /> Show everything</button>
       </div>
 
       {expanded && (
-        <div data-testid="now-locked-offline-cards" className="mt-2.5 grid grid-cols-1 sm:grid-cols-[auto_1fr] gap-2.5 rounded-xl bg-[#090A0F] border border-white/12 p-2.5">
+        <div data-testid="now-locked-offline-cards" className="mt-2.5 grid grid-cols-1 sm:grid-cols-[auto_1fr] gap-2.5 rounded-xl bg-surface border border-line p-2.5">
           <div className="mx-auto rounded-lg bg-white p-1" dangerouslySetInnerHTML={{ __html: qrEntry.svgMarkup }} />
-          <div className="min-w-0 space-y-1.5 text-[11px]">
-            <div className="font-mono-tabular font-bold text-amber-300">{qrEntry.qrCode}</div>
-            <div className="rounded-lg bg-white/[0.05] border border-white/10 p-1.5">
-              <div className="text-[10px] text-zinc-400">Taxi ({taxi.localeCode}):</div>
-              <div className="font-semibold text-white">{taxi.driverPromptLocal}</div>
-              <div className="text-[10px] text-amber-200">{taxi.localScriptAddress}</div>
+          <div className="min-w-0 space-y-1.5 text-[12px]">
+            <div className="font-mono-tabular font-bold text-ink">{qrEntry.qrCode}</div>
+            <div className="rounded-lg bg-sunk border border-line p-1.5">
+              <div className="text-[11px] text-muted">Taxi ({taxi.localeCode}):</div>
+              <div className="font-semibold text-ink">{taxi.driverPromptLocal}</div>
+              <div className="text-[11px] text-ink">{taxi.localScriptAddress}</div>
             </div>
-            <div className="rounded-lg bg-rose-950/45 border border-rose-400/35 p-1.5 text-rose-100 text-[10.5px]">
-              <ShieldAlert className="inline h-3 w-3 text-rose-400 mr-1" />
+            <div className="rounded-lg bg-rose-50 border border-rose-300 p-1.5 text-rose-800 text-[12px]">
+              <ShieldAlert className="inline h-3 w-3 text-rose-700 mr-1" />
               <strong>{allergy.translations.JA.lang}/{allergy.translations.EN.lang}:</strong> {allergy.translations.EN.allergenListLocal} ({allergy.translations.JA.allergenListLocal})
             </div>
           </div>

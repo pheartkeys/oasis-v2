@@ -105,10 +105,10 @@ export function pullTokenToSpatialGrid(itemId: string): { found: boolean; item?:
         x: Math.round(-(rect.x * sp.camera.scale - sp.viewport.width * 0.38)),
         y: Math.round(-(rect.y * sp.camera.scale - sp.viewport.height * 0.36)),
       },
-      lastToast: `Spotlighted "${item.title}" on Spatial Grid`,
+      lastToast: `Here is ${item.title}`,
     });
   } else {
-    sp.setToast(`Spotlighted "${item.title}" on Spatial Grid`);
+    sp.setToast(`Here is ${item.title}`);
   }
 
   useGovernanceUiStore.getState().setGuideHighlights([itemId], `Pulled "${item.title}" from thread onto Spatial Grid`);
@@ -124,8 +124,8 @@ export function dropTokenToTripDock(itemId: string): { pinned: boolean; item?: M
   const rt = reg.getActiveRuntime();
   reg.pinSegmentOnTrip(rt.tripId, item, rt.activeBranchId);
   useSpatialStore.setState({
-    tripDockOpen: true,
-    lastToast: `Pinned "${item.title}" to ${rt.getActiveBranch().name}`,
+    sidePanel: 'trip',
+    lastToast: `Added ${item.title} to ${rt.getActiveBranch().name}`,
   });
   return { pinned: true, item };
 }

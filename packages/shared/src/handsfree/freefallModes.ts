@@ -19,7 +19,6 @@ const BACKGROUND_SAFE_SET: ReadonlySet<string> = new Set(BACKGROUND_TIER1_SAFE_T
 
 export interface FreeFallModeMeta {
   label: string;
-  shortLabel: string;
   badgeTone: 'slate' | 'sky' | 'amber' | 'emerald';
   description: string;
   mutatesCanvas: boolean;
@@ -29,37 +28,33 @@ export interface FreeFallModeMeta {
 
 export const FREEFALL_MODE_META: Record<FreeFallOperatingMode, FreeFallModeMeta> = {
   dry_run: {
-    label: 'Dry Run',
-    shortLabel: 'Dry',
+    label: 'Preview only',
     badgeTone: 'slate',
-    description: 'Previews planned spatial and booking actions as ghost diffs with zero state mutation.',
+    description: 'Shows what would change without changing anything.',
     mutatesCanvas: false,
     allowsBackgroundTier1: false,
     requiresHumanGateForTier3: true,
   },
   background: {
-    label: 'Background',
-    shortLabel: 'Bg',
+    label: 'Check quietly',
     badgeTone: 'sky',
-    description: 'Runs Tier 1 verification and read-only checks quietly while deferring foreground mutations.',
+    description: 'Looks things up in the background and leaves your view alone.',
     mutatesCanvas: false,
     allowsBackgroundTier1: true,
     requiresHumanGateForTier3: true,
   },
   guide: {
-    label: 'Guide',
-    shortLabel: 'Guide',
+    label: 'Suggest',
     badgeTone: 'amber',
-    description: 'Stages mutating spatial actions non-destructively as spotlight suggestions for review.',
+    description: 'Highlights suggestions and waits for you.',
     mutatesCanvas: false,
     allowsBackgroundTier1: true,
     requiresHumanGateForTier3: true,
   },
   drive: {
-    label: 'Drive',
-    shortLabel: 'Drive',
+    label: 'Do it for me',
     badgeTone: 'emerald',
-    description: 'Executes reversible Tier 1 and Tier 2 actions directly while keeping Tier 3 human-gated.',
+    description: 'Makes changes for you. You can undo every one.',
     mutatesCanvas: true,
     allowsBackgroundTier1: true,
     requiresHumanGateForTier3: true,

@@ -344,6 +344,9 @@ export interface AxisBreakpoint {
   maxValue: number;
 }
 
+/** Mosaic view preset: more, smaller cards (survey) through fewer, larger, more even cards (focus). */
+export type MosaicDensity = 'survey' | 'balanced' | 'focus';
+
 export interface TreemapWorkerRequest {
   requestId: number;
   items: readonly MosaicItem[];
@@ -359,6 +362,7 @@ export interface TreemapWorkerRequest {
   tileHeight?: number;
   gutter?: number;
   maxHaloItems?: number;
+  density?: MosaicDensity;
   curatedPreferredIds?: readonly string[];
 }
 

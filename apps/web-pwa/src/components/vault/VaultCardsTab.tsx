@@ -80,16 +80,16 @@ export const VaultCardsTab = React.memo(function VaultCardsTab({ items }: VaultC
 
   return (
     <div data-testid="vault-cards-tab" className="space-y-4">
-      <div className="flex items-center gap-2 rounded-xl bg-emerald-500/[0.08] border border-emerald-400/30 px-3 py-2 text-[11px] text-emerald-200">
-        <ShieldCheck className="h-3.5 w-3.5 text-emerald-400 shrink-0" />
+      <div className="flex items-center gap-2 rounded-xl bg-emerald-50 border border-emerald-300 px-3 py-2 text-[12px] text-emerald-800">
+        <ShieldCheck className="h-3.5 w-3.5 text-emerald-700 shrink-0" />
         <span>
           <strong>PCI-Tokenized Only:</strong> Stores opaque <code>tok_oasis_card_*</code> handles,
           last-4 metadata, multipliers, and statement credits. Raw PAN &amp; CVV are strictly rejected.
         </span>
       </div>
 
-      <form onSubmit={handleAdd} className="rounded-xl bg-black/45 border border-white/12 p-3.5 space-y-2.5">
-        <div className="text-[11px] font-semibold text-white">Add Tokenized Payment Card</div>
+      <form onSubmit={handleAdd} className="rounded-xl bg-surface border border-line p-3.5 space-y-2.5">
+        <div className="text-[12px] font-semibold text-ink">Add Tokenized Payment Card</div>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
           <input
             type="text"
@@ -98,13 +98,13 @@ export const VaultCardsTab = React.memo(function VaultCardsTab({ items }: VaultC
             value={nickname}
             onChange={(e) => setNickname(e.target.value)}
             placeholder="Nickname (e.g. Sapphire Reserve)"
-            className="rounded-xl bg-[#090A0F] border border-white/12 px-2.5 py-1.5 text-[11.5px] text-white placeholder:text-zinc-500 outline-none focus:border-amber-400/60"
+            className="rounded-xl bg-surface border border-line px-2.5 py-1.5 text-[13px] text-ink placeholder:text-muted outline-none focus:border-ink"
           />
           <select
             aria-label="Card Brand"
             value={brand}
             onChange={(e) => setBrand(e.target.value as VaultCardBrand)}
-            className="rounded-xl bg-[#090A0F] border border-white/12 px-2.5 py-1.5 text-[11.5px] text-white outline-none"
+            className="rounded-xl bg-surface border border-line px-2.5 py-1.5 text-[13px] text-ink outline-none"
           >
             {CARD_BRANDS.map((b) => (
               <option key={b} value={b}>{b}</option>
@@ -117,22 +117,22 @@ export const VaultCardsTab = React.memo(function VaultCardsTab({ items }: VaultC
             value={last4}
             onChange={(e) => setLast4(e.target.value)}
             placeholder="Last 4 digits ONLY (e.g. 4242)"
-            className="rounded-xl bg-[#090A0F] border border-white/12 px-2.5 py-1.5 font-mono-tabular text-[11.5px] text-white placeholder:text-zinc-500 outline-none focus:border-amber-400/60"
+            className="rounded-xl bg-surface border border-line px-2.5 py-1.5 font-mono-tabular text-[13px] text-ink placeholder:text-muted outline-none focus:border-ink"
           />
         </div>
         <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
-          <input type="number" min={1} max={12} value={expiryMonth} onChange={(e) => setExpiryMonth(e.target.value)} placeholder="MM" className="rounded-xl bg-[#090A0F] border border-white/12 px-2 py-1.5 font-mono-tabular text-[11px] text-white outline-none" />
-          <input type="number" min={2025} max={2040} value={expiryYear} onChange={(e) => setExpiryYear(e.target.value)} placeholder="YYYY" className="rounded-xl bg-[#090A0F] border border-white/12 px-2 py-1.5 font-mono-tabular text-[11px] text-white outline-none" />
-          <input type="text" value={billingZip} onChange={(e) => setBillingZip(e.target.value)} placeholder="Billing ZIP" className="rounded-xl bg-[#090A0F] border border-white/12 px-2 py-1.5 font-mono-tabular text-[11px] text-white outline-none" />
-          <input type="text" value={rewardCat} onChange={(e) => setRewardCat(e.target.value)} placeholder="Bonus cat" className="rounded-xl bg-[#090A0F] border border-white/12 px-2 py-1.5 text-[11px] text-white outline-none" />
-          <input type="number" min={1} max={15} step={0.5} value={rewardMult} onChange={(e) => setRewardMult(e.target.value)} placeholder="Mult x" className="rounded-xl bg-[#090A0F] border border-white/12 px-2 py-1.5 font-mono-tabular text-[11px] text-white outline-none" />
+          <input type="number" min={1} max={12} value={expiryMonth} onChange={(e) => setExpiryMonth(e.target.value)} placeholder="MM" className="rounded-xl bg-surface border border-line px-2 py-1.5 font-mono-tabular text-[12px] text-ink outline-none" />
+          <input type="number" min={2025} max={2040} value={expiryYear} onChange={(e) => setExpiryYear(e.target.value)} placeholder="YYYY" className="rounded-xl bg-surface border border-line px-2 py-1.5 font-mono-tabular text-[12px] text-ink outline-none" />
+          <input type="text" value={billingZip} onChange={(e) => setBillingZip(e.target.value)} placeholder="Billing ZIP" className="rounded-xl bg-surface border border-line px-2 py-1.5 font-mono-tabular text-[12px] text-ink outline-none" />
+          <input type="text" value={rewardCat} onChange={(e) => setRewardCat(e.target.value)} placeholder="Bonus cat" className="rounded-xl bg-surface border border-line px-2 py-1.5 text-[12px] text-ink outline-none" />
+          <input type="number" min={1} max={15} step={0.5} value={rewardMult} onChange={(e) => setRewardMult(e.target.value)} placeholder="Mult x" className="rounded-xl bg-surface border border-line px-2 py-1.5 font-mono-tabular text-[12px] text-ink outline-none" />
         </div>
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-2">
-            <input type="text" value={creditLabel} onChange={(e) => setCreditLabel(e.target.value)} placeholder="Annual credit label" className="w-40 rounded-xl bg-[#090A0F] border border-white/12 px-2.5 py-1 text-[11px] text-white outline-none" />
-            <input type="number" min={0} value={creditUsd} onChange={(e) => setCreditUsd(e.target.value)} placeholder="Credit $" className="w-20 rounded-xl bg-[#090A0F] border border-white/12 px-2 py-1 font-mono-tabular text-[11px] text-white outline-none" />
-            <label className="inline-flex items-center gap-1.5 text-[11px] text-zinc-300 cursor-pointer">
-              <input type="checkbox" checked={noForeignTxFee} onChange={(e) => setNoForeignTxFee(e.target.checked)} className="accent-amber-400" />
+            <input type="text" value={creditLabel} onChange={(e) => setCreditLabel(e.target.value)} placeholder="Annual credit label" className="w-40 rounded-xl bg-surface border border-line px-2.5 py-1 text-[12px] text-ink outline-none" />
+            <input type="number" min={0} value={creditUsd} onChange={(e) => setCreditUsd(e.target.value)} placeholder="Credit $" className="w-20 rounded-xl bg-surface border border-line px-2 py-1 font-mono-tabular text-[12px] text-ink outline-none" />
+            <label className="inline-flex items-center gap-1.5 text-[12px] text-ink-soft cursor-pointer">
+              <input type="checkbox" checked={noForeignTxFee} onChange={(e) => setNoForeignTxFee(e.target.checked)} className="accent-coral" />
               No FX Fee
             </label>
           </div>
@@ -140,7 +140,7 @@ export const VaultCardsTab = React.memo(function VaultCardsTab({ items }: VaultC
             type="submit"
             disabled={busy}
             data-testid="vault-card-add-btn"
-            className="inline-flex items-center gap-1 oasis-amber-btn rounded-xl px-3.5 py-1.5 text-[11.5px] font-semibold cursor-pointer disabled:opacity-50"
+            className="inline-flex items-center gap-1 btn-primary rounded-xl px-3.5 py-1.5 text-[13px] font-semibold cursor-pointer disabled:opacity-50"
           >
             <Plus className="h-3.5 w-3.5" /> Tokenize &amp; Save
           </button>
@@ -148,7 +148,7 @@ export const VaultCardsTab = React.memo(function VaultCardsTab({ items }: VaultC
         {pciWarning && (
           <div
             data-testid="vault-card-pci-warning"
-            className="flex items-center gap-2 rounded-xl bg-rose-500/15 border border-rose-400/40 px-3 py-2 text-[11px] text-rose-200"
+            className="flex items-center gap-2 rounded-xl bg-rose-100 border border-rose-300 px-3 py-2 text-[12px] text-rose-800"
           >
             <ShieldAlert className="h-4 w-4 shrink-0" />
             <span>{pciWarning}</span>
@@ -158,7 +158,7 @@ export const VaultCardsTab = React.memo(function VaultCardsTab({ items }: VaultC
 
       <div className="space-y-2">
         {items.length === 0 ? (
-          <div className="rounded-xl border border-dashed border-white/12 p-5 text-center text-[11.5px] text-zinc-400">
+          <div className="rounded-xl border border-dashed border-line p-5 text-center text-[13px] text-muted">
             No tokenized cards stored yet.
           </div>
         ) : (
@@ -166,28 +166,28 @@ export const VaultCardsTab = React.memo(function VaultCardsTab({ items }: VaultC
             <div
               key={card.id}
               data-testid="vault-card-row"
-              className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-black/45 border border-white/12 px-3.5 py-2.5"
+              className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-surface border border-line px-3.5 py-2.5"
             >
               <div className="space-y-0.5">
                 <div className="flex flex-wrap items-center gap-2">
-                  <CreditCard className="h-3.5 w-3.5 text-amber-400" />
-                  <span className="font-semibold text-white">{card.nickname}</span>
-                  <span className="text-[10.5px] text-zinc-300 font-mono-tabular">
+                  <CreditCard className="h-3.5 w-3.5 text-ink-soft" />
+                  <span className="font-semibold text-ink">{card.nickname}</span>
+                  <span className="text-[12px] text-ink-soft font-mono-tabular">
                     {card.brand} •••• {card.last4} ({String(card.expiryMonth).padStart(2, '0')}/{card.expiryYear})
                   </span>
                   {card.noForeignTxFee && (
-                    <span className="rounded-full bg-emerald-500/15 border border-emerald-400/35 px-1.5 py-0.5 text-[9.5px] text-emerald-300">
+                    <span className="rounded-full bg-emerald-100 border border-emerald-300 px-1.5 py-0.5 text-[11px] text-emerald-800">
                       0% FX
                     </span>
                   )}
                 </div>
-                <div className="flex flex-wrap items-center gap-2 text-[10px] font-mono-tabular text-zinc-400">
-                  <span className="text-emerald-300">{String(card.tokenHandle)}</span>
+                <div className="flex flex-wrap items-center gap-2 text-[11px] font-mono-tabular text-muted">
+                  <span className="text-emerald-800">{String(card.tokenHandle)}</span>
                   {card.rewardMultipliers.map((m, idx) => (
-                    <span key={idx} className="text-amber-200">{m.multiplier}x {m.category}</span>
+                    <span key={idx} className="text-ink">{m.multiplier}x {m.category}</span>
                   ))}
                   {card.annualCredits.map((c, idx) => (
-                    <span key={idx} className="text-emerald-300">{c.label}: ${c.remainingUsd}</span>
+                    <span key={idx} className="text-emerald-800">{c.label}: ${c.remainingUsd}</span>
                   ))}
                 </div>
               </div>
@@ -195,7 +195,7 @@ export const VaultCardsTab = React.memo(function VaultCardsTab({ items }: VaultC
                 type="button"
                 aria-label={`Delete ${card.nickname}`}
                 onClick={() => deleteVaultItem(card.id)}
-                className="rounded-lg bg-white/[0.06] hover:bg-rose-500/25 p-1.5 text-zinc-400 hover:text-rose-200 cursor-pointer"
+                className="rounded-lg bg-sunk hover:bg-rose-100 p-1.5 text-muted hover:text-rose-800 cursor-pointer"
               >
                 <Trash2 className="h-3.5 w-3.5" />
               </button>

@@ -1,12 +1,12 @@
 import React, { useMemo, useState } from 'react';
-import { ArrowLeftRight, MapPin, Pin, ShieldCheck, Star, X } from 'lucide-react';
+import { ArrowLeftRight, Pin, ShieldCheck, Star, X } from 'lucide-react';
 import {
   allocateCardWidgets,
+  computeCardFrame,
   computeMembershipPerkAdjustment,
   deriveAdvisorFinancialsForItem,
   sanitizeAttributionChipsForFrontstage,
   unwrapBackstageOnly,
-  VERTICAL_LABELS,
   type EnclaveSanitizedPolicy,
   type LayoutRect,
   type LodStage,
@@ -29,6 +29,7 @@ import {
   TraitPhysicsSpecRow,
   WalkTransitDriveMiniMap,
 } from './CardMicroWidgets';
+import { MemberPill, PHOTO_BTN, ShortlistButton, StatusPill, VerticalPill } from './cardLabels';
 import { DecodedGlassImage } from './DecodedGlassImage';
 import { SponsoredCardBadge } from '../marketplace/SponsoredCardBadge';
 import {
@@ -118,196 +119,167 @@ export const CardLod2Knapsack = React.memo(function CardLod2Knapsack({
   );
 
   const displayPrice = effectiveCostMode ? item.effectiveCost : item.price;
-  const ringLabel =
-    item.ring === 1 ? 'Ring 1 · Abound Villa' : item.ring === 2 ? 'Ring 2 · Bonvoy Bridge' : 'Ring 3 · Open Market';
-
+  const frame = computeCardFrame(widthPx, heightPx);
+  const showCompareText = widthPx >= (frame.photoBeside ? 480 : 380);
+  const kindPills = (
+    <>
+      <VerticalPill vertical={item.vertical} />
+      <MemberPill item={item} />
+    </>
+  );
+  const rating = (
+    <span className="inline-flex shrink-0 items-center gap-1 font-mono-tabular text-[13px] font-medium text-ink-soft">
+      <Star className="h-3 w-3 fill-star text-star" />
+      {item.rating.toFixed(2)}
+    </span>
+  );
+  const price = <span className="font-mono-tabular text-[16px] font-bold text-ink">${displayPrice.toLocaleString()}</span>;
+  const addToTrip = (
+    <button
+      type="button"
+      onClick={(e) => {
+        e.stopPropagation();
+        onQuickPin(item);
+      }}
+      className={`inline-flex h-7 shrink-0 items-center gap-1 rounded-full px-3 text-[12px] font-semibold cursor-pointer ${
+        isPinned ? 'bg-emerald-200 text-night' : 'btn-glass'
+      }`}
+    >
+      <Pin className="h-3 w-3" />
+      {isPinned ? 'In trip' : 'Add to trip'}
+    </button>
+  );
   return (
-    <div className="relative h-full w-full overflow-hidden">
-      <DecodedGlassImage
-        src={activePhoto}
-        alt={item.title}
-        fallbackGradient={item.fallbackGradient}
-      />
-
-      <div className="relative z-10 flex h-full w-full flex-col justify-between p-2.5 gap-1.5 overflow-hidden">
-        {/* TOP BADGES & ACTIONS */}
-        <div className="flex items-start justify-between gap-1.5 shrink-0">
-          <div className="flex flex-wrap items-center gap-1 min-w-0">
-            <span className="rounded-full bg-[#12141C]/85 px-2 py-0.5 text-[10px] font-medium text-zinc-200 border border-white/12">
-              {VERTICAL_LABELS[item.vertical]}
-            </span>
-            <span
-              className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${
-                item.ring === 1
-                  ? 'bg-amber-400 text-[#090A0F]'
-                  : item.ring === 2
-                    ? 'bg-sky-400 text-[#090A0F]'
-                    : 'bg-white/12 text-zinc-200 border border-white/12'
-              }`}
-            >
-              {ringLabel}
-            </span>
+    <div className={`on-photo relative flex h-full w-full overflow-hidden ${frame.photoBeside ? 'flex-row-reverse' : 'flex-col'}`}>
+      <DecodedGlassImage src={activePhoto} alt={item.title} fallbackGradient={item.fallbackGradient} widthPx={Math.max(widthPx, heightPx * 1.5)} />
+      <div
+        className="relative z-10 flex shrink-0 flex-col justify-between gap-1.5 overflow-hidden"
+        style={frame.photoBeside ? { width: frame.photoPx } : { flex: `1 0 ${frame.photoPx}px`, minHeight: 0 }}
+      >
+        <div className={`flex gap-1.5 p-2.5 ${frame.photoBeside ? 'flex-col-reverse items-end' : 'items-start justify-between'}`}>
+          <div className={`flex min-w-0 flex-wrap items-center gap-1 ${frame.photoBeside ? 'justify-end' : ''}`}>
+            {!frame.photoBeside && kindPills}
             {isShortlisted && (
-              <span
-                data-testid="card-shortlisted-badge"
-                className="inline-flex items-center gap-0.5 rounded-full bg-amber-400/25 border border-amber-400/65 px-2 py-0.5 text-[10px] font-semibold text-amber-200"
-              >
-                ★ Shortlisted
-              </span>
+              <StatusPill testId="card-shortlisted-badge" tone="bg-chip text-ink">
+                <Star className="h-3 w-3 fill-star text-star" /> Shortlisted
+              </StatusPill>
             )}
             {scoutFinding && (
-              <span className="inline-flex items-center gap-0.5 rounded-full bg-emerald-400/20 border border-emerald-400/45 px-2 py-0.5 text-[10px] font-semibold text-emerald-200">
-                <ShieldCheck className="h-2.5 w-2.5" />
-                Scout Verified
-              </span>
+              <StatusPill tone="bg-chip text-emerald-900"><ShieldCheck className="h-3 w-3" /> Checked by Scout</StatusPill>
             )}
             {cardStage === 'LOD 2B' && convergenceBadge && (
-              <span className="rounded-full bg-sky-400/20 border border-sky-400/40 px-2 py-0.5 text-[9.5px] font-mono-tabular font-semibold text-sky-200">
-                {convergenceBadge}
-              </span>
+              <StatusPill tone="bg-chip text-sky-900">{convergenceBadge}</StatusPill>
             )}
             {showBackstageMargin && advisorFin && (
-              <span
-                data-testid="advisor-backstage-pill"
-                className="rounded-full bg-fuchsia-500/20 border border-fuchsia-400/45 px-2 py-0.5 text-[9.5px] font-mono-tabular font-semibold text-fuchsia-200"
-              >
+              <StatusPill testId="advisor-backstage-pill" tone="bg-chip text-fuchsia-900">
                 {advisorFin.commissionPercent}% comm · Net ${advisorFin.netRate.toLocaleString()}
-              </span>
+              </StatusPill>
             )}
             {isFrontstageLocked && advisorFin && advisorFin.clientConsortiumPerks[0] && (
-              <span
-                data-testid="frontstage-perk-pill"
-                className="rounded-full bg-amber-400/20 border border-amber-400/45 px-2 py-0.5 text-[9.5px] font-semibold text-amber-200"
-              >
+              <StatusPill testId="frontstage-perk-pill" tone="bg-chip text-ink">
                 {advisorFin.clientConsortiumPerks[0]}
-              </span>
+              </StatusPill>
             )}
             {membershipPerkPills.map((pill) => (
-              <span
-                key={pill}
-                data-testid="card-membership-perk-pill"
-                className="rounded-full bg-emerald-500/18 border border-emerald-400/40 px-2 py-0.5 text-[9.5px] font-semibold text-emerald-200"
-              >
-                {pill}
-              </span>
+              <StatusPill key={pill} testId="card-membership-perk-pill" tone="bg-chip text-emerald-900">{pill}</StatusPill>
             ))}
             <SponsoredCardBadge itemId={item.id} compact />
           </div>
 
-          <div className="flex items-center gap-1 shrink-0">
+          <div className="flex shrink-0 items-center gap-1">
+            <ShortlistButton item={item} active={isShortlisted} />
             <button
               type="button"
+              aria-label={isInCompareTray ? `Remove ${item.title} from compare` : `Add ${item.title} to compare`}
               onClick={(e) => {
                 e.stopPropagation();
                 onToggleCompare(item.id);
               }}
-              className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold border cursor-pointer ${
+              className={`inline-flex h-7 min-w-7 items-center justify-center gap-1 rounded-full ${showCompareText ? 'px-2.5' : ''} text-[12px] font-semibold border cursor-pointer ${
                 isInCompareTray
-                  ? 'bg-sky-400 text-[#090A0F] border-sky-300'
-                  : 'bg-[#12141C]/80 text-zinc-200 border-white/15 hover:border-sky-400/70'
+                  ? 'border-sky-300 bg-sky-300 text-night'
+                  : 'border-line bg-chip text-ink hover:border-line-strong hover:bg-[rgb(9_14_19/0.88)]'
               }`}
             >
-              <ArrowLeftRight className="h-2.5 w-2.5" />
-              {isInCompareTray ? 'Comparing' : '+ Compare'}
+              <ArrowLeftRight className="h-3 w-3" />
+              {showCompareText && (isInCompareTray ? 'Comparing' : 'Compare')}
             </button>
             <button
               type="button"
               aria-label={`Dismiss ${item.title}`}
+              title="Not for me"
               onClick={(e) => {
                 e.stopPropagation();
                 onEliminate(item.id);
               }}
-              className="rounded-full bg-[#12141C]/80 p-1 text-zinc-300 border border-white/12 hover:text-rose-300 cursor-pointer"
+              className={PHOTO_BTN}
             >
-              <X className="h-3 w-3" />
+              <X className="h-3.5 w-3.5" />
             </button>
           </div>
         </div>
 
-        {/* KNAPSACK MICRO-WIDGET STACK (strictly bounded within usableHeightPx) */}
+        {allocation.widgetIds.has('ScrubbablePhotoStrip') && (
+          <div className="p-2.5 pt-0">
+            <ScrubbablePhotoFilmstrip galleryUrls={item.galleryUrls} activeIdx={photoIdx} onSelectIdx={setPhotoIdx} />
+          </div>
+        )}
+      </div>
+
+      <div className={`photo-fade flex min-w-0 flex-col gap-2 p-3 ${frame.photoBeside ? 'photo-fade-side flex-1' : 'shrink-0 pt-2'}`}>
+        {frame.photoBeside && <div className="flex h-[22px] shrink-0 flex-wrap gap-1 overflow-hidden">{kindPills}</div>}
+        {frame.photoBeside ? (
+          <div className="shrink-0">
+            <h3 className="truncate text-[17px] font-semibold leading-tight text-ink">{item.title}</h3>
+            <div className="truncate text-[13px] leading-snug text-muted">{item.location}</div>
+          </div>
+        ) : (
+          <div className="shrink-0 space-y-1">
+            <div className="flex items-baseline justify-between gap-2">
+              <h3 className="truncate text-[16px] font-semibold leading-tight text-ink">{item.title}</h3>
+              {rating}
+            </div>
+            <div className="flex items-center justify-between gap-2">
+              <span className="truncate text-[13px] text-muted">{item.location}</span>
+              <div className="flex shrink-0 items-center gap-2">{price}{addToTrip}</div>
+            </div>
+          </div>
+        )}
+
+        {/* Details that fit: packed by usefulness per pixel, never overflowing the card */}
         <div
           data-testid="knapsack-widget-stack"
           data-used-height={allocation.usedHeightPx}
           data-usable-height={allocation.usableHeightPx}
-          className="flex flex-col gap-1.5 overflow-hidden min-h-0"
+          className="flex min-h-0 flex-col gap-1.5 overflow-hidden empty:hidden"
         >
           {allocation.widgetIds.has('OnTripQrPass') && <ScannableQrPassWidget item={item} sizePx={56} />}
           {allocation.widgetIds.has('LocalLanguageTaxiCard') && <LocalLanguageTaxiCard item={item} />}
           {allocation.widgetIds.has('MultilingualAllergyCard') && <MultilingualAllergyCard />}
           {allocation.widgetIds.has('MvcVillaUtilityNote') && <MvcVillaUtilityNote item={item} />}
-          {allocation.widgetIds.has('ScrubbablePhotoStrip') && (
-            <ScrubbablePhotoFilmstrip
-              galleryUrls={item.galleryUrls}
-              activeIdx={photoIdx}
-              onSelectIdx={setPhotoIdx}
-            />
-          )}
           {allocation.widgetIds.has('AttributionSteeringBar') && (
-            <AttributionSteeringRow
-              attributions={safeAttributions}
-              onNudge={onNudgeSalience}
-            />
+            <AttributionSteeringRow attributions={safeAttributions} onNudge={onNudgeSalience} />
           )}
           {allocation.widgetIds.has('MvcSplitStayPill') && item.aboundVilla && (
-            <div className="rounded-lg bg-amber-400/15 border border-amber-400/35 px-2 py-1 text-[10px] text-amber-200 flex items-center justify-between">
-              <span className="truncate font-semibold">
-                Sun–Thu {item.aboundVilla.sunThuPtsPerNight}pts · Lock-Off Ready
-              </span>
-              <span className="font-mono-tabular text-amber-300 shrink-0 ml-1">
-                {item.aboundVilla.villaLayouts.length} layouts
-              </span>
+            <div className="flex items-center justify-between rounded-lg border border-line-strong bg-ink/[0.05] px-2 py-1 text-[12px] text-ink">
+              <span className="truncate font-semibold">Sun–Thu {item.aboundVilla.sunThuPtsPerNight} pts a night, can split</span>
+              <span className="ml-1 shrink-0 font-mono-tabular">{item.aboundVilla.villaLayouts.length} layouts</span>
             </div>
           )}
           {allocation.widgetIds.has('DateFlexSparkline') && (
             <Interactive14DaySparkline curve={item.dateFlexCurve} basePrice={item.price} />
           )}
-          {allocation.widgetIds.has('DualValuationLedger') && (
-            <DualValuationLedgerRow item={item} />
-          )}
-          {allocation.widgetIds.has('TraitPhysicsRow') && (
-            <TraitPhysicsSpecRow item={item} />
-          )}
-          {allocation.widgetIds.has('MiniNeighborhoodMap') && (
-            <WalkTransitDriveMiniMap map={item.miniMap} />
-          )}
+          {allocation.widgetIds.has('DualValuationLedger') && <DualValuationLedgerRow item={item} />}
+          {allocation.widgetIds.has('TraitPhysicsRow') && <TraitPhysicsSpecRow item={item} />}
+          {allocation.widgetIds.has('MiniNeighborhoodMap') && <WalkTransitDriveMiniMap map={item.miniMap} />}
         </div>
-
-        {/* FOOTER TITLE, RATING, PRICE & PIN CTA */}
-        <div className="shrink-0 space-y-1 pt-0.5">
-          <div className="flex items-baseline justify-between gap-2">
-            <h3 className="truncate text-[14px] font-semibold text-white leading-tight">
-              {item.title}
-            </h3>
-            <span className="inline-flex items-center gap-0.5 text-[11px] font-mono-tabular font-semibold text-amber-300 shrink-0">
-              <Star className="h-3 w-3 fill-amber-300" />
-              {item.rating.toFixed(2)}
-            </span>
+        {frame.photoBeside && (
+          <div className="mt-auto flex shrink-0 items-center gap-2.5">
+            {addToTrip}
+            {price}
+            {rating}
           </div>
-          <div className="flex items-center justify-between gap-2">
-            <span className="inline-flex items-center gap-1 truncate text-[11px] text-zinc-300">
-              <MapPin className="h-3 w-3 text-amber-300 shrink-0" />
-              <span className="truncate">{item.location}</span>
-            </span>
-            <div className="flex items-center gap-1.5 shrink-0">
-              <span className="font-mono-tabular text-[14px] font-bold text-white">
-                ${displayPrice.toLocaleString()}
-              </span>
-              <button
-                type="button"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onQuickPin(item);
-                }}
-                className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold cursor-pointer ${
-                  isPinned ? 'bg-emerald-400 text-[#090A0F]' : 'oasis-amber-btn'
-                }`}
-              >
-                <Pin className="h-2.5 w-2.5" />
-                {isPinned ? 'Pinned' : 'Pin'}
-              </button>
-            </div>
-          </div>
-        </div>
+        )}
       </div>
     </div>
   );

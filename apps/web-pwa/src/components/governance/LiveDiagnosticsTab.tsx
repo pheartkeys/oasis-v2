@@ -132,20 +132,20 @@ export const LiveDiagnosticsTab = React.memo(function LiveDiagnosticsTab() {
   }, [runProbe]);
 
   return (
-    <div className="space-y-3.5 text-[12px]">
+    <div className="space-y-3.5 text-[13px]">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
-          <span className="rounded-full bg-amber-400/15 border border-amber-400/35 px-2.5 py-0.5 text-[11px] font-mono-tabular text-amber-200">
+          <span className="rounded-full bg-ink/[0.07] border border-line-strong px-2.5 py-0.5 text-[12px] font-mono-tabular text-ink">
             Runtime: {report.mode}
           </span>
-          <span className="text-[11px] text-zinc-400">
+          <span className="text-[12px] text-muted">
             Skills: {WEB_SKILL_FILE_COUNT} files · MCP: {report.mcp.toolCount} tools
           </span>
         </div>
         <button
           type="button"
           onClick={() => void runProbe()}
-          className="inline-flex items-center gap-1.5 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 px-3 py-1.5 text-[11px] font-semibold text-white cursor-pointer"
+          className="inline-flex items-center gap-1.5 rounded-xl bg-ink/[0.06] hover:bg-ink/10 border border-line-strong px-3 py-1.5 text-[12px] font-semibold text-ink cursor-pointer"
         >
           <RefreshCw className={`h-3.5 w-3.5 ${probing ? 'animate-spin' : ''}`} />
           Re-Probe Health
@@ -153,23 +153,23 @@ export const LiveDiagnosticsTab = React.memo(function LiveDiagnosticsTab() {
       </div>
 
       {/* CLI Handshake Status */}
-      <div className="rounded-xl bg-black/50 border border-white/12 p-3.5 space-y-2">
-        <div className="text-[11px] font-semibold text-zinc-200 flex items-center gap-1.5">
-          <Terminal className="h-3.5 w-3.5 text-amber-400" />
+      <div className="rounded-xl bg-surface border border-line p-3.5 space-y-2">
+        <div className="text-[12px] font-semibold text-ink flex items-center gap-1.5">
+          <Terminal className="h-3.5 w-3.5 text-ink-soft" />
           BYOS CLI Handshake &amp; 0700 Account Isolation
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
           {report.clis.map((cli) => (
-            <div key={cli.provider} className="rounded-lg bg-white/[0.04] border border-white/10 px-3 py-2 flex items-center justify-between gap-2">
+            <div key={cli.provider} className="rounded-lg bg-sunk border border-line px-3 py-2 flex items-center justify-between gap-2">
               <div className="min-w-0">
-                <div className="font-mono-tabular font-semibold text-white text-[11.5px]">
-                  {cli.provider} <span className="text-zinc-400">({cli.binary})</span>
+                <div className="font-mono-tabular font-semibold text-ink text-[13px]">
+                  {cli.provider} <span className="text-muted">({cli.binary})</span>
                 </div>
-                <div className="text-[10.5px] text-zinc-400 truncate">{cli.detail}</div>
+                <div className="text-[12px] text-muted truncate">{cli.detail}</div>
               </div>
               <span
-                className={`rounded-full px-2 py-0.5 text-[10px] font-semibold shrink-0 ${
-                  cli.available ? 'bg-emerald-400/20 text-emerald-300' : 'bg-zinc-500/25 text-zinc-300'
+                className={`rounded-full px-2 py-0.5 text-[11px] font-semibold shrink-0 ${
+                  cli.available ? 'bg-emerald-100 text-emerald-800' : 'bg-sunk text-ink-soft'
                 }`}
               >
                 {cli.available ? 'Ready' : 'Fallback'}
@@ -181,55 +181,55 @@ export const LiveDiagnosticsTab = React.memo(function LiveDiagnosticsTab() {
 
       {/* Ollama, obk1 Vault, and MCP Parity */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-        <div className="rounded-xl bg-black/50 border border-white/12 p-3 space-y-1">
-          <div className="text-[11px] font-semibold text-zinc-200 flex items-center gap-1.5">
-            <Server className="h-3.5 w-3.5 text-sky-400" />
+        <div className="rounded-xl bg-surface border border-line p-3 space-y-1">
+          <div className="text-[12px] font-semibold text-ink flex items-center gap-1.5">
+            <Server className="h-3.5 w-3.5 text-sky-700" />
             Ollama Local Enclave
           </div>
-          <div className="font-mono-tabular text-[11px] text-sky-300">{report.ollama.endpoint}</div>
-          <div className="text-[10.5px] text-zinc-400">
+          <div className="font-mono-tabular text-[12px] text-sky-800">{report.ollama.endpoint}</div>
+          <div className="text-[12px] text-muted">
             {report.ollama.reachable ? 'Connected (Local PII Enclave ready)' : report.ollama.detail}
           </div>
         </div>
 
-        <div className="rounded-xl bg-black/50 border border-white/12 p-3 space-y-1">
-          <div className="text-[11px] font-semibold text-zinc-200 flex items-center gap-1.5">
-            <Lock className="h-3.5 w-3.5 text-amber-400" />
+        <div className="rounded-xl bg-surface border border-line p-3 space-y-1">
+          <div className="text-[12px] font-semibold text-ink flex items-center gap-1.5">
+            <Lock className="h-3.5 w-3.5 text-ink-soft" />
             obk1 Secret Vault
           </div>
-          <div className="font-mono-tabular text-[11px] text-amber-300">{report.vault.scheme}</div>
-          <div className="text-[10.5px] text-zinc-400">{report.vault.isolatedPerm}</div>
+          <div className="font-mono-tabular text-[12px] text-ink">{report.vault.scheme}</div>
+          <div className="text-[12px] text-muted">{report.vault.isolatedPerm}</div>
         </div>
 
-        <div className="rounded-xl bg-black/50 border border-white/12 p-3 space-y-1">
-          <div className="text-[11px] font-semibold text-zinc-200 flex items-center gap-1.5">
-            <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400" />
+        <div className="rounded-xl bg-surface border border-line p-3 space-y-1">
+          <div className="text-[12px] font-semibold text-ink flex items-center gap-1.5">
+            <CheckCircle2 className="h-3.5 w-3.5 text-emerald-700" />
             MCP 31-Tool Parity
           </div>
-          <div className="font-mono-tabular text-[11px] text-emerald-300">
+          <div className="font-mono-tabular text-[12px] text-emerald-800">
             {report.mcp.toolCount} Canonical Tools
           </div>
-          <div className="text-[10.5px] text-zinc-400 truncate">
+          <div className="text-[12px] text-muted truncate">
             {report.mcp.loopbackEndpoint} · {report.mcp.windowBridgeMounted ? 'Mounted' : 'Ready'}
           </div>
         </div>
       </div>
 
       {/* Live Supplier Gateway (Duffel API v2 Smoke Probe) */}
-      <div className="rounded-xl bg-black/50 border border-white/12 px-3.5 py-2.5 flex items-center justify-between gap-2">
+      <div className="rounded-xl bg-surface border border-line px-3.5 py-2.5 flex items-center justify-between gap-2">
         <div className="min-w-0">
-          <div className="text-[11px] font-semibold text-zinc-200">
-            Duffel API v2 Live Supplier Smoke Probe <span className="font-mono-tabular text-zinc-400">(GET /air/airlines?limit=1 · LOD 3+ only)</span>
+          <div className="text-[12px] font-semibold text-ink">
+            Duffel API v2 Live Supplier Smoke Probe <span className="font-mono-tabular text-muted">(GET /air/airlines?limit=1 · LOD 3+ only)</span>
           </div>
-          <div className="text-[10.5px] text-zinc-400 truncate">{report.duffel.detail}</div>
+          <div className="text-[12px] text-muted truncate">{report.duffel.detail}</div>
         </div>
         <span
-          className={`rounded-full px-2.5 py-0.5 text-[10px] font-semibold shrink-0 ${
+          className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold shrink-0 ${
             report.duffel.ok
-              ? 'bg-emerald-400/20 text-emerald-300'
+              ? 'bg-emerald-100 text-emerald-800'
               : report.duffel.configured
-                ? 'bg-rose-400/20 text-rose-300'
-                : 'bg-amber-400/20 text-amber-200'
+                ? 'bg-rose-100 text-rose-800'
+                : 'bg-ink/[0.07] text-ink'
           }`}
         >
           {report.duffel.ok ? 'Duffel Live' : report.duffel.configured ? 'Error' : 'Sandbox Ready'}

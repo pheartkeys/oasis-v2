@@ -85,24 +85,24 @@ export const VaultModal = React.memo(function VaultModal() {
       aria-label="Zero-Knowledge Encrypted Travel Vault"
       data-testid="vault-modal"
       onClick={() => setVaultModalOpen(false)}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#090A0F]/80 backdrop-blur-xl p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-ink/35 backdrop-blur-sm p-4"
     >
       <div
         data-scroll-isolated="true"
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-[820px] max-h-[88vh] flex flex-col overflow-hidden rounded-[22px] bg-[#12141C]/90 backdrop-blur-2xl border border-white/12 shadow-[0_24px_64px_rgba(0,0,0,0.7)] text-[12px]"
+        className="w-full max-w-[820px] max-h-[88vh] flex flex-col overflow-hidden rounded-[22px] bg-surface backdrop-blur-2xl border border-line shadow-panel text-[13px]"
       >
         {/* Header */}
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/12 px-5 py-3.5">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-5 py-3.5">
           <div className="flex items-center gap-2">
-            <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-emerald-500/20 border border-emerald-400/40 text-emerald-300">
+            <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-emerald-100 border border-emerald-300 text-emerald-800">
               {unlocked ? <Unlock className="h-4 w-4" /> : <Lock className="h-4 w-4" />}
             </div>
             <div>
-              <h2 className="text-[13.5px] font-bold text-white leading-tight">
+              <h2 className="text-[14px] font-bold text-ink leading-tight">
                 Zero-Knowledge Encrypted Vault
               </h2>
-              <div className="text-[10px] text-zinc-400 font-mono-tabular">
+              <div className="text-[11px] text-muted font-mono-tabular">
                 AES-256-GCM · PBKDF2-SHA256 (100k) · {envelopes.length} sealed envelope(s)
               </div>
             </div>
@@ -114,7 +114,7 @@ export const VaultModal = React.memo(function VaultModal() {
                 type="button"
                 data-testid="vault-lock-btn"
                 onClick={lockVault}
-                className="inline-flex items-center gap-1 rounded-xl bg-white/10 hover:bg-rose-500/25 border border-white/15 px-3 py-1.5 text-[11px] font-semibold text-zinc-100 cursor-pointer"
+                className="inline-flex items-center gap-1 rounded-xl bg-ink/[0.06] hover:bg-rose-100 border border-line-strong px-3 py-1.5 text-[12px] font-semibold text-ink cursor-pointer"
               >
                 <Lock className="h-3.5 w-3.5" /> Lock Vault
               </button>
@@ -123,7 +123,7 @@ export const VaultModal = React.memo(function VaultModal() {
               type="button"
               aria-label="Close vault modal"
               onClick={() => setVaultModalOpen(false)}
-              className="rounded-full bg-white/10 p-1.5 text-zinc-300 hover:text-white cursor-pointer"
+              className="rounded-full bg-ink/[0.06] p-1.5 text-ink-soft hover:text-ink cursor-pointer"
             >
               <X className="h-4 w-4" />
             </button>
@@ -136,14 +136,14 @@ export const VaultModal = React.memo(function VaultModal() {
             <form
               onSubmit={handleUnlock}
               data-testid="vault-unlock-screen"
-              className="mx-auto max-w-md rounded-2xl bg-black/50 border border-white/12 p-5 space-y-4 text-center"
+              className="mx-auto max-w-md rounded-2xl bg-surface border border-line p-5 space-y-4 text-center"
             >
-              <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-500/15 border border-emerald-400/35 text-emerald-300">
+              <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-100 border border-emerald-300 text-emerald-800">
                 <ShieldCheck className="h-6 w-6" />
               </div>
               <div className="space-y-1">
-                <h3 className="text-[15px] font-bold text-white">Unlock Your Local Vault</h3>
-                <p className="text-[11.5px] text-zinc-400">
+                <h3 className="text-[15px] font-bold text-ink">Unlock Your Local Vault</h3>
+                <p className="text-[13px] text-muted">
                   Derived locally via PBKDF2-SHA256 &amp; AES-256-GCM. Only encrypted envelopes are
                   stored in browser storage; plaintext never leaves memory.
                 </p>
@@ -155,10 +155,10 @@ export const VaultModal = React.memo(function VaultModal() {
                 value={passphrase}
                 onChange={(e) => setPassphrase(e.target.value)}
                 placeholder="Enter master passphrase (4+ chars)"
-                className="w-full rounded-xl bg-[#090A0F] border border-white/12 px-3.5 py-2 text-[12px] text-white placeholder:text-zinc-500 outline-none focus:border-emerald-400/60"
+                className="w-full rounded-xl bg-surface border border-line px-3.5 py-2 text-[13px] text-ink placeholder:text-muted outline-none focus:border-emerald-500"
               />
               {vaultError && (
-                <div className="rounded-xl bg-rose-500/15 border border-rose-400/35 px-3 py-2 text-[11px] text-rose-200">
+                <div className="rounded-xl bg-rose-100 border border-rose-300 px-3 py-2 text-[12px] text-rose-800">
                   {vaultError}
                 </div>
               )}
@@ -167,15 +167,15 @@ export const VaultModal = React.memo(function VaultModal() {
                   type="button"
                   data-testid="vault-demo-passphrase-btn"
                   onClick={() => setPassphrase(DEMO_PASSPHRASE)}
-                  className="inline-flex items-center gap-1 rounded-xl bg-white/[0.07] hover:bg-white/15 border border-white/12 px-3 py-2 text-[11px] font-semibold text-zinc-200 cursor-pointer"
+                  className="inline-flex items-center gap-1 rounded-xl bg-ink/[0.06] hover:bg-ink/10 border border-line px-3 py-2 text-[12px] font-semibold text-ink cursor-pointer"
                 >
-                  <Sparkles className="h-3.5 w-3.5 text-amber-400" /> Use Demo Passphrase
+                  <Sparkles className="h-3.5 w-3.5 text-ink-soft" /> Use Demo Passphrase
                 </button>
                 <button
                   type="submit"
                   disabled={busy}
                   data-testid="vault-unlock-btn"
-                  className="oasis-amber-btn rounded-xl px-5 py-2 text-[12px] font-semibold cursor-pointer disabled:opacity-50"
+                  className="btn-primary rounded-xl px-5 py-2 text-[13px] font-semibold cursor-pointer disabled:opacity-50"
                 >
                   Unlock AES-256-GCM Vault
                 </button>
@@ -184,25 +184,25 @@ export const VaultModal = React.memo(function VaultModal() {
           ) : (
             <>
               {/* Effective Cost Netting Banner + Search */}
-              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-emerald-500/12 border border-emerald-400/35 px-3.5 py-2.5">
-                <div className="flex items-center gap-2 text-[11.5px] text-emerald-200">
-                  <ShieldCheck className="h-4 w-4 text-emerald-400 shrink-0" />
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-emerald-50 border border-emerald-300 px-3.5 py-2.5">
+                <div className="flex items-center gap-2 text-[13px] text-emerald-800">
+                  <ShieldCheck className="h-4 w-4 text-emerald-700 shrink-0" />
                   <span>
                     <strong>Effective Cost Netting Active</strong> · Est. Vault Offset:{' '}
-                    <span data-testid="vault-savings-estimate" className="font-mono-tabular font-bold text-white">
+                    <span data-testid="vault-savings-estimate" className="font-mono-tabular font-bold text-ink">
                       ${savingsUsd.toLocaleString()}
                     </span>
                   </span>
                 </div>
-                <label className="flex items-center gap-1.5 rounded-xl bg-[#090A0F] border border-white/12 px-2.5 py-1">
-                  <Search className="h-3.5 w-3.5 text-zinc-400" />
+                <label className="flex items-center gap-1.5 rounded-xl bg-surface border border-line px-2.5 py-1">
+                  <Search className="h-3.5 w-3.5 text-muted" />
                   <input
                     type="text"
                     data-testid="vault-search-input"
                     value={searchQuery}
                     onChange={(e) => setVaultSearchQuery(e.target.value)}
                     placeholder="Search vault items..."
-                    className="w-40 bg-transparent text-[11px] text-white placeholder:text-zinc-500 outline-none"
+                    className="w-40 bg-transparent text-[12px] text-ink placeholder:text-muted outline-none"
                   />
                 </label>
               </div>
@@ -224,10 +224,10 @@ export const VaultModal = React.memo(function VaultModal() {
                       type="button"
                       data-testid={`vault-tab-${t.id}`}
                       onClick={() => setVaultActiveTab(t.id)}
-                      className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[11.5px] font-semibold cursor-pointer transition ${
+                      className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[13px] font-semibold cursor-pointer transition ${
                         activeTab === t.id
-                          ? 'bg-amber-400 text-[#090A0F]'
-                          : 'bg-white/[0.06] text-zinc-300 hover:text-white'
+                          ? 'bg-on text-on-ink'
+                          : 'bg-sunk text-ink-soft hover:text-ink'
                       }`}
                     >
                       {t.id === 'login' && <KeyRound className="h-3.5 w-3.5" />}

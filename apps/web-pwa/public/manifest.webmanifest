@@ -1,22 +1,22 @@
 {
-  "name": "Oasis v2 — Spatial Travel OS",
+  "name": "Oasis — Travel Mosaic",
   "short_name": "Oasis",
-  "description": "4D Micro-Quantile Spatial Travel Mosaic & Offline-First Mobile Companion",
+  "description": "Compare stays, flights and experiences on one map of options, online or offline",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "any",
-  "background_color": "#090A0F",
-  "theme_color": "#090A0F",
+  "background_color": "#e4eaf0",
+  "theme_color": "#ffffff",
   "icons": [
     {
-      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='40' fill='%23090A0F'/%3E%3Ccircle cx='96' cy='96' r='54' fill='none' stroke='%23F59E0B' stroke-width='14'/%3E%3Ccircle cx='96' cy='96' r='20' fill='%23F59E0B'/%3E%3C/svg%3E",
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='40' fill='%2314283a'/%3E%3Ccircle cx='96' cy='96' r='54' fill='none' stroke='%23FF7A62' stroke-width='14'/%3E%3Ccircle cx='96' cy='96' r='20' fill='%23FF7A62'/%3E%3C/svg%3E",
       "sizes": "192x192",
       "type": "image/svg+xml",
       "purpose": "any maskable"
     },
     {
-      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='108' fill='%23090A0F'/%3E%3Ccircle cx='256' cy='256' r='148' fill='none' stroke='%23F59E0B' stroke-width='36'/%3E%3Ccircle cx='256' cy='256' r='52' fill='%23F59E0B'/%3E%3C/svg%3E",
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='108' fill='%2314283a'/%3E%3Ccircle cx='256' cy='256' r='148' fill='none' stroke='%23FF7A62' stroke-width='36'/%3E%3Ccircle cx='256' cy='256' r='52' fill='%23FF7A62'/%3E%3C/svg%3E",
       "sizes": "512x512",
       "type": "image/svg+xml",
       "purpose": "any maskable"

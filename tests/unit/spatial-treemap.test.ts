@@ -13,7 +13,7 @@ import {
 } from '@oasis/shared';
 import { handleTreemapWorkerMessage } from '@oasis/shared/spatial/treemap.worker';
 
-describe('Multi-Vertical Catalog, Float32Array Columnar Engine & 6×6 Micro-Quantile Treemap', () => {
+describe('Multi-Vertical Catalog, Float32Array Columnar Engine & Axis-Cut Mosaic', () => {
   it('deterministically seeds 624+ items across all 6 verticals, 3 Rings, flagships, and MVC villas', () => {
     expect(CATALOG_ITEMS.length).toBeGreaterThanOrEqual(624);
 
@@ -75,7 +75,7 @@ describe('Multi-Vertical Catalog, Float32Array Columnar Engine & 6×6 Micro-Quan
     expect(measured.durationMs).toBeLessThan(25);
   });
 
-  it('builds a 3×3 macro halo with 6×6 micro-quantiles, 100% coverage, 0 overlaps, uniform 8px gutters, and ~1:1 aspect ratios', () => {
+  it('builds a 3×3 macro halo with 2×2 axis-cut quadrants, 100% coverage, 0 overlaps, uniform 8px gutters, and ~1:1 aspect ratios', () => {
     const layout = buildMicroQuantileTreemap({
       requestId: 1,
       items: CATALOG_ITEMS,
@@ -95,8 +95,8 @@ describe('Multi-Vertical Catalog, Float32Array Columnar Engine & 6×6 Micro-Quan
     const aspectRatios: number[] = [];
 
     for (const tile of layout.tiles) {
-      expect(tile.microCols).toBe(6);
-      expect(tile.microRows).toBe(6);
+      expect(tile.microCols).toBe(2);
+      expect(tile.microRows).toBe(2);
 
       // 100% tile area coverage
       const cellAreaSum = tile.items.reduce((sum, r) => sum + r.cellWidth * r.cellHeight, 0);

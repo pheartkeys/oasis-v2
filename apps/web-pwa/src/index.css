@@ -1,11 +1,75 @@
 @import "tailwindcss";
+@import "./cards.css";
+
+/* Oasis light palette. Every surface, line and text colour in the app comes from here. */
+@theme {
+  --color-ground: #e4eaf0;
+  --color-surface: #ffffff;
+  --color-sunk: #f1f5f8;
+  --color-line: #d6dee7;
+  --color-line-strong: #b4c0cd;
+  --color-ink: #14283a;
+  --color-ink-soft: #35495d;
+  --color-muted: #52657a;
+  /* Text on bright accents. Unlike ink, it stays dark on a photo. */
+  --color-night: #14283a;
+  /* Small labels and icon buttons; see-through dark on a photo. */
+  --color-chip: #ffffff;
+  /* The one main action in a view. Everything else is a neutral glass pill. */
+  --color-coral: #ff7a62;
+  --color-star: #ffc53d;
+  /* The option you've picked. */
+  --color-on: #20364a;
+  --color-on-ink: #ffffff;
+
+  --shadow-lift: 0 1px 2px rgb(20 40 58 / 0.1), 0 6px 16px -4px rgb(20 40 58 / 0.18);
+  --shadow-panel: 0 2px 6px rgb(20 40 58 / 0.08), 0 20px 48px -12px rgb(20 40 58 / 0.32);
+  --shadow-glow: 0 0 0 3px rgb(255 122 98 / 0.4);
+
+  --font-sans: 'Instrument Sans', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+/* The header is one row on wide windows and two below that; panels hang from these. */
+:root {
+  --hud-bar: 6.25rem;
+  --hud-top: calc(var(--hud-bar) + 0.5rem);
+  /* Room the side panel takes, and how high the zoom buttons sit above the message box. */
+  --dock: 0rem;
+  --zoom-y: 7rem;
+}
+
+@media (min-width: 80rem) {
+  :root {
+    --hud-bar: 3.5rem;
+  }
+}
+
+@media (min-width: 64rem) {
+  :root:has(#side-panel) {
+    --dock: 24rem;
+  }
+}
+
+@media (min-width: 80rem) {
+  :root:not(:has(#side-panel)) {
+    --zoom-y: 3rem;
+  }
+}
+
+/* Things along the bottom that make way for the side panel. */
+@utility dock-center {
+  left: calc((100% - var(--dock)) / 2);
+  translate: -50% 0;
+  transition: left 200ms ease;
+}
+
+@utility dock-right {
+  right: calc(var(--dock) + 0.5rem);
+  transition: right 200ms ease;
+}
 
 @layer base {
-  :root {
-    --font-sans: 'Instrument Sans', -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Inter', sans-serif;
-    --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
-  }
-
   html,
   body,
   #root {
@@ -14,50 +78,131 @@
     margin: 0;
     padding: 0;
     overflow: hidden;
-    background-color: #090a0f;
+    background-color: var(--color-ground);
     font-family: var(--font-sans);
-    color: #f4f4f5;
+    color: var(--color-ink);
+    color-scheme: light;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-ink);
+    outline-offset: 2px;
   }
 }
 
+/* Figures line up in columns; labels keep the reading typeface. */
 .font-mono-tabular {
-  font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
 }
 
 .oasis-glass {
-  background: rgba(18, 20, 28, 0.75);
-  backdrop-filter: blur(40px) saturate(150%);
-  -webkit-backdrop-filter: blur(40px) saturate(150%);
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  box-shadow:
-    0 24px 64px rgba(0, 0, 0, 0.65),
-    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  background: var(--color-surface);
+  border: 1px solid var(--color-line);
+  box-shadow: var(--shadow-panel);
 }
 
 .oasis-glass-subtle {
-  background: rgba(18, 20, 28, 0.62);
-  backdrop-filter: blur(24px) saturate(140%);
-  -webkit-backdrop-filter: blur(24px) saturate(140%);
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: var(--color-surface);
+  border: 1px solid var(--color-line);
+  box-shadow: var(--shadow-lift);
 }
 
-.oasis-amber-btn {
-  background: linear-gradient(180deg, #fbbf24 0%, #f59e0b 100%);
-  color: #090a0f;
+/* Header menus. Without anchor support, or on phones, they open under the header's right edge. */
+.hud-menu {
+  position: fixed;
+  inset: var(--hud-top) 0.5rem auto auto;
+  margin: 0;
+  max-height: calc(100dvh - var(--hud-top) - 0.75rem);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+@supports (position-area: bottom span-left) {
+  @media (min-width: 48rem) {
+    .hud-menu {
+      inset: auto;
+      margin-top: 0.75rem;
+      position-area: bottom span-left;
+      position-try-fallbacks: flip-inline;
+    }
+  }
+}
+
+/* Mac desktop app: leave room for the window buttons, and let the bar move the window. */
+.mac-desktop .hud-bar {
+  padding-left: 5.25rem;
+  -webkit-app-region: drag;
+}
+
+.mac-desktop .hud-bar :is(button, a, input, select, label, [popover]) {
+  -webkit-app-region: no-drag;
+}
+
+.btn-primary,
+.btn-glass {
+  border-radius: 9999px;
   font-weight: 600;
-  box-shadow:
-    0 8px 24px rgba(245, 158, 11, 0.28),
-    inset 0 1px 0 rgba(255, 255, 255, 0.35);
-  transition: transform 140ms cubic-bezier(0.2, 0.8, 0.2, 1), filter 140ms ease;
+  transition: background-color 140ms ease, border-color 140ms ease, transform 140ms cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
-.oasis-amber-btn:hover {
-  filter: brightness(1.06);
+.btn-primary {
+  background: var(--color-coral);
+  border: 1px solid transparent;
+  color: var(--color-night);
 }
 
-.oasis-amber-btn:active {
+.btn-primary:hover {
+  background: #ff947f;
+}
+
+.btn-glass {
+  background: rgb(20 40 58 / 0.06);
+  border: 1px solid rgb(20 40 58 / 0.2);
+  color: var(--color-ink);
+}
+
+.btn-glass:hover {
+  background: rgb(20 40 58 / 0.12);
+}
+
+.on-photo .btn-glass {
+  background: rgb(255 255 255 / 0.16);
+  border-color: rgb(255 255 255 / 0.34);
+}
+
+.on-photo .btn-glass:hover {
+  background: rgb(255 255 255 / 0.28);
+}
+
+:is(.btn-primary, .btn-glass):active {
   transform: scale(0.98);
+}
+
+:is(.btn-primary, .btn-glass):disabled {
+  opacity: 0.45;
+}
+
+/* Smoked glass for whatever floats over the photo wall. Pair with `on-photo`. */
+.smoke {
+  background: rgb(27 42 53 / 0.78);
+  border: 1px solid rgb(255 255 255 / 0.24);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.18), 0 18px 44px -14px rgb(0 0 0 / 0.5);
+  backdrop-filter: blur(22px) saturate(1.4);
+}
+
+/* The message box's menu opens upwards from its + button. */
+.composer-menu {
+  inset: auto auto 6.5rem 0.5rem;
+  max-height: calc(100dvh - 9rem);
+}
+
+@supports (position-area: top span-right) {
+  .composer-menu {
+    inset: auto;
+    margin: 0 0 0.75rem;
+    position-area: top span-right;
+    position-try-fallbacks: none;
+  }
 }
 
 @keyframes glassShimmer {
@@ -70,19 +215,14 @@
 }
 
 .oasis-shimmer {
-  background: linear-gradient(
-    110deg,
-    rgba(255, 255, 255, 0.02) 25%,
-    rgba(255, 255, 255, 0.09) 45%,
-    rgba(255, 255, 255, 0.02) 65%
-  );
+  background: linear-gradient(110deg, #dbe3ea 25%, #edf2f6 45%, #dbe3ea 65%);
   background-size: 220% 100%;
   animation: glassShimmer 1.6s linear infinite;
 }
 
 .oasis-scroll::-webkit-scrollbar {
-  width: 5px;
-  height: 5px;
+  width: 8px;
+  height: 8px;
 }
 
 .oasis-scroll::-webkit-scrollbar-track {
@@ -90,6 +230,17 @@
 }
 
 .oasis-scroll::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.16);
+  background: var(--color-line-strong);
+  border: 2px solid var(--color-surface);
   border-radius: 9999px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }

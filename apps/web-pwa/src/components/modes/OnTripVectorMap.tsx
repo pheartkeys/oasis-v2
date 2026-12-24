@@ -98,8 +98,8 @@ export const OnTripVectorMap = React.memo(function OnTripVectorMap({ forceVisibl
   const anchorA = nodes[0] ?? { x: 260, y: 240, lat: 20.918, lng: -156.695 };
   const anchorB = nodes[Math.min(1, nodes.length - 1)] ?? anchorA;
   const coPlanners = [
-    { id: 'peer-sarah', name: sarahPeer?.displayName ?? 'Sarah', color: sarahPeer?.avatarColor ?? '#38BDF8', x: anchorA.x + 44, y: anchorA.y - 34, status: sarahPeer?.currentLod ?? 'En Route · 4m' },
-    { id: 'peer-marcus', name: marcusPeer?.displayName ?? 'Marcus', color: marcusPeer?.avatarColor ?? '#34D399', x: anchorB.x + 96, y: Math.max(54, anchorB.y - 44), status: marcusPeer?.currentLod ?? 'At Lobby · GPS' },
+    { id: 'peer-sarah', name: sarahPeer?.displayName ?? 'Sarah', color: sarahPeer?.avatarColor ?? '#38BDF8', x: anchorA.x + 44, y: anchorA.y - 34, status: sarahPeer ? 'online' : '4 min away' },
+    { id: 'peer-marcus', name: marcusPeer?.displayName ?? 'Marcus', color: marcusPeer?.avatarColor ?? '#34D399', x: anchorB.x + 96, y: Math.max(54, anchorB.y - 44), status: marcusPeer ? 'online' : 'in the lobby' },
   ];
 
   const mapCenter: [number, number] = [anchorA.lng, anchorA.lat];
@@ -111,26 +111,26 @@ export const OnTripVectorMap = React.memo(function OnTripVectorMap({ forceVisibl
     });
     await defaultOfflineVault.saveOfflineMapRegion(pack);
     setCachedPack(pack);
-    setToast(`Cached offline vector region (${pack.radiusKm}km · ${pack.estimatedSizeMb} MB)`);
+    setToast(`Saved the area within ${pack.radiusKm} km for offline use`);
   };
 
   const svgFallback = (
-    <svg viewBox="0 0 1000 560" className="h-full w-full select-none">
+    <svg viewBox="0 0 1000 560" className="h-full w-full select-none overflow-visible">
       <defs>
         <filter id="oasisAmberGlow" x="-25%" y="-25%" width="150%" height="150%">
           <feGaussianBlur stdDeviation="5" result="blur" />
           <feMerge><feMergeNode in="blur" /><feMergeNode in="SourceGraphic" /></feMerge>
         </filter>
         <pattern id="oasisVectorGrid" width="50" height="50" patternUnits="userSpaceOnUse">
-          <path d="M 50 0 L 0 0 0 50" fill="none" stroke="rgba(255,255,255,0.045)" strokeWidth="1" />
+          <path d="M 50 0 L 0 0 0 50" fill="none" stroke="#dfe6ed" strokeWidth="1" />
         </pattern>
       </defs>
-      <rect width="1000" height="560" fill="#090A0F" />
-      <rect width="1000" height="560" fill="url(#oasisVectorGrid)" />
+      <rect x="-1000" y="-1000" width="3000" height="2560" fill="#f1f5f8" />
+      <rect x="-1000" y="-1000" width="3000" height="2560" fill="url(#oasisVectorGrid)" />
       {nodes.length > 1 && (
         <>
-          <polyline points={polylinePoints} fill="none" stroke="rgba(245,158,11,0.28)" strokeWidth="9" strokeLinecap="round" strokeLinejoin="round" filter="url(#oasisAmberGlow)" />
-          <polyline points={polylinePoints} fill="none" stroke="#F59E0B" strokeWidth="2.8" strokeDasharray="8 5" strokeLinecap="round" strokeLinejoin="round" />
+          <polyline points={polylinePoints} fill="none" stroke="rgba(255,122,98,0.28)" strokeWidth="9" strokeLinecap="round" strokeLinejoin="round" filter="url(#oasisAmberGlow)" />
+          <polyline points={polylinePoints} fill="none" stroke="#ff7a62" strokeWidth="2.8" strokeDasharray="8 5" strokeLinecap="round" strokeLinejoin="round" />
         </>
       )}
       {nodes.slice(0, -1).map((from, idx) => {
@@ -138,9 +138,9 @@ export const OnTripVectorMap = React.memo(function OnTripVectorMap({ forceVisibl
         const mx = (from.x + to.x) * 0.5, my = (from.y + to.y) * 0.5 - 12;
         return (
           <g key={`leg-${from.segmentId}-${to.segmentId}`}>
-            <rect x={mx - 68} y={my - 11} width="136" height="22" rx="11" fill="#12141C" stroke="rgba(245,158,11,0.45)" strokeWidth="1" />
-            <text x={mx} y={my + 3.5} textAnchor="middle" fill="#FDE68A" fontSize="10.5" fontFamily="JetBrains Mono, monospace">
-              {to.transitMin}m transit · {to.walkMin}m walk
+            <rect x={mx - 88} y={my - 11} width="176" height="22" rx="11" fill="#ffffff" stroke="#d9533b" strokeWidth="1" />
+            <text x={mx} y={my + 3.5} textAnchor="middle" fill="#14283a" fontSize="12">
+              {to.transitMin} min transit · {to.walkMin} min walk
             </text>
           </g>
         );
@@ -149,8 +149,8 @@ export const OnTripVectorMap = React.memo(function OnTripVectorMap({ forceVisibl
         <g key={peer.id} data-testid={`gps-pin-${peer.id}`}>
           <circle cx={peer.x} cy={peer.y} r="15" fill={peer.color} fillOpacity="0.18" stroke={peer.color} strokeWidth="1.5" />
           <circle cx={peer.x} cy={peer.y} r="5.5" fill={peer.color} />
-          <rect x={peer.x + 12} y={peer.y - 11} width="118" height="22" rx="11" fill="#12141C" stroke={peer.color} strokeWidth="1" />
-          <text x={peer.x + 71} y={peer.y + 3.5} textAnchor="middle" fill="#F4F4F5" fontSize="10.5" fontWeight="600">
+          <rect x={peer.x + 12} y={peer.y - 11} width="146" height="22" rx="11" fill="#ffffff" stroke={peer.color} strokeWidth="1" />
+          <text x={peer.x + 85} y={peer.y + 3.5} textAnchor="middle" fill="#14283a" fontSize="12" fontWeight="600">
             {peer.name} · {peer.status}
           </text>
         </g>
@@ -159,11 +159,11 @@ export const OnTripVectorMap = React.memo(function OnTripVectorMap({ forceVisibl
         const active = focusedItemId === node.itemId;
         return (
           <g key={node.segmentId} data-testid={`vector-pin-${node.itemId}`} onClick={() => setFocusedItem(node.itemId, 3)} className="cursor-pointer">
-            <circle cx={node.x} cy={node.y} r={active ? 20 : 15} fill={node.isPinned ? 'rgba(245,158,11,0.22)' : 'rgba(255,255,255,0.08)'} stroke={node.isPinned ? '#F59E0B' : 'rgba(255,255,255,0.35)'} strokeWidth={active ? 2.5 : 1.6} />
-            <circle cx={node.x} cy={node.y} r="8.5" fill={node.isPinned ? '#F59E0B' : '#27272A'} />
-            <text x={node.x} y={node.y + 3.5} textAnchor="middle" fill={node.isPinned ? '#090A0F' : '#F4F4F5'} fontSize="10" fontWeight="700">{idx + 1}</text>
-            <rect x={node.x - 86} y={node.y + 18} width="172" height="24" rx="8" fill="rgba(18,20,28,0.92)" stroke="rgba(255,255,255,0.14)" strokeWidth="1" />
-            <text x={node.x} y={node.y + 33.5} textAnchor="middle" fill="#FFFFFF" fontSize="11" fontWeight="600">
+            <circle cx={node.x} cy={node.y} r={active ? 20 : 15} fill={node.isPinned ? 'rgba(255,122,98,0.28)' : '#ffffff'} stroke={node.isPinned ? '#d9533b' : '#52657a'} strokeWidth={active ? 2.5 : 1.6} />
+            <circle cx={node.x} cy={node.y} r="8.5" fill={node.isPinned ? '#ff7a62' : '#52657a'} />
+            <text x={node.x} y={node.y + 3.5} textAnchor="middle" fill={node.isPinned ? '#14283a' : '#ffffff'} fontSize="11" fontWeight="700">{idx + 1}</text>
+            <rect x={node.x - 86} y={node.y + 18} width="172" height="24" rx="8" fill="#ffffff" stroke="#b4c0cd" strokeWidth="1" />
+            <text x={node.x} y={node.y + 33.5} textAnchor="middle" fill="#14283a" fontSize="12" fontWeight="600">
               {node.title.length > 22 ? `${node.title.slice(0, 21)}…` : node.title}
             </text>
           </g>
@@ -178,7 +178,7 @@ export const OnTripVectorMap = React.memo(function OnTripVectorMap({ forceVisibl
         <div className="flex flex-wrap gap-1.5">
           {coPlanners.map((peer) => (
             <span key={peer.id} data-testid={`gps-pin-${peer.id}`}
-              className="inline-flex items-center gap-1.5 rounded-full bg-[#12141C]/90 border border-white/15 px-2.5 py-1 text-[10.5px] font-semibold text-zinc-100"
+              className="inline-flex items-center gap-1.5 rounded-full bg-surface border border-line-strong px-2.5 py-1 text-[12px] font-semibold text-ink"
             >
               <span className="h-2 w-2 rounded-full" style={{ backgroundColor: peer.color }} />
               {peer.name} · {peer.status}
@@ -189,9 +189,9 @@ export const OnTripVectorMap = React.memo(function OnTripVectorMap({ forceVisibl
           {nodes.map((node, idx) => (
             <button key={node.segmentId} type="button" data-testid={`vector-pin-${node.itemId}`}
               onClick={() => setFocusedItem(node.itemId, 3)}
-              className="inline-flex items-center gap-1.5 rounded-full bg-[#12141C]/90 hover:bg-amber-400/20 border border-amber-400/45 px-2.5 py-1 text-[10.5px] font-semibold text-white cursor-pointer"
+              className="inline-flex items-center gap-1.5 rounded-full bg-surface hover:bg-ink/10 border border-line-strong px-2.5 py-1 text-[12px] font-semibold text-ink cursor-pointer"
             >
-              <span className="flex h-4 w-4 items-center justify-center rounded-full bg-amber-400 text-[9.5px] font-bold text-[#090A0F]">{idx + 1}</span>
+              <span className="flex h-4 w-4 items-center justify-center rounded-full bg-on text-[11px] font-bold text-on-ink">{idx + 1}</span>
               <span className="truncate max-w-[160px]">{node.title}</span>
             </button>
           ))}
@@ -202,39 +202,39 @@ export const OnTripVectorMap = React.memo(function OnTripVectorMap({ forceVisibl
 
   return (
     <section aria-label="On-Trip Live Vector Route Map" data-testid="ontrip-vector-map"
-      className="fixed inset-0 z-20 flex flex-col bg-[#090A0F] pt-[108px] pb-24 px-4 transition-opacity duration-300"
+      className="fixed inset-0 z-20 flex flex-col bg-ground pt-[calc(var(--hud-top)+3.25rem)] pb-28 px-4 transition-opacity duration-300"
     >
       <div className="mx-auto flex w-full max-w-[1280px] flex-wrap items-center justify-between gap-2 pb-2.5">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-[#12141C]/90 backdrop-blur-2xl border border-amber-400/40 px-3 py-1 text-[11.5px] font-bold text-amber-300">
-            <Navigation className="h-3.5 w-3.5" /> Live Vector Route Corridor ({nodes.length} Stops)
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-surface backdrop-blur-2xl border border-line-strong px-3 py-1 text-[13px] font-bold text-ink">
+            <Navigation className="h-3.5 w-3.5" /> Your route ({nodes.length} {nodes.length === 1 ? 'stop' : 'stops'})
           </span>
           {offlineSimMode && (
-            <span data-testid="vector-map-offline-badge" className="inline-flex items-center gap-1 rounded-full bg-amber-500/20 border border-amber-400/50 px-3 py-1 text-[11px] font-semibold text-amber-200">
-              <WifiOff className="h-3.5 w-3.5" /> Offline Cached Vector Map · 0 Network Calls
+            <span data-testid="vector-map-offline-badge" className="inline-flex items-center gap-1 rounded-full bg-ink/[0.07] border border-ink/50 px-3 py-1 text-[12px] font-semibold text-ink">
+              <WifiOff className="h-3.5 w-3.5" /> Working offline
             </span>
           )}
           {cachedPack && (
-            <span data-testid="offline-region-cached-badge" className="rounded-full bg-emerald-500/15 border border-emerald-400/40 px-2.5 py-1 font-mono-tabular text-[10.5px] text-emerald-200">
-              PMTiles Pack Ready · {cachedPack.estimatedSizeMb} MB
+            <span data-testid="offline-region-cached-badge" className="rounded-full bg-emerald-100 border border-emerald-300 px-2.5 py-1 font-mono-tabular text-[12px] text-emerald-800">
+              Saved for offline · {cachedPack.estimatedSizeMb} MB
             </span>
           )}
         </div>
         <div className="flex items-center gap-2">
           <button type="button" data-testid="cache-offline-region-btn" onClick={() => void handleCacheOfflineRegion()}
-            className="inline-flex items-center gap-1.5 rounded-full bg-white/10 hover:bg-white/15 border border-white/15 px-3 py-1.5 text-[11px] font-semibold text-zinc-100 cursor-pointer"
+            className="inline-flex items-center gap-1.5 rounded-full bg-ink/[0.06] hover:bg-ink/10 border border-line-strong px-3 py-1.5 text-[12px] font-semibold text-ink cursor-pointer"
           >
-            <DownloadCloud className="h-3.5 w-3.5 text-amber-300" /> Cache Offline Region
+            <DownloadCloud className="h-3.5 w-3.5 text-ink" /> Save for offline
           </button>
           <button type="button" onClick={toggleRouteMapMode}
-            className="oasis-amber-btn inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[11.5px] cursor-pointer"
+            className="btn-primary inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[13px] cursor-pointer"
           >
-            <Layers className="h-3.5 w-3.5" /> Morph to Mosaic Grid
+            <Layers className="h-3.5 w-3.5" /> Back to the mosaic
           </button>
         </div>
       </div>
 
-      <div className="relative mx-auto flex-1 w-full max-w-[1280px] overflow-hidden rounded-[22px] bg-[#090A0F] border border-white/12 shadow-[0_24px_64px_rgba(0,0,0,0.75)]">
+      <div className="relative mx-auto flex-1 w-full max-w-[1280px] overflow-hidden rounded-[22px] bg-surface border border-line shadow-panel">
         <MapLibreCanvas
           center={mapCenter}
           pmtilesUrl={cachedPack?.pmtilesUrl ?? undefined}
@@ -244,9 +244,9 @@ export const OnTripVectorMap = React.memo(function OnTripVectorMap({ forceVisibl
           mapOverlay={glOverlay}
         />
 
-        <div className="pointer-events-none absolute bottom-3 right-3 rounded-full bg-[#12141C]/90 backdrop-blur-2xl border border-white/12 px-3 py-1 text-[11px] text-zinc-300 flex items-center gap-2">
-          <MapPin className="h-3.5 w-3.5 text-amber-400" />
-          <span>Click any route pin to inspect LOD 3 Reservation &amp; Arrival Workbench · Co-planner GPS live</span>
+        <div className="pointer-events-none absolute bottom-3 right-3 rounded-full bg-surface backdrop-blur-2xl border border-line px-3 py-1 text-[12px] text-ink-soft flex items-center gap-2">
+          <MapPin className="h-3.5 w-3.5 text-ink-soft" />
+          <span>Click a stop for its booking and arrival details</span>
         </div>
       </div>
     </section>

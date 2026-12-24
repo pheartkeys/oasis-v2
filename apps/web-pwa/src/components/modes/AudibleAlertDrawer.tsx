@@ -16,48 +16,48 @@ function AudibleOptionCard({
   onApply: (id: 'audible_a' | 'audible_b') => void;
 }) {
   const isContinuity = audible.trackKind === 'continuity';
-  const label = audible.id === 'audible_a' ? 'Audible A' : 'Audible B';
+  const label = audible.id === 'audible_a' ? 'plan A' : 'plan B';
 
   return (
     <div
       data-testid={`audible-card-${audible.id}`}
       className={`flex flex-col justify-between rounded-2xl border p-3.5 space-y-3 ${
-        isContinuity ? 'bg-[#090A0F]/90 border-white/15' : 'bg-amber-500/[0.08] border-amber-400/40'
+        isContinuity ? 'bg-surface border-line-strong' : 'bg-ink/[0.05] border-line-strong'
       }`}
     >
       <div className="space-y-2">
         <div className="flex flex-wrap items-center justify-between gap-1.5">
-          <span className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold tracking-wider ${
-            isContinuity ? 'bg-sky-400/20 text-sky-200 border border-sky-400/40' : 'bg-amber-400 text-[#090A0F]'
+          <span className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
+            isContinuity ? 'bg-sky-100 text-sky-800 border border-sky-300' : 'bg-coral text-ink'
           }`}>
-            {isContinuity ? 'AUDIBLE A · CONTINUITY TRACK' : 'AUDIBLE B · GOAL-ALIGNED PIVOT'}
+            {isContinuity ? 'Plan A: keep your day' : 'Plan B: something new'}
           </span>
-          <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10.5px] font-mono-tabular font-semibold border ${
+          <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[12px] font-mono-tabular font-semibold border ${
             audible.requiresTier3Gate
-              ? 'bg-amber-500/20 text-amber-200 border-amber-400/45'
-              : 'bg-emerald-500/20 text-emerald-200 border-emerald-400/40'
+              ? 'bg-ink/[0.07] text-ink border-line-strong'
+              : 'bg-emerald-100 text-emerald-800 border-emerald-300'
           }`}>
             {audible.requiresTier3Gate
-              ? <><Lock className="h-3 w-3 text-amber-300" /> +${audible.fareDeltaUsd} · Tier 3 Gate</>
-              : <><CheckCircle2 className="h-3 w-3 text-emerald-300" /> $0 Fare Delta · Auto-Ready</>}
+              ? <><Lock className="h-3 w-3 text-ink" /> +${audible.fareDeltaUsd} · Tier 3 Gate</>
+              : <><CheckCircle2 className="h-3 w-3 text-emerald-800" /> No extra cost</>}
           </span>
         </div>
 
         <div>
-          <div className="text-[14px] font-bold text-white leading-snug">{audible.title}</div>
-          <div className="text-[11px] text-amber-200/90 font-medium">{audible.subtitle}</div>
+          <div className="text-[15px] font-bold text-ink leading-snug">{audible.title}</div>
+          <div className="text-[12px] text-ink font-medium">{audible.subtitle}</div>
         </div>
-        <p className="text-[11.5px] text-zinc-300 leading-relaxed">{audible.rationale}</p>
+        <p className="text-[13px] text-ink-soft leading-relaxed">{audible.rationale}</p>
 
-        <div className="flex flex-wrap items-center gap-2 text-[10.5px] font-mono-tabular text-zinc-300">
-          <span className="rounded-lg bg-white/[0.06] border border-white/10 px-2 py-0.5">+{audible.timeSavedOrRecoveredMin}m recovered</span>
-          <span className="rounded-lg bg-white/[0.06] border border-white/10 px-2 py-0.5">{audible.affectedSegmentCount} segments synced</span>
+        <div className="flex flex-wrap items-center gap-2 text-[12px] font-mono-tabular text-ink-soft">
+          <span className="rounded-lg bg-sunk border border-line px-2 py-0.5">+{audible.timeSavedOrRecoveredMin}m recovered</span>
+          <span className="rounded-lg bg-sunk border border-line px-2 py-0.5">{audible.affectedSegmentCount} segments synced</span>
         </div>
 
         <div className="space-y-1 pt-0.5">
-          <div className="text-[10px] uppercase tracking-wider font-semibold text-zinc-400">Staged Concierge Comms</div>
+          <div className="text-[11px] font-semibold text-muted">Messages ready to send</div>
           {audible.commsActions.map((act) => (
-            <div key={act} className="rounded-lg bg-black/50 border border-white/10 px-2.5 py-1 text-[10.5px] text-zinc-200">• {act}</div>
+            <div key={act} className="rounded-lg bg-surface border border-line px-2.5 py-1 text-[12px] text-ink">• {act}</div>
           ))}
         </div>
       </div>
@@ -66,12 +66,12 @@ function AudibleOptionCard({
         type="button"
         data-testid={`apply-${audible.id}`}
         onClick={() => onApply(audible.id)}
-        className={`w-full inline-flex items-center justify-center gap-1.5 rounded-xl px-3.5 py-2 text-[12px] font-semibold cursor-pointer ${
-          audible.requiresTier3Gate ? 'bg-amber-400/20 hover:bg-amber-400/30 text-amber-200 border border-amber-400/50' : 'oasis-amber-btn'
+        className={`w-full inline-flex items-center justify-center gap-1.5 rounded-xl px-3.5 py-2 text-[13px] font-semibold cursor-pointer ${
+          audible.requiresTier3Gate ? 'bg-ink/[0.07] hover:bg-ink/[0.14] text-ink border border-ink/50' : 'btn-primary'
         }`}
       >
         {audible.requiresTier3Gate ? <Lock className="h-3.5 w-3.5" /> : <Sparkles className="h-3.5 w-3.5" />}
-        {isPendingTier3 ? 'Awaiting Tier 3 Escrow Approval…' : audible.requiresTier3Gate ? `Apply ${label} (Tier 3 Gate)` : `Apply ${label}`}
+        {isPendingTier3 ? 'Waiting for your approval…' : audible.requiresTier3Gate ? `Review ${label}` : `Use ${label}`}
       </button>
     </div>
   );
@@ -107,51 +107,51 @@ export const AudibleAlertDrawer = React.memo(function AudibleAlertDrawer() {
     <div
       role="dialog"
       aria-modal="false"
-      aria-label="Crisis Triage Pre-Solved Disruption Audibles"
+      aria-label="Something changed: your options"
       data-testid="audible-alert-drawer"
-      className="fixed inset-x-0 bottom-0 z-35 mx-auto flex max-h-[84vh] w-full max-w-[1040px] flex-col overflow-hidden rounded-t-[24px] bg-[#12141C]/95 backdrop-blur-2xl border border-rose-400/40 shadow-[0_-24px_64px_rgba(0,0,0,0.82)] text-[12px]"
+      className="fixed inset-x-0 bottom-0 z-35 mx-auto flex max-h-[84vh] w-full max-w-[1040px] flex-col overflow-hidden rounded-t-[24px] bg-surface backdrop-blur-2xl border border-rose-300 shadow-panel text-[13px]"
     >
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/12 bg-rose-950/45 px-5 py-3">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line bg-rose-50 px-5 py-3">
         <div className="flex flex-wrap items-center gap-2 min-w-0">
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-rose-500 px-2.5 py-0.5 text-[10.5px] font-bold text-white">
-            <AlertOctagon className="h-3.5 w-3.5" /> CRISIS TRIAGE · +{activeDisruption.delayMinutes}m
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-rose-600 px-2.5 py-0.5 text-[12px] font-bold text-white">
+            <AlertOctagon className="h-3.5 w-3.5" /> {activeDisruption.delayMinutes} min change
           </span>
-          <h2 className="truncate text-[14.5px] font-bold text-white">{activeDisruption.headline}</h2>
+          <h2 className="truncate text-[15px] font-bold text-ink">{activeDisruption.headline}</h2>
         </div>
         <div className="flex items-center gap-2">
           <button type="button" data-testid="compare-audibles-btn" onClick={handleCompareAudibles}
-            className="inline-flex items-center gap-1.5 rounded-full bg-sky-400/20 hover:bg-sky-400/30 border border-sky-400/45 px-3 py-1 text-[11px] font-semibold text-sky-200 cursor-pointer"
-          ><ArrowLeftRight className="h-3.5 w-3.5" /> Compare Audible A vs. B</button>
+            className="inline-flex items-center gap-1.5 rounded-full bg-sky-100 hover:bg-sky-200 border border-sky-300 px-3 py-1 text-[12px] font-semibold text-sky-800 cursor-pointer"
+          ><ArrowLeftRight className="h-3.5 w-3.5" /> Compare both plans</button>
           <button type="button" aria-label="Close Audible Alert Drawer" onClick={() => setAudibleDrawerOpen(false)}
-            className="rounded-full bg-white/10 p-1.5 text-zinc-300 hover:text-white cursor-pointer"
+            className="rounded-full bg-ink/[0.06] p-1.5 text-ink-soft hover:text-ink cursor-pointer"
           ><X className="h-4 w-4" /></button>
         </div>
       </div>
 
       <div className="flex-1 overflow-y-auto oasis-scroll p-5 space-y-4">
-        <div className="rounded-2xl bg-[#090A0F]/85 border border-white/12 p-3.5 space-y-2">
+        <div className="rounded-2xl bg-surface border border-line p-3.5 space-y-2">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="text-[10.5px] uppercase tracking-wider font-semibold text-rose-300">
-              Downstream tripGraph Ripple Chain ({activeDisruption.rippleChain.length} Segments)
+            <span className="text-[12px] font-semibold text-rose-800">
+              What this affects ({activeDisruption.rippleChain.length})
             </span>
             {activeDisruption.graphIssues.length > 0 && (
-              <span className="rounded-full bg-rose-500/20 border border-rose-400/35 px-2.5 py-0.5 text-[10px] font-mono-tabular text-rose-200">
-                {activeDisruption.graphIssues.length} schedule collision(s) flagged
+              <span className="rounded-full bg-rose-100 border border-rose-300 px-2.5 py-0.5 text-[11px] font-mono-tabular text-rose-800">
+                {activeDisruption.graphIssues.length} clashes
               </span>
             )}
           </div>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
             {activeDisruption.rippleChain.map((step, idx) => (
-              <div key={`${step.segmentId}-${idx}`} className="rounded-xl bg-[#12141C]/90 border border-white/12 p-2.5 space-y-1">
-                <div className="flex items-center justify-between gap-1.5 text-[10px] font-mono-tabular">
-                  <span className="uppercase font-bold text-rose-300">{step.impact.replace(/_/g, ' ')}</span>
-                  <span className="rounded bg-rose-500/20 px-1.5 py-0.5 text-rose-200">+{step.deltaMinutes}m</span>
+              <div key={`${step.segmentId}-${idx}`} className="rounded-xl bg-surface border border-line p-2.5 space-y-1">
+                <div className="flex items-center justify-between gap-1.5 text-[11px] font-mono-tabular">
+                  <span className=" font-bold text-rose-800">{step.impact.replace(/_/g, ' ')}</span>
+                  <span className="rounded bg-rose-100 px-1.5 py-0.5 text-rose-800">+{step.deltaMinutes}m</span>
                 </div>
-                <div className="font-semibold text-white text-[12px] truncate flex items-center gap-1">
-                  {idx > 0 && <ArrowRight className="h-3 w-3 text-amber-400 shrink-0" />}
+                <div className="font-semibold text-ink text-[13px] truncate flex items-center gap-1">
+                  {idx > 0 && <ArrowRight className="h-3 w-3 text-ink-soft shrink-0" />}
                   <span className="truncate">{step.title}</span>
                 </div>
-                <div className="text-[10.5px] text-zinc-400 leading-snug">{step.detail}</div>
+                <div className="text-[12px] text-muted leading-snug">{step.detail}</div>
               </div>
             ))}
           </div>
@@ -163,17 +163,17 @@ export const AudibleAlertDrawer = React.memo(function AudibleAlertDrawer() {
         </div>
 
         {claim && (
-          <div data-testid="statutory-claim-banner" className="flex flex-wrap items-center justify-between gap-2.5 rounded-2xl bg-emerald-500/10 border border-emerald-400/35 px-4 py-2.5">
+          <div data-testid="statutory-claim-banner" className="flex flex-wrap items-center justify-between gap-2.5 rounded-2xl bg-emerald-50 border border-emerald-300 px-4 py-2.5">
             <div className="flex items-center gap-2 min-w-0">
-              <ShieldCheck className="h-4 w-4 text-emerald-300 shrink-0" />
+              <ShieldCheck className="h-4 w-4 text-emerald-800 shrink-0" />
               <div className="min-w-0">
-                <span className="font-bold text-emerald-200">{claim.regime} Statutory Claim Auto-Staged ({claim.estimatedAmountLabel})</span>
-                <span className="ml-2 text-[11px] text-zinc-300">{claim.summary}</span>
+                <span className="font-bold text-emerald-800">{claim.regime} claim ready: you may be owed {claim.estimatedAmountLabel}</span>
+                <span className="ml-2 text-[12px] text-ink-soft">{claim.summary}</span>
               </div>
             </div>
             <button type="button" data-testid="open-statutory-claim-comms" onClick={() => setCommsDrawerOpen(true)}
-              className="inline-flex items-center gap-1.5 rounded-full bg-emerald-400 px-3 py-1 text-[11px] font-bold text-[#090A0F] cursor-pointer shrink-0"
-            ><FileText className="h-3.5 w-3.5" /> Review Claim in Concierge Comms</button>
+              className="inline-flex items-center gap-1.5 rounded-full bg-emerald-400 px-3 py-1 text-[12px] font-bold text-ink cursor-pointer shrink-0"
+            ><FileText className="h-3.5 w-3.5" /> Review the claim</button>
           </div>
         )}
       </div>

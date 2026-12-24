@@ -44,7 +44,7 @@ export function useSpatialShortcuts({
         const clean = directorChoreographer.toggleCleanCaptureChrome();
         useSpatialStore
           .getState()
-          .setToast(clean ? 'Clean Capture Chrome ON (Cmd+Shift+H to restore)' : 'Clean Capture Chrome OFF');
+          .setToast(clean ? 'Controls hidden. Press ⇧⌘H to bring them back' : 'Controls are back');
         return;
       }
 
@@ -118,7 +118,7 @@ export function useSpatialShortcuts({
       const reg = useTripRegistryStore.getState();
       if (reg.followingPeerId) {
         reg.setFollowingPeerId(null);
-        useSpatialStore.getState().setToast('Follow mode released on human input');
+        useSpatialStore.getState().setToast('You have control again');
       }
     };
     window.addEventListener('pointerdown', onGlobalPointer, { passive: true });

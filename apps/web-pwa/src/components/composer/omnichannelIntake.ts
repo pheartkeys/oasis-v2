@@ -242,6 +242,7 @@ export function ingestOmnichannelPayload(input: IngestOmnichannelInput): {
     eliminatedIds: sp.eliminatedIds,
     constitution: sp.tripDna.tripConstitution,
     saliencePolicy: sp.saliencePolicy,
+    density: sp.density,
   });
 
   tripLayoutLruCache.set(sp.activeTripId, nextLayout);
@@ -249,7 +250,7 @@ export function ingestOmnichannelPayload(input: IngestOmnichannelInput): {
     items: nextItems,
     layout: nextLayout,
     layoutRequestSeq: nextSeq,
-    lastToast: `Ingested ${createdItems.length} venue(s) via Zero-Tool Tier X Sandbox`,
+    lastToast: `Added ${createdItems.length} ${createdItems.length === 1 ? 'place' : 'places'} to your cards`,
   });
 
   const gov = useGovernanceUiStore.getState();

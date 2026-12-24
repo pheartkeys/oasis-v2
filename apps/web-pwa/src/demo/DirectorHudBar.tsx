@@ -41,32 +41,32 @@ export const DirectorHudBar = React.memo(function DirectorHudBar() {
       data-testid="director-hud-bar"
       data-director-hud="true"
       data-scroll-isolated="true"
-      className="fixed bottom-28 left-1/2 -translate-x-1/2 z-45 w-[min(95vw,790px)] rounded-2xl bg-[#12141C]/92 backdrop-blur-2xl border border-amber-400/35 px-3.5 py-2.5 shadow-[0_24px_64px_rgba(0,0,0,0.78)] text-[11.5px] text-white space-y-2"
+      className="fixed bottom-28 left-1/2 -translate-x-1/2 z-45 w-[min(95vw,790px)] rounded-2xl bg-surface backdrop-blur-2xl border border-line-strong px-3.5 py-2.5 shadow-panel text-[13px] text-ink space-y-2"
     >
       {/* Top Row: Act Title, Teleprompter Caption, and Playback Controls */}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2">
-            <span className="inline-flex items-center gap-1 rounded-full bg-amber-400/20 border border-amber-400/45 px-2 py-0.5 text-[10px] font-bold text-amber-200 shrink-0">
-              <Film className="h-3 w-3 text-amber-400" /> DIRECTOR 120s
+            <span className="inline-flex items-center gap-1 rounded-full bg-ink/[0.07] border border-line-strong px-2 py-0.5 text-[11px] font-bold text-ink shrink-0">
+              <Film className="h-3 w-3 text-ink-soft" /> DIRECTOR 120s
             </span>
-            <span className="font-semibold text-[12.5px] text-white truncate">{actTitle}</span>
+            <span className="font-semibold text-[14px] text-ink truncate">{actTitle}</span>
             {pausedByHuman && (
               <span
                 data-testid="director-human-paused-badge"
-                className="rounded-full bg-sky-500/20 border border-sky-400/40 px-2 py-0.5 text-[9.5px] font-semibold text-sky-200 shrink-0"
+                className="rounded-full bg-sky-100 border border-sky-300 px-2 py-0.5 text-[11px] font-semibold text-sky-800 shrink-0"
               >
                 Human Override Paused
               </span>
             )}
           </div>
-          <p className="text-[11px] text-zinc-300 truncate mt-0.5">{caption}</p>
+          <p className="text-[12px] text-ink-soft truncate mt-0.5">{caption}</p>
         </div>
 
         <div className="flex items-center gap-1.5 shrink-0">
           <span
             data-testid="director-clock"
-            className="rounded-lg bg-[#090A0F] border border-white/12 px-2 py-1 font-mono-tabular text-[11px] font-semibold text-amber-300"
+            className="rounded-lg bg-surface border border-line px-2 py-1 font-mono-tabular text-[12px] font-semibold text-ink"
           >
             {formatClock(elapsedMs)} / 2:00
           </span>
@@ -76,7 +76,7 @@ export const DirectorHudBar = React.memo(function DirectorHudBar() {
             data-testid="director-play-pause-btn"
             aria-label={playing ? 'Pause Showcase' : 'Play Showcase'}
             onClick={() => (playing ? directorChoreographer.pause(false) : directorChoreographer.resume())}
-            className="oasis-amber-btn inline-flex items-center gap-1 rounded-xl px-2.5 py-1 text-[11px] cursor-pointer"
+            className="btn-primary inline-flex items-center gap-1 rounded-xl px-2.5 py-1 text-[12px] cursor-pointer"
           >
             {playing ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
             {playing ? 'Pause' : 'Play'}
@@ -87,7 +87,7 @@ export const DirectorHudBar = React.memo(function DirectorHudBar() {
             data-testid="director-reset-btn"
             aria-label="Restart Showcase"
             onClick={() => directorChoreographer.start()}
-            className="rounded-xl bg-white/10 hover:bg-white/15 border border-white/12 p-1.5 text-zinc-200 hover:text-white cursor-pointer"
+            className="rounded-xl bg-ink/[0.06] hover:bg-ink/10 border border-line p-1.5 text-ink hover:text-ink cursor-pointer"
             title="Restart 120s Showcase"
           >
             <RotateCcw className="h-3.5 w-3.5" />
@@ -97,10 +97,10 @@ export const DirectorHudBar = React.memo(function DirectorHudBar() {
             type="button"
             data-testid="director-clean-chrome-btn"
             onClick={() => directorChoreographer.toggleCleanCaptureChrome()}
-            className="inline-flex items-center gap-1 rounded-xl bg-white/10 hover:bg-white/15 border border-white/12 px-2 py-1 text-[10.5px] font-medium text-zinc-200 hover:text-white cursor-pointer"
+            className="inline-flex items-center gap-1 rounded-xl bg-ink/[0.06] hover:bg-ink/10 border border-line px-2 py-1 text-[12px] font-medium text-ink hover:text-ink cursor-pointer"
             title="Hide capture chrome (Cmd+Shift+H)"
           >
-            <EyeOff className="h-3 w-3 text-amber-300" />
+            <EyeOff className="h-3 w-3 text-ink" />
             <span className="hidden sm:inline">Clean Chrome (⌘⇧H)</span>
           </button>
 
@@ -109,7 +109,7 @@ export const DirectorHudBar = React.memo(function DirectorHudBar() {
             data-testid="director-exit-btn"
             aria-label="Exit Director Mode"
             onClick={() => directorChoreographer.stop()}
-            className="rounded-xl bg-white/10 hover:bg-rose-500/25 border border-white/12 p-1.5 text-zinc-300 hover:text-rose-200 cursor-pointer"
+            className="rounded-xl bg-ink/[0.06] hover:bg-rose-100 border border-line p-1.5 text-ink-soft hover:text-rose-800 cursor-pointer"
           >
             <X className="h-3.5 w-3.5" />
           </button>
@@ -128,10 +128,10 @@ export const DirectorHudBar = React.memo(function DirectorHudBar() {
                 data-testid={`director-act-pill-${actSpec.act}`}
                 title={actSpec.title}
                 onClick={() => directorChoreographer.jumpToAct(actSpec.act)}
-                className={`rounded-full px-2 py-0.5 font-mono-tabular text-[10px] font-bold border transition cursor-pointer ${
+                className={`rounded-full px-2 py-0.5 font-mono-tabular text-[11px] font-bold border transition cursor-pointer ${
                   isCurrent
-                    ? 'bg-[#F59E0B] text-[#090A0F] border-amber-300 shadow-[0_0_14px_rgba(245,158,11,0.45)]'
-                    : 'bg-[#090A0F]/90 text-zinc-300 border-white/12 hover:border-amber-400/40 hover:text-white'
+                    ? 'bg-on text-on-ink border-transparent shadow-glow'
+                    : 'bg-surface text-ink-soft border-line hover:border-line-strong hover:text-ink'
                 }`}
               >
                 A{actSpec.act}
@@ -149,7 +149,7 @@ export const DirectorHudBar = React.memo(function DirectorHudBar() {
           step={250}
           value={elapsedMs}
           onChange={(e) => directorChoreographer.seekToMs(Number(e.target.value))}
-          className="flex-1 accent-amber-400 cursor-pointer"
+          className="flex-1 accent-coral cursor-pointer"
         />
       </div>
     </section>

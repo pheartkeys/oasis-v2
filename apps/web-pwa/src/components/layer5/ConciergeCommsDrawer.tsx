@@ -26,15 +26,15 @@ const TEMPLATE_ACTIONS = [
 ] as const;
 
 const STATUS_CLASS: Record<CommEntryStatus, string> = {
-  queued: 'bg-white/10 text-zinc-300',
-  consent_preamble: 'bg-sky-500/20 text-sky-200',
-  hold_queue_waiting: 'bg-amber-400/20 text-amber-200 border border-amber-400/35',
-  human_agent_connected: 'bg-emerald-500/20 text-emerald-200 border border-emerald-400/45',
-  warm_transfer_active: 'bg-emerald-500/25 text-emerald-100 border border-emerald-300/50',
-  staged_tier2_1tap: 'bg-sky-500/20 text-sky-200 border border-sky-400/35',
-  blocked_tier3_gate: 'bg-rose-500/20 text-rose-200 border border-rose-400/45',
-  sent: 'bg-emerald-500/15 text-emerald-300',
-  completed: 'bg-emerald-500/15 text-emerald-300',
+  queued: 'bg-ink/[0.06] text-ink-soft',
+  consent_preamble: 'bg-sky-100 text-sky-800',
+  hold_queue_waiting: 'bg-ink/[0.07] text-ink border border-line-strong',
+  human_agent_connected: 'bg-emerald-100 text-emerald-800 border border-emerald-300',
+  warm_transfer_active: 'bg-emerald-100 text-emerald-800 border border-emerald-500',
+  staged_tier2_1tap: 'bg-sky-100 text-sky-800 border border-sky-300',
+  blocked_tier3_gate: 'bg-rose-100 text-rose-800 border border-rose-300',
+  sent: 'bg-emerald-100 text-emerald-800',
+  completed: 'bg-emerald-100 text-emerald-800',
 };
 
 export const ConciergeCommsDrawer = React.memo(function ConciergeCommsDrawer() {
@@ -89,34 +89,34 @@ export const ConciergeCommsDrawer = React.memo(function ConciergeCommsDrawer() {
       aria-label="Tier 1 to 3 Concierge Comms Drawer"
       data-testid="concierge-comms-drawer"
       data-scroll-isolated="true"
-      className="fixed top-14 right-3 bottom-4 z-40 w-full max-w-[475px] flex flex-col overflow-hidden rounded-[22px] bg-[#12141C]/90 backdrop-blur-2xl border border-white/12 shadow-[0_24px_64px_rgba(0,0,0,0.75)] text-[11.5px] text-white"
+      className="fixed top-(--hud-top) right-3 bottom-4 z-40 w-full max-w-[475px] flex flex-col overflow-hidden rounded-[22px] bg-surface backdrop-blur-2xl border border-line shadow-panel text-[13px] text-ink"
     >
-      <div className="flex items-center justify-between border-b border-white/12 px-4 py-3">
+      <div className="flex items-center justify-between border-b border-line px-4 py-3">
         <div className="flex items-center gap-2">
-          <PhoneCall className="h-4 w-4 text-amber-400" />
-          <span className="font-semibold text-[13px]">@concierge Comms (Tier 1–3)</span>
+          <PhoneCall className="h-4 w-4 text-ink-soft" />
+          <span className="font-semibold text-[14px]">@concierge Comms (Tier 1–3)</span>
         </div>
         <button type="button" aria-label="Close concierge comms drawer" onClick={() => setCommsDrawerOpen(false)}
-          className="rounded-full bg-white/10 p-1.5 text-zinc-300 hover:text-white cursor-pointer"
+          className="rounded-full bg-ink/[0.06] p-1.5 text-ink-soft hover:text-ink cursor-pointer"
         >
           <X className="h-4 w-4" />
         </button>
       </div>
 
       <div className="flex-1 overflow-y-auto oasis-scroll p-4 space-y-4">
-        <section className="rounded-2xl bg-black/45 border border-white/12 p-3.5 space-y-2.5">
+        <section className="rounded-2xl bg-surface border border-line p-3.5 space-y-2.5">
           <div className="flex items-center justify-between gap-2">
-            <span className="font-semibold text-white">Hold-Queue PSTN/SIP Voice Sandbox</span>
-            <div className="flex items-center gap-1.5 text-[10.5px]">
+            <span className="font-semibold text-ink">Hold-Queue PSTN/SIP Voice Sandbox</span>
+            <div className="flex items-center gap-1.5 text-[12px]">
               <label className="flex items-center gap-1">
-                <span className="text-zinc-400">Caller</span>
-                <select value={callerJur} onChange={(e) => setCallerJur(e.target.value as (typeof CALLER_JURS)[number])} className="bg-[#090A0F] rounded px-1.5 py-0.5 border border-white/12">
+                <span className="text-muted">Caller</span>
+                <select value={callerJur} onChange={(e) => setCallerJur(e.target.value as (typeof CALLER_JURS)[number])} className="bg-surface rounded px-1.5 py-0.5 border border-line">
                   {CALLER_JURS.map((j) => <option key={j} value={j}>{j}</option>)}
                 </select>
               </label>
               <label className="flex items-center gap-1">
-                <span className="text-zinc-400">Callee</span>
-                <select value={calleeJur} onChange={(e) => setCalleeJur(e.target.value as (typeof CALLEE_JURS)[number])} className="bg-[#090A0F] rounded px-1.5 py-0.5 border border-white/12">
+                <span className="text-muted">Callee</span>
+                <select value={calleeJur} onChange={(e) => setCalleeJur(e.target.value as (typeof CALLEE_JURS)[number])} className="bg-surface rounded px-1.5 py-0.5 border border-line">
                   {CALLEE_JURS.map((j) => <option key={j} value={j}>{j}</option>)}
                 </select>
               </label>
@@ -126,46 +126,46 @@ export const ConciergeCommsDrawer = React.memo(function ConciergeCommsDrawer() {
           <div className="grid grid-cols-2 gap-1.5">
             {HOLD_SCENARIOS.map((sc) => (
               <button key={sc.id} type="button" onClick={() => startSandboxHoldCall(sc.id, callerJur, calleeJur)}
-                className="rounded-xl bg-white/[0.06] hover:bg-amber-400/20 border border-white/12 hover:border-amber-400/40 px-2.5 py-1.5 text-left text-[11px] font-medium cursor-pointer"
+                className="rounded-xl bg-sunk hover:bg-ink/10 border border-line hover:border-line-strong px-2.5 py-1.5 text-left text-[12px] font-medium cursor-pointer"
               >
                 {sc.label}
               </button>
             ))}
           </div>
 
-          <div className="rounded-xl bg-[#090A0F]/85 border border-amber-400/30 p-2.5 space-y-1">
-            <div className="flex items-center justify-between text-[10px]">
-              <span className="font-semibold text-amber-200">Automated-Caller &amp; Recording Consent Preamble</span>
-              <span className={`rounded-full px-2 py-0.5 font-semibold ${previewPreamble.twoPartyConsentRequired ? 'bg-amber-400/20 text-amber-200' : 'bg-white/10 text-zinc-300'}`}>
+          <div className="rounded-xl bg-surface border border-line-strong p-2.5 space-y-1">
+            <div className="flex items-center justify-between text-[11px]">
+              <span className="font-semibold text-ink">Automated-Caller &amp; Recording Consent Preamble</span>
+              <span className={`rounded-full px-2 py-0.5 font-semibold ${previewPreamble.twoPartyConsentRequired ? 'bg-ink/[0.07] text-ink' : 'bg-ink/[0.06] text-ink-soft'}`}>
                 {previewPreamble.twoPartyConsentRequired ? 'Two-Party Consent Required' : 'Standard Disclosure'}
               </span>
             </div>
-            <p className="text-[10.5px] text-zinc-300 leading-relaxed">{previewPreamble.fullOpeningScript}</p>
+            <p className="text-[12px] text-ink-soft leading-relaxed">{previewPreamble.fullOpeningScript}</p>
           </div>
 
           {activeHold && (
-            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-white/[0.04] border border-white/10 px-3 py-2">
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-sunk border border-line px-3 py-2">
               <div className="min-w-0">
-                <div className="font-semibold text-white truncate">{activeHold.recipientName}</div>
-                <div className="text-[10.5px] text-zinc-400">{activeHold.alertMessage ?? activeHold.subject}</div>
+                <div className="font-semibold text-ink truncate">{activeHold.recipientName}</div>
+                <div className="text-[12px] text-muted">{activeHold.alertMessage ?? activeHold.subject}</div>
               </div>
               <div className="flex items-center gap-1.5 shrink-0">
                 {activeHold.status === 'hold_queue_waiting' && (
                   <button type="button" onClick={() => simulateAgentAnswered(activeHold.id)}
-                    className="rounded-full bg-[#F59E0B] hover:bg-amber-400 text-[#090A0F] font-semibold px-3 py-1 text-[10.5px] cursor-pointer"
+                    className="btn-glass rounded-full px-3 py-1 text-[12px] cursor-pointer"
                   >
                     Simulate Live Human Agent Answered
                   </button>
                 )}
                 {activeHold.status === 'human_agent_connected' && (
                   <button type="button" onClick={() => takeOverSandboxCall(activeHold.id)}
-                    className="inline-flex items-center gap-1 rounded-full bg-emerald-400 hover:bg-emerald-300 text-[#090A0F] font-bold px-3.5 py-1 text-[11px] animate-pulse shadow-[0_0_20px_rgba(52,211,153,0.55)] cursor-pointer"
+                    className="inline-flex items-center gap-1 rounded-full bg-emerald-400 hover:bg-emerald-300 text-ink font-bold px-3.5 py-1 text-[12px] animate-pulse shadow-lift cursor-pointer"
                   >
                     <PhoneForwarded className="h-3.5 w-3.5" /> Take Over Call
                   </button>
                 )}
                 {activeHold.status === 'warm_transfer_active' && (
-                  <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/20 border border-emerald-400/45 px-2.5 py-0.5 text-[10.5px] font-semibold text-emerald-200">
+                  <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 border border-emerald-300 px-2.5 py-0.5 text-[12px] font-semibold text-emerald-800">
                     <CheckCircle2 className="h-3.5 w-3.5" /> Warm Transfer Live
                   </span>
                 )}
@@ -174,19 +174,19 @@ export const ConciergeCommsDrawer = React.memo(function ConciergeCommsDrawer() {
           )}
         </section>
 
-        <section className="rounded-2xl bg-black/45 border border-white/12 p-3.5 space-y-2.5">
+        <section className="rounded-2xl bg-surface border border-line p-3.5 space-y-2.5">
           <div className="flex items-center justify-between gap-2">
-            <span className="font-semibold text-white">subTriggers[] Auto-Queue &amp; Templates</span>
+            <span className="font-semibold text-ink">subTriggers[] Auto-Queue &amp; Templates</span>
             <button type="button" onClick={() => syncSubTriggerComms()}
-              className="inline-flex items-center gap-1 rounded-full bg-white/10 hover:bg-white/15 border border-white/15 px-2.5 py-1 text-[10.5px] font-semibold cursor-pointer"
+              className="inline-flex items-center gap-1 rounded-full bg-ink/[0.06] hover:bg-ink/10 border border-line-strong px-2.5 py-1 text-[12px] font-semibold cursor-pointer"
             >
-              <RefreshCw className="h-3 w-3 text-amber-400" /> Sync subTriggers[] Queue
+              <RefreshCw className="h-3 w-3 text-ink-soft" /> Sync subTriggers[] Queue
             </button>
           </div>
           <div className="flex flex-wrap gap-1.5">
             {TEMPLATE_ACTIONS.map((t) => (
               <button key={t.id} type="button" onClick={() => stageTemplateComm(t.id)}
-                className={`rounded-full px-2.5 py-1 text-[10.5px] font-medium border cursor-pointer ${t.id === 'tier3_paid_change' ? 'bg-rose-500/15 border-rose-400/40 text-rose-200 hover:bg-rose-500/25' : 'bg-white/[0.06] border-white/12 text-zinc-200 hover:bg-white/[0.12]'}`}
+                className={`rounded-full px-2.5 py-1 text-[12px] font-medium border cursor-pointer ${t.id === 'tier3_paid_change' ? 'bg-rose-100 border-rose-300 text-rose-800 hover:bg-rose-100' : 'bg-sunk border-line text-ink hover:bg-ink/[0.06]'}`}
               >
                 {t.label}
               </button>
@@ -195,22 +195,22 @@ export const ConciergeCommsDrawer = React.memo(function ConciergeCommsDrawer() {
         </section>
 
         <section className="space-y-2">
-          <div className="text-[11px] font-semibold text-zinc-300">Tier 1 / 2 / 3 Comms Log ({sortedLogs.length})</div>
+          <div className="text-[12px] font-semibold text-ink-soft">Tier 1 / 2 / 3 Comms Log ({sortedLogs.length})</div>
           {sortedLogs.length === 0 ? (
-            <div className="rounded-xl bg-black/40 border border-white/10 p-3 text-[11px] text-zinc-400">
+            <div className="rounded-xl bg-surface border border-line p-3 text-[12px] text-muted">
               No outbound comms staged yet. Launch a sandbox hold call or stage a template above.
             </div>
           ) : sortedLogs.map((entry) => {
             const ChannelIcon = entry.channel === 'voice' ? PhoneCall : entry.channel === 'sms_whatsapp' ? MessageSquare : Mail;
             const confirmed = Boolean(tier3ConfirmedById[entry.id]);
             return (
-              <article key={entry.id} className="rounded-2xl bg-black/50 border border-white/12 p-3 space-y-2">
-                <div className="flex flex-wrap items-center justify-between gap-1.5 text-[10px]">
+              <article key={entry.id} className="rounded-2xl bg-surface border border-line p-3 space-y-2">
+                <div className="flex flex-wrap items-center justify-between gap-1.5 text-[11px]">
                   <div className="flex items-center gap-1.5">
-                    <span className="inline-flex items-center gap-1 rounded-full bg-white/10 px-2 py-0.5 font-semibold text-zinc-200">
-                      <ChannelIcon className="h-3 w-3 text-amber-400" /> {entry.channel}
+                    <span className="inline-flex items-center gap-1 rounded-full bg-ink/[0.06] px-2 py-0.5 font-semibold text-ink">
+                      <ChannelIcon className="h-3 w-3 text-ink-soft" /> {entry.channel}
                     </span>
-                    <span className={`rounded-full px-2 py-0.5 font-bold ${entry.autonomyTier === 3 ? 'bg-rose-500/20 text-rose-200' : entry.autonomyTier === 2 ? 'bg-sky-500/20 text-sky-200' : 'bg-emerald-500/20 text-emerald-200'}`}>
+                    <span className={`rounded-full px-2 py-0.5 font-bold ${entry.autonomyTier === 3 ? 'bg-rose-100 text-rose-800' : entry.autonomyTier === 2 ? 'bg-sky-100 text-sky-800' : 'bg-emerald-100 text-emerald-800'}`}>
                       Tier {entry.autonomyTier}
                     </span>
                   </div>
@@ -219,40 +219,40 @@ export const ConciergeCommsDrawer = React.memo(function ConciergeCommsDrawer() {
                   </span>
                 </div>
                 <div>
-                  <div className="font-semibold text-white">{entry.subject}</div>
-                  <div className="text-[10.5px] text-zinc-400">To: {entry.recipientName}</div>
-                  <p className="text-[10.5px] text-zinc-300 mt-1 line-clamp-2">{entry.body}</p>
+                  <div className="font-semibold text-ink">{entry.subject}</div>
+                  <div className="text-[12px] text-muted">To: {entry.recipientName}</div>
+                  <p className="text-[12px] text-ink-soft mt-1 line-clamp-2">{entry.body}</p>
                 </div>
                 {entry.multilingualCard && (
-                  <div className="flex flex-wrap gap-1 text-[9.5px] font-mono-tabular">
+                  <div className="flex flex-wrap gap-1 text-[11px] font-mono-tabular">
                     {Object.keys(entry.multilingualCard.languages).map((lang) => (
-                      <span key={lang} className="rounded bg-amber-400/15 border border-amber-400/30 px-1.5 py-0.5 text-amber-200">{lang}</span>
+                      <span key={lang} className="rounded bg-ink/[0.07] border border-line-strong px-1.5 py-0.5 text-ink">{lang}</span>
                     ))}
                   </div>
                 )}
                 {entry.status === 'staged_tier2_1tap' && (
                   <button type="button" onClick={() => approveTier2Comm(entry.id)}
-                    className="rounded-full bg-[#F59E0B] hover:bg-amber-400 text-[#090A0F] font-semibold px-3 py-1 text-[11px] cursor-pointer"
+                    className="btn-glass rounded-full px-3 py-1 text-[12px] cursor-pointer"
                   >
                     Send (Tier 2)
                   </button>
                 )}
                 {entry.status === 'blocked_tier3_gate' && (
-                  <div className="rounded-xl bg-rose-500/10 border border-rose-400/35 p-2.5 space-y-2">
-                    <div className="flex items-center gap-1.5 text-[10.5px] font-semibold text-rose-200">
-                      <ShieldAlert className="h-3.5 w-3.5 text-rose-400" /> Hard Tier 3 Human Gate
+                  <div className="rounded-xl bg-rose-50 border border-rose-300 p-2.5 space-y-2">
+                    <div className="flex items-center gap-1.5 text-[12px] font-semibold text-rose-800">
+                      <ShieldAlert className="h-3.5 w-3.5 text-rose-700" /> Hard Tier 3 Human Gate
                       {entry.financialCommitmentUsd ? ` · $${entry.financialCommitmentUsd}` : ''}
                       {entry.cancelsPnr ? ' · Cancels PNR' : ''}
                     </div>
-                    <label className="flex items-center gap-2 text-[10.5px] text-zinc-200 cursor-pointer">
+                    <label className="flex items-center gap-2 text-[12px] text-ink cursor-pointer">
                       <input type="checkbox" checked={confirmed}
                         onChange={(e) => setTier3ConfirmedById((prev) => ({ ...prev, [entry.id]: e.target.checked }))}
-                        className="accent-amber-400 h-3.5 w-3.5"
+                        className="accent-coral h-3.5 w-3.5"
                       />
                       I explicitly authorize this financial/PNR commitment
                     </label>
                     <button type="button" disabled={!confirmed} onClick={() => handleAuthorizeTier3(entry.id)}
-                      className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-[11px] font-semibold ${confirmed ? 'bg-[#F59E0B] hover:bg-amber-400 text-[#090A0F] cursor-pointer' : 'bg-white/10 text-zinc-500 cursor-not-allowed'}`}
+                      className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-[12px] font-semibold ${confirmed ? 'bg-on hover:bg-on text-on-ink cursor-pointer' : 'bg-ink/[0.06] text-muted cursor-not-allowed'}`}
                     >
                       <Lock className="h-3 w-3" /> Authorize &amp; Send (Tier 3)
                     </button>

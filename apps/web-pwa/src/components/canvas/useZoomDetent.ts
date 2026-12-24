@@ -6,6 +6,7 @@ import {
   stepElasticZoomDetent,
 } from '@oasis/shared';
 import { useSpatialStore } from '../../state/useSpatialStore';
+import { clampCameraToWorld } from './cameraHelpers';
 import { MIN_CAMERA_SCALE, type CameraPhysicsHandle } from './useCameraPhysics';
 import { runViewTransition } from './viewTransitions';
 
@@ -147,11 +148,11 @@ export function useZoomDetent(
       impulseRef.current = 0;
       if (st.zoomDetent.progress > 0) resetDetentVisual();
       const nextScale = step.nextScale;
-      const nextCam = {
+      const nextCam = clampCameraToWorld({
         x: cursorX - focalWorldPoint.x * nextScale,
         y: cursorY - focalWorldPoint.y * nextScale,
         scale: nextScale,
-      };
+      });
       physics.cameraRef.current = nextCam;
       physics.applyGpuTransform(nextCam);
       physics.scheduleStoreSync();
@@ -173,7 +174,7 @@ export function useZoomDetent(
         else useSpatialStore.getState().undoActiveTrip();
         return;
       }
-      if (inInput) return;
+      if (inInput || (e.key === 'Escape' && document.querySelector(':popover-open'))) return;
 
       if (e.key === 'Escape') {
         commandBus.handleEscapePress();

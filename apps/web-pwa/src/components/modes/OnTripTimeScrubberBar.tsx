@@ -8,6 +8,7 @@ import { defaultOfflineVault } from '../../pwa/offlineVault';
 import { useTripRegistryStore } from '../../runtime/tripRegistry';
 import { useLayer5Store } from '../../state/useLayer5Store';
 import { useSpatialStore } from '../../state/useSpatialStore';
+import { HudMenu, closeHudMenu } from '../hud/HudMenu';
 
 function resolvePlayheadMs(segments: readonly TripSegment[], offsetMin: number): number {
   const realNow = Date.now();
@@ -76,7 +77,7 @@ export const OnTripTimeScrubberBar = React.memo(function OnTripTimeScrubberBar()
   if (viewMode !== 'on_trip') return null;
 
   const activeSeg = timeline.segments.find((s) => s.segmentId === (timeline.activeSegmentId ?? timeline.nextUpSegmentId)) ?? timeline.segments[0];
-  const offsetLabel = offsetMin === 0 ? 'LIVE NOW' : offsetMin > 0 ? `+${offsetMin}m` : `${offsetMin}m`;
+  const offsetLabel = `${offsetMin < 0 ? '−' : '+'}${Math.floor(Math.abs(offsetMin) / 60)}h ${Math.abs(offsetMin) % 60}m`;
 
   const handleSlotFiller = (gap: ScheduleGapWindow, itemId: string) => {
     const target = items.find((i) => i.id === itemId);
@@ -87,79 +88,82 @@ export const OnTripTimeScrubberBar = React.memo(function OnTripTimeScrubberBar()
       apply: () => useSpatialStore.setState((s) => ({ tripSegments: next, historyRevision: s.historyRevision + 1 })),
       revert: () => useSpatialStore.setState((s) => ({ tripSegments: prev, historyRevision: s.historyRevision + 1 })),
     });
-    setToast(`Slotted "${target.title}" into ${gap.gapMinutes}m open window`);
+    setToast(`Added "${target.title}" to your free time`);
     setGapsOpen(false);
   };
 
   return (
     <section aria-label="On-Trip Live Time Scrubber and Disruption Controls" data-testid="ontrip-time-scrubber"
-      className="fixed top-14 left-2.5 right-2.5 z-28 pointer-events-auto rounded-2xl bg-[#12141C]/90 backdrop-blur-2xl border border-white/12 px-3.5 py-2 shadow-[0_18px_48px_rgba(0,0,0,0.65)] text-[11.5px]"
+      className="fixed top-(--hud-top) left-2.5 right-2.5 z-28 pointer-events-auto rounded-2xl bg-surface backdrop-blur-2xl border border-line px-3.5 py-2 shadow-panel text-[13px]"
     >
       <div className="flex flex-wrap items-center justify-between gap-2.5">
         <div className="flex items-center gap-2 min-w-[240px] flex-1">
           <button type="button" onClick={() => setOnTripNowOffsetMin(0)}
-            className="inline-flex items-center gap-1.5 rounded-full bg-amber-400 px-2.5 py-1 text-[10.5px] font-bold text-[#090A0F] shadow-[0_0_18px_rgba(245,158,11,0.55)] cursor-pointer shrink-0"
-          ><span className="h-2 w-2 rounded-full bg-[#090A0F] animate-pulse" /> Now ({offsetLabel})</button>
+            className="btn-glass inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[12px] shadow-glow cursor-pointer shrink-0"
+          ><span className="h-2 w-2 rounded-full bg-surface animate-pulse" /> {offsetMin === 0 ? 'Now' : `${offsetLabel} · back to now`}</button>
           <input type="range" aria-label="On-Trip time offset minutes" min={-120} max={480} step={5} value={offsetMin}
-            onChange={(e) => setOnTripNowOffsetMin(Number(e.target.value))} className="w-full max-w-[210px] accent-amber-400 cursor-pointer"
+            onChange={(e) => setOnTripNowOffsetMin(Number(e.target.value))} className="w-full max-w-[210px] accent-coral cursor-pointer"
           />
           {activeSeg && (
-            <span className="hidden xl:inline-flex items-center gap-1 truncate text-zinc-300 font-mono-tabular">
-              <Clock className="h-3 w-3 text-amber-300 shrink-0" />
-              <strong className="text-white truncate max-w-[165px]">{activeSeg.title}</strong>
-              <span>({activeSeg.status === 'active_now' ? 'NOW' : `in ${activeSeg.countdownMinutes}m`})</span>
+            <span className="hidden xl:inline-flex items-center gap-1 truncate text-ink-soft font-mono-tabular">
+              <Clock className="h-3 w-3 text-ink shrink-0" />
+              <strong className="text-ink truncate max-w-[165px]">{activeSeg.title}</strong>
+              <span>({activeSeg.status === 'active_now' ? 'now' : `in ${activeSeg.countdownMinutes}m`})</span>
             </span>
           )}
         </div>
 
         <div className="flex flex-wrap items-center gap-1.5">
           <button type="button" onClick={() => setGapsOpen((v) => !v)} data-testid="fluid-gap-filler-toggle"
-            className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[10.5px] font-semibold cursor-pointer ${gapsOpen ? 'bg-amber-400 text-[#090A0F] border-amber-300' : 'bg-white/[0.07] text-amber-200 border-amber-400/35 hover:bg-white/12'}`}
-          ><Sparkles className="h-3 w-3" /> Fluid Gaps ({gaps.length})</button>
+            className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[12px] font-semibold cursor-pointer ${gapsOpen ? 'bg-on text-on-ink border-transparent' : 'bg-sunk text-ink border-line hover:bg-line'}`}
+          ><Sparkles className="h-3 w-3" /> Free time ({gaps.length})</button>
 
           <button type="button" onClick={() => setNowLocked(!nowLocked)} data-testid="now-locked-toggle"
-            className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[10.5px] font-semibold cursor-pointer ${nowLocked ? 'bg-amber-400 text-[#090A0F] border-amber-300' : 'bg-white/[0.06] text-zinc-200 border-white/12 hover:text-white'}`}
-          >{nowLocked ? <Lock className="h-3 w-3" /> : <Unlock className="h-3 w-3" />} Now-Locked</button>
+            className={`hidden md:inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[12px] font-semibold cursor-pointer ${nowLocked ? 'bg-on text-on-ink border-transparent' : 'bg-sunk text-ink border-line hover:text-ink'}`}
+          >{nowLocked ? <Lock className="h-3 w-3" /> : <Unlock className="h-3 w-3" />} Just what's next</button>
 
-          <span data-testid="offline-vault-indicator" className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[10.5px] font-mono-tabular ${offlineSimMode ? 'bg-amber-500/20 border-amber-400/50 text-amber-200' : 'bg-emerald-500/15 border-emerald-400/35 text-emerald-200'}`}>
+          <span data-testid="offline-vault-indicator" className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[12px] font-mono-tabular ${offlineSimMode ? 'bg-ink/[0.07] border-ink/50 text-ink' : 'bg-emerald-100 border-emerald-300 text-emerald-800'}`}>
             {offlineSimMode ? <WifiOff className="h-3 w-3" /> : <Database className="h-3 w-3" />}
-            {offlineSimMode ? `Offline Vault (${vaultCachedCount})` : `Vault Cached (${vaultCachedCount})`}
+            {offlineSimMode ? `Offline, ${vaultCachedCount} saved` : `${vaultCachedCount} saved offline`}
           </span>
 
-          <div className="flex items-center gap-1 rounded-full bg-rose-500/10 border border-rose-400/30 px-1.5 py-0.5">
+          <HudMenu id="ontrip-changed-menu" label="Something changed?" testId="ontrip-changed-btn" className="w-52"
+            trigger="Something changed?"
+            triggerClassName="rounded-full bg-rose-50 hover:bg-rose-100 border border-rose-300 px-2.5 py-1 text-[12px] font-semibold text-rose-800 cursor-pointer"
+          >
             {([
-              ['flight_delay', 165, 'Flight +2h45m', Plane],
-              ['weather_washout', 120, 'Kona Storm', CloudRain],
-              ['venue_closure', 120, 'Venue Closed', AlertTriangle],
-              ['pace_slip', 40, '40m Pace Slip', Zap],
+              ['flight_delay', 165, 'Flight late', Plane],
+              ['weather_washout', 120, 'Bad weather', CloudRain],
+              ['venue_closure', 120, 'Place closed', AlertTriangle],
+              ['pace_slip', 40, 'Running late', Zap],
             ] as const).map(([kind, mins, label, Icon]) => (
-              <button key={kind} type="button" onClick={() => triggerDisruption(kind, mins)}
-                className="inline-flex items-center gap-1 rounded-full bg-black/45 hover:bg-rose-500/25 px-2 py-0.5 text-[10px] font-semibold text-rose-200 cursor-pointer"
-              ><Icon className="h-2.5 w-2.5 text-rose-300" /> {label}</button>
+              <button key={kind} type="button" onClick={(e) => { closeHudMenu(e); triggerDisruption(kind, mins); }}
+                className="flex w-full items-center gap-2 rounded-xl px-2 py-2 text-left text-[14px] font-medium hover:bg-sunk cursor-pointer"
+              ><Icon className="h-4 w-4 text-rose-700" /> {label}</button>
             ))}
-          </div>
+          </HudMenu>
         </div>
       </div>
 
       {gapsOpen && (
-        <div data-testid="gap-filler-popover" className="mt-2.5 rounded-xl bg-[#090A0F]/95 border border-white/12 p-3 space-y-2">
-          {gaps.length === 0 ? <div className="text-zinc-400 text-[11px]">No open windows ≥ 60m detected in current itinerary.</div> : gaps.slice(0, 2).map((gap) => (
+        <div data-testid="gap-filler-popover" className="mt-2.5 rounded-xl bg-surface border border-line p-3 space-y-2">
+          {gaps.length === 0 ? <div className="text-muted text-[12px]">No gaps of an hour or more in your plan.</div> : gaps.slice(0, 2).map((gap) => (
             <div key={gap.id} className="space-y-1.5">
-              <div className="text-[11px] font-semibold text-amber-200">{gap.label}</div>
+              <div className="text-[12px] font-semibold text-ink">{gap.label}</div>
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
                 {gap.fillerCandidates.map((cand) => (
-                  <div key={cand.item.id} className="rounded-xl bg-[#12141C]/90 border border-white/12 p-2.5 flex flex-col justify-between gap-2">
+                  <div key={cand.item.id} className="rounded-xl bg-surface border border-line p-2.5 flex flex-col justify-between gap-2">
                     <div>
-                      <div className="font-semibold text-white text-[12px] truncate">{cand.item.title}</div>
-                      <div className="text-[10px] text-zinc-400 font-mono-tabular">{cand.estimatedDurationMin}m slot · {cand.walkMin}m walk · ${cand.item.effectiveCost}</div>
+                      <div className="font-semibold text-ink text-[13px] truncate">{cand.item.title}</div>
+                      <div className="text-[11px] text-muted font-mono-tabular">{cand.estimatedDurationMin} min · {cand.walkMin} min walk · ${cand.item.effectiveCost}</div>
                     </div>
                     <div className="flex items-center gap-1.5">
                       <button type="button" onClick={() => toggleCompareTrayItem(cand.item.id)}
-                        className={`inline-flex items-center gap-1 rounded-lg border px-2 py-1 text-[10px] font-semibold cursor-pointer ${compareTrayIds.includes(cand.item.id) ? 'bg-sky-400 text-[#090A0F] border-sky-300' : 'bg-white/10 text-zinc-200 border-white/12'}`}
-                      ><ArrowLeftRight className="h-2.5 w-2.5" /> + Compare</button>
+                        className={`inline-flex items-center gap-1 rounded-lg border px-2 py-1 text-[11px] font-semibold cursor-pointer ${compareTrayIds.includes(cand.item.id) ? 'bg-sky-400 text-ink border-sky-500' : 'bg-ink/[0.06] text-ink border-line'}`}
+                      ><ArrowLeftRight className="h-2.5 w-2.5" /> Compare</button>
                       <button type="button" onClick={() => handleSlotFiller(gap, cand.item.id)}
-                        className="oasis-amber-btn flex-1 inline-flex items-center justify-center gap-1 rounded-lg px-2 py-1 text-[10px] cursor-pointer"
-                      ><Plus className="h-3 w-3" /> Slot Into Gap</button>
+                        className="btn-primary flex-1 inline-flex items-center justify-center gap-1 rounded-lg px-2 py-1 text-[11px] cursor-pointer"
+                      ><Plus className="h-3 w-3" /> Add here</button>
                     </div>
                   </div>
                 ))}

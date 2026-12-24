@@ -2,6 +2,8 @@ import React, { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, Compass, Layers, Pin, ShieldCheck, X } from 'lucide-react';
 import type { MosaicItem } from '@oasis/shared';
 import { useTripRegistryStore } from '../../runtime/tripRegistry';
+import { cardTint, PHOTO_BTN } from './cardLabels';
+import { DecodedGlassImage } from './DecodedGlassImage';
 import {
   FloorplanSvgTabView,
   Panorama360TabView,
@@ -46,57 +48,70 @@ export const CardLod4Deck = React.memo(function CardLod4Deck({
     return () => el.removeEventListener('wheel', onNativeWheel);
   }, [onBackToLod3]);
 
+  const touring = viewMode !== 'on_trip' && activeTab === 'tour360';
+  const kind = item.floorplan.schemaKind.replace('_', ' ');
+  const floorplanLabel = kind.charAt(0).toUpperCase() + kind.slice(1);
+
   return (
     <div
       ref={overlayRef}
       role="dialog"
       aria-modal="true"
-      aria-label={`${item.title} LOD 4 Spatial Inspection Deck`}
+      aria-label={`${item.title} look around`}
       data-testid="lod4-deck"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#090A0F]/85 backdrop-blur-2xl p-3 sm:p-5"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-night/45 p-3 backdrop-blur-sm sm:p-5"
       onClick={onBackToLod3}
     >
       <div
         data-scroll-isolated="true"
         onClick={(e) => e.stopPropagation()}
-        className="oasis-glass flex h-full max-h-[92vh] w-full max-w-[1320px] flex-col overflow-hidden rounded-[22px] border border-amber-400/35"
+        style={cardTint(item.vertical)}
+        className="on-photo photo-card relative isolate flex h-full w-full max-w-[max(1320px,68vw)] flex-col overflow-hidden rounded-[26px]"
       >
+        {touring ? (
+          <Panorama360TabView item={item} />
+        ) : (
+          <DecodedGlassImage src={item.imageUrl} alt="" fallbackGradient={item.fallbackGradient} widthPx={1320} className="-z-10" />
+        )}
+
         {/* TOP HEADER & 3-TAB BAR */}
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/12 bg-[#090A0F]/75 px-4 py-3">
-          <div className="flex items-center gap-2.5 min-w-0">
+        <div className="pointer-events-none z-20 flex flex-wrap items-start justify-between gap-2 bg-linear-to-b from-[rgb(6_11_16/0.86)] via-[rgb(6_11_16/0.72)] via-60% to-transparent px-4 pb-9 pt-4 [text-shadow:0_1px_3px_rgb(0_0_0/0.6)] *:pointer-events-auto">
+          <div className="flex min-w-0 flex-1 items-start gap-3 sm:flex-initial">
             <button
               type="button"
+              aria-label="Back"
               onClick={onBackToLod3}
-              className="inline-flex items-center gap-1 rounded-full bg-white/10 hover:bg-white/20 px-2.5 py-1 text-[11px] text-zinc-200 cursor-pointer"
+              className="photo-glass inline-flex h-9 items-center gap-1.5 rounded-full px-3.5 text-[13px] font-medium text-ink hover:border-line-strong cursor-pointer"
             >
               <ArrowLeft className="h-3.5 w-3.5" />
-              LOD 3
+              <span className="max-sm:hidden">Back</span>
             </button>
-            <span className="rounded-full bg-amber-400 px-2.5 py-0.5 text-[11px] font-bold text-[#090A0F]">
-              LOD 4 · Inspection Deck
-            </span>
-            <span className="truncate text-[14px] font-semibold text-white">{item.title}</span>
+            <div className="min-w-0">
+              <h2 className="text-[16px] font-medium leading-tight text-ink max-sm:line-clamp-2 sm:truncate sm:text-[21px]">{item.title}</h2>
+              <div className="truncate text-[13px] text-ink-soft">{touring ? 'Virtual tour' : item.location}</div>
+            </div>
           </div>
 
-          <div className="flex items-center gap-1 rounded-full bg-white/[0.06] p-1 border border-white/12">
+          <div className="photo-glass flex items-center gap-1 rounded-full p-1 max-md:order-last max-md:mx-auto">
             {(
               [
-                ['tour360', '1. 360° Panorama', Compass],
-                ['floorplan', `2. ${item.floorplan.schemaKind.replace('_', ' ')}`, Layers],
-                ['dossier', '3. Specs & Policy', ShieldCheck],
+                ['tour360', '360° view', Compass],
+                ['floorplan', floorplanLabel, Layers],
+                ['dossier', 'Details and rules', ShieldCheck],
               ] as const
             ).map(([tabId, label, Icon]) => (
               <button
                 key={tabId}
                 type="button"
+                aria-pressed={activeTab === tabId}
                 onClick={() => setActiveTab(tabId)}
-                className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-medium capitalize transition cursor-pointer ${
+                className={`inline-flex h-7 items-center gap-1.5 whitespace-nowrap rounded-full px-3 text-[13px] font-medium transition cursor-pointer ${
                   activeTab === tabId
-                    ? 'bg-amber-400 text-[#090A0F] font-semibold'
-                    : 'text-zinc-300 hover:text-white'
+                    ? 'bg-on text-on-ink font-semibold'
+                    : 'text-ink-soft hover:text-ink'
                 }`}
               >
-                <Icon className="h-3.5 w-3.5" />
+                <Icon className="h-3.5 w-3.5 max-sm:hidden" strokeWidth={1.5} />
                 {label}
               </button>
             ))}
@@ -106,34 +121,33 @@ export const CardLod4Deck = React.memo(function CardLod4Deck({
             <button
               type="button"
               onClick={onPinSegment}
-              className="oasis-amber-btn inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-[11px] cursor-pointer"
+              className="btn-primary inline-flex h-9 items-center gap-1.5 px-4 text-[13px] cursor-pointer"
             >
               <Pin className="h-3.5 w-3.5" />
-              Pin to TripDock
+              Add to trip
             </button>
             <button
               type="button"
               onClick={onClose}
               aria-label="Close inspection deck"
-              className="rounded-full bg-white/10 p-1.5 text-zinc-200 hover:bg-white/20 cursor-pointer"
+              className={`${PHOTO_BTN} h-9 w-9`}
             >
               <X className="h-4 w-4" />
             </button>
           </div>
         </div>
 
-        {/* ACTIVE TAB CONTENT */}
-        <div className="flex-1 overflow-y-auto oasis-scroll p-5">
-          {viewMode === 'on_trip' ? (
-            <OnTripLod4ExecutionDeckTabs item={item} onClose={onClose} />
-          ) : (
-            <>
-              {activeTab === 'tour360' && <Panorama360TabView item={item} />}
-              {activeTab === 'floorplan' && <FloorplanSvgTabView item={item} />}
-              {activeTab === 'dossier' && <SpecPolicyDossierTabView item={item} />}
-            </>
-          )}
-        </div>
+        {!touring && (
+          <div className="oasis-scroll relative z-20 min-h-0 flex-1 overflow-y-auto p-4 pt-0">
+            {viewMode === 'on_trip' ? (
+              <OnTripLod4ExecutionDeckTabs item={item} onClose={onClose} />
+            ) : activeTab === 'floorplan' ? (
+              <FloorplanSvgTabView item={item} />
+            ) : (
+              <SpecPolicyDossierTabView item={item} />
+            )}
+          </div>
+        )}
       </div>
     </div>
   );

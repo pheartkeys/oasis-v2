@@ -140,4 +140,29 @@ describe('Keyed Multi-Trip Concurrent Runtimes, 7 Archetypes, LRU Cache & Scenar
     const mainReverted = trip.multiDoc.getPublicSnapshot().branches.main;
     expect(mainReverted.segments.some((s) => s.itemId === bridgeHotel.id)).toBe(false);
   });
+
+  it('keeps cards added from the screen when you switch versions or trips', () => {
+    const [maui, tokyo] = useTripRegistryStore.getState().getTripsForActiveUser();
+    const hotel = CATALOG_ITEMS.find((i) => i.id === 'bonvoy-ritz-carlton-maui')!;
+    const onScreen = () => useSpatialStore.getState().tripSegments.map((s) => s.itemId);
+    const before = onScreen();
+
+    useSpatialStore.getState().pinTripSegment(hotel);
+    expect(maui.getActiveBranch().segments.map((s) => s.itemId)).toEqual([...before, hotel.id]);
+
+    // A new version starts from what's on screen, and changing it leaves the main plan alone.
+    const version = useTripRegistryStore.getState().createBranch(maui.tripId, 'Version B')!;
+    expect(onScreen()).toEqual([...before, hotel.id]);
+    useSpatialStore.getState().unpinTripSegment(useSpatialStore.getState().tripSegments.at(-1)!.id);
+    useTripRegistryStore.getState().switchBranch(maui.tripId, 'main');
+    expect(onScreen()).toEqual([...before, hotel.id]);
+    useTripRegistryStore.getState().switchBranch(maui.tripId, version.branchId);
+    expect(onScreen()).toEqual(before);
+
+    useTripRegistryStore.getState().switchBranch(maui.tripId, 'main');
+    useTripRegistryStore.getState().switchTrip(tokyo.tripId);
+    expect(tokyo.getActiveBranch().segments.some((s) => s.itemId === hotel.id)).toBe(false);
+    useTripRegistryStore.getState().switchTrip(maui.tripId);
+    expect(onScreen()).toEqual([...before, hotel.id]);
+  });
 });

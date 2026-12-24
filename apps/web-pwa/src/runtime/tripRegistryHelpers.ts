@@ -9,7 +9,9 @@ import {
 } from '@oasis/shared';
 import { useGestureStore } from '../state/useGestureStore';
 import { useSpatialStore } from '../state/useSpatialStore';
+import { isHorizonItem, listHorizonBatches, withHorizon, type LayoutSettings } from '../hooks/horizonLayout';
 import { tripLayoutLruCache } from './lruLayoutCache';
+import { parseTripDates } from './tripDates';
 import { TripRuntime, type ScenarioBranchComparison } from './tripRuntime';
 import { buildStarterTripsForUser, DEMO_USER_ACCOUNTS } from './tripSeeds';
 
@@ -40,30 +42,41 @@ export function saveActiveSpatialState(rt: TripRuntime | undefined): void {
   rt.committedScale = sp.committedScale;
   rt.lodStage = sp.lodStage;
   rt.saliencePolicy = sp.saliencePolicy;
+  rt.horizonItems = sp.items.filter(isHorizonItem);
   rt.shortlistIds = [...useGestureStore.getState().getShortlistIds(rt.tripId)];
   tripLayoutLruCache.set(rt.tripId, sp.layout);
 }
 
 export function projectRuntime(rt: TripRuntime): { fromCache: boolean } {
   const cached = tripLayoutLruCache.get(rt.tripId);
+  const { items, density } = useSpatialStore.getState();
+  const settings: LayoutSettings = {
+    xAxis: rt.xAxis,
+    yAxis: rt.yAxis,
+    effectiveCostMode: rt.effectiveCostMode,
+    searchMode: rt.searchMode,
+    filters: rt.partnerScope === 'member_portfolio_only' ? { ...rt.filters, rings: [1, 2] } : rt.filters,
+    eliminatedIds: rt.eliminatedIds,
+    constitution: rt.tripDna.tripConstitution,
+    saliencePolicy: rt.saliencePolicy,
+    density,
+  };
   const layout: TreemapLayoutResult =
     cached ??
-    buildMicroQuantileTreemap({
-      requestId: Date.now(),
-      items: CATALOG_ITEMS,
-      xAxis: rt.xAxis,
-      yAxis: rt.yAxis,
-      effectiveCostMode: rt.effectiveCostMode,
-      searchMode: rt.searchMode,
-      filters: rt.partnerScope === 'member_portfolio_only' ? { ...rt.filters, rings: [1, 2] } : rt.filters,
-      eliminatedIds: rt.eliminatedIds,
-      constitution: rt.tripDna.tripConstitution,
-      saliencePolicy: rt.saliencePolicy,
-    });
+    withHorizon(
+      buildMicroQuantileTreemap({ ...settings, requestId: Date.now(), items: CATALOG_ITEMS }),
+      listHorizonBatches(rt.horizonItems),
+      settings,
+    );
   if (!cached) tripLayoutLruCache.set(rt.tripId, layout);
 
   useSpatialStore.setState({
     activeTripId: rt.tripId,
+    // Cards loaded past the edge belong to one trip; everything else in the catalog is shared.
+    items: rt.horizonItems.length > 0 || items.some(isHorizonItem)
+      ? [...items.filter((i) => !isHorizonItem(i)), ...rt.horizonItems]
+      : items,
+    tripDates: parseTripDates(rt.dates),
     tripDna: rt.tripDna,
     saliencePolicy: rt.saliencePolicy,
     layout,

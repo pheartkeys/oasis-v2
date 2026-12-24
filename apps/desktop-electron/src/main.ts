@@ -103,10 +103,10 @@ function createMainWindow(): void {
     minWidth: 960,
     minHeight: 680,
     show: !isSmoke,
-    backgroundColor: '#090A0F',
+    backgroundColor: '#e4eaf0',
     vibrancy: process.platform === 'darwin' ? 'under-window' : undefined,
     titleBarStyle: 'hiddenInset',
-    trafficLightPosition: process.platform === 'darwin' ? { x: 14, y: 14 } : undefined,
+    trafficLightPosition: process.platform === 'darwin' ? { x: 16, y: 20 } : undefined,
     webPreferences: {
       preload: path.resolve(__dirname, 'preload.cjs'),
       nodeIntegration: false,

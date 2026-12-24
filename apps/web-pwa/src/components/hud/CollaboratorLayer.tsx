@@ -71,11 +71,11 @@ export const CollaboratorLayer = React.memo(function CollaboratorLayer({
               className="pointer-events-none fixed z-25 -translate-x-1 -translate-y-1 transition-all duration-100"
             >
               <div
-                className="h-3 w-3 rounded-full border-2 border-[#090A0F] shadow-lg"
+                className="h-3 w-3 rounded-full border-2 border-surface shadow-lg"
                 style={{ backgroundColor: peer.avatarColor }}
               />
               <span
-                className="ml-2 -mt-1 inline-block rounded-full px-2 py-0.5 text-[10px] font-bold text-[#090A0F] shadow-md whitespace-nowrap"
+                className="ml-2 -mt-1 inline-block rounded-full px-2 py-0.5 text-[11px] font-bold text-ink shadow-md whitespace-nowrap"
                 style={{ backgroundColor: peer.avatarColor }}
               >
                 {peer.displayName} · {peer.currentLod}
@@ -92,18 +92,18 @@ export const CollaboratorLayer = React.memo(function CollaboratorLayer({
             type="button"
             onClick={() => teleport(peer)}
             style={{ left: `${clampedX}px`, top: `${clampedY}px`, borderColor: peer.avatarColor }}
-            className="fixed z-25 -translate-x-1/2 -translate-y-1/2 oasis-glass rounded-full px-2.5 py-1 flex items-center gap-1.5 text-[10.5px] font-semibold text-white cursor-pointer hover:scale-105 transition"
+            className="fixed z-25 -translate-x-1/2 -translate-y-1/2 oasis-glass rounded-full px-2.5 py-1 flex items-center gap-1.5 text-[12px] font-semibold text-ink cursor-pointer hover:scale-105 transition"
           >
             <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: peer.avatarColor }} />
             <span>{peer.displayName}</span>
-            <Navigation className="h-3 w-3 text-amber-300" />
+            <Navigation className="h-3 w-3 text-ink" />
           </button>
         );
       })}
 
       {/* Presenter Teleport / Follow Controls Bar */}
-      <div className="fixed bottom-11 left-1/2 -translate-x-1/2 z-25 oasis-glass rounded-full px-3 py-1 flex items-center gap-2 text-[10.5px]">
-        <span className="text-zinc-400">Live Peers:</span>
+      <div className="fixed top-[calc(var(--hud-top)+3.25rem)] left-1/2 -translate-x-1/2 z-25 oasis-glass-subtle max-w-[92vw] rounded-xl px-3 py-1 flex flex-wrap items-center gap-2 text-[12px]">
+        <span className="text-muted">Here now</span>
         {peers.map((peer) => {
           const following = followingPeerId === peer.peerId;
           return (
@@ -111,7 +111,7 @@ export const CollaboratorLayer = React.memo(function CollaboratorLayer({
               <button
                 type="button"
                 onClick={() => teleport(peer)}
-                className="inline-flex items-center gap-1 rounded-full bg-white/10 hover:bg-white/15 px-2 py-0.5 text-zinc-100 cursor-pointer"
+                className="inline-flex items-center gap-1 rounded-full bg-ink/[0.06] hover:bg-ink/10 px-2 py-0.5 text-ink cursor-pointer"
               >
                 <span className="h-2 w-2 rounded-full" style={{ backgroundColor: peer.avatarColor }} />
                 {peer.displayName}
@@ -121,8 +121,8 @@ export const CollaboratorLayer = React.memo(function CollaboratorLayer({
                 onClick={() => setFollowingPeerId(following ? null : peer.peerId)}
                 className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 font-semibold cursor-pointer ${
                   following
-                    ? 'bg-amber-400 text-[#090A0F]'
-                    : 'bg-white/[0.06] text-zinc-300 hover:text-white'
+                    ? 'bg-on text-on-ink'
+                    : 'bg-sunk text-ink-soft hover:text-ink'
                 }`}
               >
                 {following ? <X className="h-2.5 w-2.5" /> : <Eye className="h-2.5 w-2.5" />}

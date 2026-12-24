@@ -45,28 +45,26 @@ export const CardCommentsBridgePanel = React.memo(function CardCommentsBridgePan
   };
 
   return (
-    <div className="rounded-xl bg-black/45 border border-white/12 p-3 space-y-2.5 text-[11.5px]">
-      <div className="flex items-center justify-between">
-        <span className="font-semibold text-zinc-200 inline-flex items-center gap-1.5">
-          <MessageSquareShare className="h-3.5 w-3.5 text-amber-400" />
-          Card Rationale &amp; Thread Bridge ({comments.length})
-        </span>
-        <span className="rounded-full bg-white/10 px-2 py-0.5 text-[10px] font-mono-tabular text-amber-200">
-          Mirrors ↔ #trip-general
-        </span>
+    <section className="photo-glass space-y-2.5 rounded-[18px] p-4 text-[13px]">
+      <div className="flex items-center justify-between gap-2">
+        <h3 className="cap inline-flex items-center gap-1.5">
+          <MessageSquareShare className="h-3.5 w-3.5" />
+          Notes ({comments.length})
+        </h3>
+        <span className="text-[12px] text-muted">Your group sees these</span>
       </div>
 
       {comments.length > 0 && (
         <div className="max-h-28 overflow-y-auto oasis-scroll space-y-1.5 pr-1">
           {comments.map((cmt) => (
-            <div key={cmt.id} className="rounded-lg bg-white/[0.04] border border-white/8 px-2.5 py-1.5">
-              <div className="flex items-center justify-between text-[10.5px]">
-                <span className="font-semibold text-amber-300">{cmt.authorName}</span>
-                <span className="font-mono-tabular text-zinc-500">
+            <div key={cmt.id} className="rounded-lg bg-sunk border border-line px-2.5 py-1.5">
+              <div className="flex items-center justify-between text-[12px]">
+                <span className="font-semibold text-ink">{cmt.authorName}</span>
+                <span className="font-mono-tabular text-muted">
                   {new Date(cmt.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                 </span>
               </div>
-              <p className="text-zinc-200 leading-snug mt-0.5">{cmt.body}</p>
+              <p className="text-ink leading-snug mt-0.5">{cmt.body}</p>
             </div>
           ))}
         </div>
@@ -77,18 +75,18 @@ export const CardCommentsBridgePanel = React.memo(function CardCommentsBridgePan
           type="text"
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
-          placeholder="Add card note (auto-posts token into #trip-general)..."
+          placeholder="What do you think of this one?"
           aria-label={`Comment on ${item.title}`}
-          className="flex-1 rounded-lg bg-[#12141C] border border-white/15 px-2.5 py-1.5 text-[11.5px] text-white placeholder:text-zinc-500 outline-none"
+          className="photo-field min-w-0 flex-1 rounded-full! px-3.5! placeholder:text-muted"
         />
         <button
           type="submit"
-          className="oasis-amber-btn inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-[11px] cursor-pointer shrink-0"
+          className="btn-glass inline-flex h-9 shrink-0 items-center gap-1.5 px-3.5 text-[13px] cursor-pointer"
         >
-          <Send className="h-3 w-3" />
+          <Send className="h-3.5 w-3.5" />
           Post
         </button>
       </form>
-    </div>
+    </section>
   );
 });

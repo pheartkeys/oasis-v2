@@ -81,10 +81,10 @@ export const VaultGiftCardsTab = React.memo(function VaultGiftCardsTab({ items }
 
   return (
     <div data-testid="vault-gift-cards-tab" className="space-y-4">
-      <form onSubmit={handleAdd} className="rounded-xl bg-black/45 border border-white/12 p-3.5 space-y-2.5">
+      <form onSubmit={handleAdd} className="rounded-xl bg-surface border border-line p-3.5 space-y-2.5">
         <div className="flex items-center justify-between">
-          <span className="text-[11px] font-semibold text-white">Add Travel Gift Card</span>
-          <span className="text-[10px] text-emerald-300 font-semibold">Live Effective Cost Netting</span>
+          <span className="text-[12px] font-semibold text-ink">Add Travel Gift Card</span>
+          <span className="text-[11px] text-emerald-800 font-semibold">Live Effective Cost Netting</span>
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
           <input
@@ -94,7 +94,7 @@ export const VaultGiftCardsTab = React.memo(function VaultGiftCardsTab({ items }
             value={merchant}
             onChange={(e) => setMerchant(e.target.value)}
             placeholder="Merchant (e.g. Marriott, Hyatt, Airbnb)"
-            className="rounded-xl bg-[#090A0F] border border-white/12 px-2.5 py-1.5 text-[11.5px] text-white placeholder:text-zinc-500 outline-none focus:border-amber-400/60"
+            className="rounded-xl bg-surface border border-line px-2.5 py-1.5 text-[13px] text-ink placeholder:text-muted outline-none focus:border-ink"
           />
           <input
             type="number"
@@ -104,7 +104,7 @@ export const VaultGiftCardsTab = React.memo(function VaultGiftCardsTab({ items }
             value={faceValue}
             onChange={(e) => setFaceValue(e.target.value)}
             placeholder="Face Value ($)"
-            className="rounded-xl bg-[#090A0F] border border-white/12 px-2.5 py-1.5 font-mono-tabular text-[11.5px] text-white outline-none"
+            className="rounded-xl bg-surface border border-line px-2.5 py-1.5 font-mono-tabular text-[13px] text-ink outline-none"
           />
           <input
             type="number"
@@ -114,7 +114,7 @@ export const VaultGiftCardsTab = React.memo(function VaultGiftCardsTab({ items }
             value={remainingBalance}
             onChange={(e) => setRemainingBalance(e.target.value)}
             placeholder="Remaining Balance ($)"
-            className="rounded-xl bg-[#090A0F] border border-white/12 px-2.5 py-1.5 font-mono-tabular text-[11.5px] text-emerald-300 outline-none focus:border-emerald-400/60"
+            className="rounded-xl bg-surface border border-line px-2.5 py-1.5 font-mono-tabular text-[13px] text-emerald-800 outline-none focus:border-emerald-500"
           />
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
@@ -125,7 +125,7 @@ export const VaultGiftCardsTab = React.memo(function VaultGiftCardsTab({ items }
             value={maskedCode}
             onChange={(e) => setMaskedCode(e.target.value)}
             placeholder="Masked code (e.g. MRRT-••••-8821)"
-            className="rounded-xl bg-[#090A0F] border border-white/12 px-2.5 py-1.5 font-mono-tabular text-[11.5px] text-white placeholder:text-zinc-500 outline-none"
+            className="rounded-xl bg-surface border border-line px-2.5 py-1.5 font-mono-tabular text-[13px] text-ink placeholder:text-muted outline-none"
           />
           <input
             type="password"
@@ -133,7 +133,7 @@ export const VaultGiftCardsTab = React.memo(function VaultGiftCardsTab({ items }
             value={pin}
             onChange={(e) => setPin(e.target.value)}
             placeholder="Optional PIN (encrypted)"
-            className="rounded-xl bg-[#090A0F] border border-white/12 px-2.5 py-1.5 font-mono-tabular text-[11.5px] text-white placeholder:text-zinc-500 outline-none"
+            className="rounded-xl bg-surface border border-line px-2.5 py-1.5 font-mono-tabular text-[13px] text-ink placeholder:text-muted outline-none"
           />
           <input
             type="date"
@@ -141,7 +141,7 @@ export const VaultGiftCardsTab = React.memo(function VaultGiftCardsTab({ items }
             value={expiresAt}
             onChange={(e) => setExpiresAt(e.target.value)}
             aria-label="Gift card expiration date"
-            className="rounded-xl bg-[#090A0F] border border-white/12 px-2.5 py-1.5 font-mono-tabular text-[11px] text-zinc-200 outline-none"
+            className="rounded-xl bg-surface border border-line px-2.5 py-1.5 font-mono-tabular text-[12px] text-ink outline-none"
           />
         </div>
         <div className="flex justify-end">
@@ -149,7 +149,7 @@ export const VaultGiftCardsTab = React.memo(function VaultGiftCardsTab({ items }
             type="submit"
             disabled={busy}
             data-testid="vault-gc-add-btn"
-            className="inline-flex items-center gap-1 oasis-amber-btn rounded-xl px-3.5 py-1.5 text-[11.5px] font-semibold cursor-pointer disabled:opacity-50"
+            className="inline-flex items-center gap-1 btn-primary rounded-xl px-3.5 py-1.5 text-[13px] font-semibold cursor-pointer disabled:opacity-50"
           >
             <Plus className="h-3.5 w-3.5" /> Add Gift Card &amp; Apply Offset
           </button>
@@ -158,7 +158,7 @@ export const VaultGiftCardsTab = React.memo(function VaultGiftCardsTab({ items }
 
       <div className="space-y-2">
         {items.length === 0 ? (
-          <div className="rounded-xl border border-dashed border-white/12 p-5 text-center text-[11.5px] text-zinc-400">
+          <div className="rounded-xl border border-dashed border-line p-5 text-center text-[13px] text-muted">
             No gift cards stored yet. Add a Marriott, Hyatt, or Airbnb card to reduce canvas Effective Cost live.
           </div>
         ) : (
@@ -168,29 +168,29 @@ export const VaultGiftCardsTab = React.memo(function VaultGiftCardsTab({ items }
               <div
                 key={gc.id}
                 data-testid="vault-gc-row"
-                className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-black/45 border border-white/12 px-3.5 py-2.5"
+                className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-surface border border-line px-3.5 py-2.5"
               >
                 <div className="space-y-1 min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
-                    <Gift className="h-3.5 w-3.5 text-amber-400" />
-                    <span className="font-semibold text-white">{gc.merchant}</span>
-                    <span className="rounded-full bg-emerald-500/20 border border-emerald-400/40 px-2 py-0.5 font-mono-tabular text-[10.5px] font-bold text-emerald-300">
+                    <Gift className="h-3.5 w-3.5 text-ink-soft" />
+                    <span className="font-semibold text-ink">{gc.merchant}</span>
+                    <span className="rounded-full bg-emerald-100 border border-emerald-300 px-2 py-0.5 font-mono-tabular text-[12px] font-bold text-emerald-800">
                       -${gc.remainingBalanceUsd} Effective Cost
                     </span>
-                    <span className="text-[10px] text-zinc-400 font-mono-tabular">
+                    <span className="text-[11px] text-muted font-mono-tabular">
                       Face ${gc.faceValueUsd}
                     </span>
                   </div>
-                  <div className="flex flex-wrap items-center gap-2 text-[10.5px] font-mono-tabular text-zinc-400">
+                  <div className="flex flex-wrap items-center gap-2 text-[12px] font-mono-tabular text-muted">
                     <span>{gc.maskedCode}</span>
                     {exp && (
                       <span
-                        className={`inline-flex items-center gap-1 rounded-full px-1.5 py-0.5 text-[9.5px] ${
+                        className={`inline-flex items-center gap-1 rounded-full px-1.5 py-0.5 text-[11px] ${
                           exp.expired
-                            ? 'bg-rose-500/20 text-rose-200'
+                            ? 'bg-rose-100 text-rose-800'
                             : exp.soon
-                              ? 'bg-amber-400/20 text-amber-200'
-                              : 'bg-white/[0.06] text-zinc-300'
+                              ? 'bg-ink/[0.07] text-ink'
+                              : 'bg-sunk text-ink-soft'
                         }`}
                       >
                         {(exp.expired || exp.soon) && <AlertTriangle className="h-2.5 w-2.5" />}
@@ -204,7 +204,7 @@ export const VaultGiftCardsTab = React.memo(function VaultGiftCardsTab({ items }
                   <button
                     type="button"
                     onClick={() => copySecretWithAutoClear(gc.encryptedPin || gc.maskedCode, `${gc.merchant} code`)}
-                    className="rounded-lg bg-white/10 hover:bg-white/20 p-1.5 text-zinc-200 cursor-pointer"
+                    className="rounded-lg bg-ink/[0.06] hover:bg-ink/10 p-1.5 text-ink cursor-pointer"
                     title="Copy code/PIN (30s auto-clear)"
                   >
                     <Copy className="h-3.5 w-3.5" />
@@ -213,7 +213,7 @@ export const VaultGiftCardsTab = React.memo(function VaultGiftCardsTab({ items }
                     type="button"
                     aria-label={`Delete ${gc.merchant}`}
                     onClick={() => deleteVaultItem(gc.id)}
-                    className="rounded-lg bg-white/[0.06] hover:bg-rose-500/25 p-1.5 text-zinc-400 hover:text-rose-200 cursor-pointer"
+                    className="rounded-lg bg-sunk hover:bg-rose-100 p-1.5 text-muted hover:text-rose-800 cursor-pointer"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
                   </button>

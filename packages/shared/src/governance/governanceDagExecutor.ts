@@ -55,7 +55,7 @@ export function buildLocalTierYResult(req: GovernanceRequest): TierYSpatialSteer
     spatialSteer: { xAxis, yAxis, effectiveCostMode: true, searchMode: 'reflow' },
     needsFrontierEscalation: needsFrontier,
     escalationReason: needsFrontier ? 'Multi-constraint coupling detected by Tier Y classifier' : null,
-    shortReply: `Steered spatial view for "${req.userInput.slice(0, 80)}"`,
+    shortReply: `Best matches for "${req.userInput.slice(0, 80)}"`,
     confidence: needsFrontier ? 0.62 : 0.88,
     hasConstraintConflict: false,
   };

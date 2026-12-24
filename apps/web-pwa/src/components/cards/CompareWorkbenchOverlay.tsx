@@ -2,10 +2,10 @@ import React, { useEffect, useMemo, useRef } from 'react';
 import { ArrowLeftRight, Compass, Pin, Star, X } from 'lucide-react';
 import {
   ABOUND_MAINTENANCE_COST_PER_PT,
-  VERTICAL_LABELS,
   type MosaicItem,
 } from '@oasis/shared';
 import { useSpatialStore } from '../../state/useSpatialStore';
+import { cardTint, MemberPill, PHOTO_BTN, VerticalPill } from './cardLabels';
 import { DecodedGlassImage } from './DecodedGlassImage';
 import { SponsoredCardBadge } from '../marketplace/SponsoredCardBadge';
 
@@ -63,6 +63,7 @@ export const CompareWorkbenchOverlay = React.memo(function CompareWorkbenchOverl
   }, [onExitToGrid]);
 
   if (compared.length < 2) return null;
+  const two = compared.length === 2;
 
   const bestNetCost = Math.min(...compared.map((c) => c.effectiveCost));
   const bestRating = Math.max(...compared.map((c) => c.rating));
@@ -75,65 +76,65 @@ export const CompareWorkbenchOverlay = React.memo(function CompareWorkbenchOverl
     render: (item: MosaicItem) => { text: string; sub?: string; winner?: boolean };
   }> = [
     {
-      label: '1. Net Effective Cost & Fees',
+      label: 'What you pay',
       render: (it) => ({
-        text: `$${it.effectiveCost.toLocaleString()} net`,
-        sub: `Retail $${it.price.toLocaleString()} · Fee $${it.mandatoryLocalFee}`,
+        text: `$${it.effectiveCost.toLocaleString()} after perks`,
+        sub: `List $${it.price.toLocaleString()} · Fee $${it.mandatoryLocalFee}`,
         winner: it.effectiveCost === bestNetCost,
       }),
     },
     {
-      label: '2. Three-Ring / Point Valuation',
+      label: 'With points',
       render: (it) =>
         it.ring === 1 && it.aboundVilla
           ? {
               text: `${it.aboundVilla.sunThuPtsPerNight} / ${it.aboundVilla.friSatPtsPerNight} pts`,
-              sub: `Ring 1 Abound (~$${Math.round(it.aboundVilla.sunThuPtsPerNight * ABOUND_MAINTENANCE_COST_PER_PT)}/nt)`,
+              sub: `Club points, about $${Math.round(it.aboundVilla.sunThuPtsPerNight * ABOUND_MAINTENANCE_COST_PER_PT)} a night`,
               winner: true,
             }
           : it.ring === 2 && it.bonvoyBridge
             ? {
                 text: `${Math.round(it.bonvoyBridge.pointsPerNight / 1000)}k Bonvoy pts`,
-                sub: 'Ring 2 · 5th Night Free + Linked Elite',
+                sub: '5th night free',
               }
             : {
-                text: 'Open-Market Cash',
+                text: 'Cash only',
                 sub: it.perkBadges.slice(0, 2).join(' · '),
               },
     },
     {
-      label: '3. 14d Date-Flex & Refundability',
+      label: 'Best date and refunds',
       render: (it) => {
         const minCurve = Math.min(...it.dateFlexCurve.map((p) => p.price));
         return {
-          text: `Floor $${minCurve.toLocaleString()}`,
-          sub: it.specs.refundable ? 'Refundable flexible rate' : 'Restricted fare',
+          text: `From $${minCurve.toLocaleString()}`,
+          sub: it.specs.refundable ? 'Refundable' : 'Not refundable',
           winner: minCurve === bestFlexMin,
         };
       },
     },
     {
-      label: '4. Location Isochrone & Transit',
+      label: 'Getting around',
       render: (it) => ({
-        text: `${it.miniMap.walkMin}m walk · ${it.miniMap.transitMin}m transit`,
-        sub: `${it.miniMap.driveMin}m drive · ${it.durationHours}h flight`,
+        text: `${it.miniMap.walkMin}min walk · ${it.miniMap.transitMin}min transit`,
+        sub: `${it.miniMap.driveMin}min drive · ${it.durationHours}h flight`,
         winner: it.miniMap.walkMin === bestWalk,
       }),
     },
     {
-      label: '5. Trait Physics & Clearances',
+      label: 'Access and Wi-Fi',
       render: (it) => ({
         text: `${it.traitPhysics.wifiMbps} Mbps · ${it.traitPhysics.stepFreeDoorWidthIn}" door`,
-        sub: `${it.traitPhysics.rollInShower ? 'Roll-in shower' : 'Curbed bath'} · ${it.traitPhysics.cabinPetMaxLbs > 0 ? `Pet ≤${it.traitPhysics.cabinPetMaxLbs}lb` : 'No pets'}`,
+        sub: `${it.traitPhysics.rollInShower ? 'Roll-in shower' : 'Step into bath'} · ${it.traitPhysics.cabinPetMaxLbs > 0 ? `Pet ≤${it.traitPhysics.cabinPetMaxLbs}lb` : 'No pets'}`,
         winner: it.traitPhysics.wifiMbps === bestWifi,
       }),
     },
     {
-      label: '6. Rating & Salience Fit',
+      label: 'Rating and fit',
       render: (it) => {
         const rect = layout.rectsById[it.id];
         return {
-          text: `${it.rating.toFixed(2)}★ · Score ${(rect?.priorityScore ?? it.basePriority).toFixed(2)}`,
+          text: `${it.rating.toFixed(2)}★ · fit ${(rect?.priorityScore ?? it.basePriority).toFixed(2)}`,
           sub: rect?.attributions.slice(0, 2).map((a) => a.label).join(' · ') || it.specs.style,
           winner: it.rating === bestRating,
         };
@@ -146,144 +147,119 @@ export const CompareWorkbenchOverlay = React.memo(function CompareWorkbenchOverl
       ref={overlayRef}
       role="dialog"
       aria-modal="true"
-      aria-label="LOD 3 Compare Workbench Matrix"
+      aria-label="Compare side by side"
       data-testid="compare-workbench"
-      className="fixed inset-0 z-40 flex items-center justify-center bg-[#090A0F]/80 backdrop-blur-xl p-4 sm:p-6"
+      className="fixed inset-0 z-40 flex items-center justify-center bg-night/45 p-4 backdrop-blur-sm sm:p-6"
       onClick={onExitToGrid}
     >
       <div
         data-scroll-isolated="true"
         onClick={(e) => e.stopPropagation()}
-        className="oasis-glass flex max-h-[90vh] w-full max-w-[1160px] flex-col overflow-hidden rounded-[22px]"
+        className={`on-photo quiet-scroll grid max-h-full w-full max-w-[max(1240px,64vw)] gap-3 overflow-y-auto rounded-[26px] ${
+          two ? 'grid-cols-2 lg:grid-cols-[minmax(0,1fr)_25rem_minmax(0,1fr)]' : 'grid-cols-3'
+        }`}
       >
-        {/* HEADER */}
-        <div className="flex items-center justify-between border-b border-white/12 px-5 py-3.5 bg-[#090A0F]/65">
-          <div className="flex items-center gap-2.5">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-sky-400 px-2.5 py-0.5 text-[11px] font-bold text-[#090A0F]">
-              <ArrowLeftRight className="h-3.5 w-3.5" />
-              {overrideTitle ?? `LOD 3 · Compare Matrix (${compared.length})`}
-            </span>
-            <span className="text-[12px] text-zinc-400">
-              Zoom out 1 notch or press Esc to return to LOD 2B Grid
-            </span>
-          </div>
-          <button
-            type="button"
-            onClick={onExitToGrid}
-            aria-label="Exit compare matrix"
-            className="rounded-full bg-white/10 p-1.5 text-zinc-200 hover:bg-white/20 cursor-pointer"
+        {compared.map((item, slotIdx) => (
+          <article
+            key={item.id}
+            style={cardTint(item.vertical)}
+            className={`photo-card relative isolate flex min-h-80 flex-col justify-between overflow-hidden rounded-[26px] ${slotIdx > 0 ? 'lg:order-3' : ''}`}
           >
-            <X className="h-4 w-4" />
-          </button>
-        </div>
-
-        {/* MATRIX BODY */}
-        <div className="flex-1 overflow-y-auto oasis-scroll p-5 space-y-4">
-          <div
-            className="grid gap-3"
-            style={{ gridTemplateColumns: `200px repeat(${compared.length}, minmax(0, 1fr))` }}
-          >
-            <div className="flex flex-col justify-end pb-2 text-[11px] uppercase tracking-wider text-zinc-400 font-semibold">
-              Candidates
+            <DecodedGlassImage src={item.imageUrl} alt={item.title} fallbackGradient={item.fallbackGradient} widthPx={two ? 900 : 640} className="-z-10" />
+            <div className="flex flex-wrap items-center gap-1.5 p-3">
+              <VerticalPill vertical={item.vertical} />
+              <MemberPill item={item} />
+              <span className="inline-flex items-center gap-1 rounded-full bg-chip px-2 py-px text-[12px] font-semibold text-ink">
+                <Star className="h-3 w-3 fill-star text-star" />
+                {item.rating.toFixed(2)}
+              </span>
+              <SponsoredCardBadge itemId={item.id} compact />
             </div>
-            {compared.map((item, slotIdx) => (
-              <div
-                key={item.id}
-                className="rounded-2xl overflow-hidden border border-white/12 bg-black/50 flex flex-col"
-              >
-                <div className="relative h-28 w-full">
-                  <DecodedGlassImage
-                    src={item.imageUrl}
-                    alt={item.title}
-                    fallbackGradient={item.fallbackGradient}
-                  />
-                  <div className="relative z-10 flex h-full flex-col justify-between p-2.5">
-                    <div className="flex items-center justify-between">
-                      <span className="rounded-full bg-[#090A0F]/80 px-2 py-0.5 text-[10px] text-zinc-200 border border-white/12">
-                        {VERTICAL_LABELS[item.vertical]} · R{item.ring}
-                      </span>
-                      <span className="inline-flex items-center gap-0.5 rounded-full bg-[#090A0F]/80 px-2 py-0.5 text-[10px] font-mono-tabular text-amber-300">
-                        <Star className="h-2.5 w-2.5 fill-amber-300" />
-                        {item.rating.toFixed(2)}
-                      </span>
-                    </div>
-                    <div className="truncate text-[13px] font-bold text-white">{item.title}</div>
-                  </div>
-                </div>
-                <div className="p-2.5 space-y-2">
-                  <SponsoredCardBadge itemId={item.id} compact />
-                  {!isOverrideMode && (
-                    <select
-                      aria-label={`Swap candidate ${slotIdx + 1}`}
-                      value={item.id}
-                      onChange={(e) => swapCompareItem(slotIdx, e.target.value)}
-                      className="w-full rounded-lg bg-[#090A0F] border border-white/12 px-2 py-1 text-[11px] text-zinc-200 outline-none"
-                    >
-                      <option value={item.id}>Keep: {item.title}</option>
-                      {swapCandidates
-                        .filter((c) => !compareItemIds.includes(c.id))
-                        .map((cand) => (
-                          <option key={cand.id} value={cand.id}>
-                            Swap → {cand.title}
-                          </option>
-                        ))}
-                    </select>
-                  )}
-                  <div className="grid grid-cols-2 gap-1.5">
-                    <button
-                      type="button"
-                      onClick={() => onInspect360(item.id)}
-                      className="inline-flex items-center justify-center gap-1 rounded-lg bg-white/10 hover:bg-white/15 py-1.5 text-[11px] text-zinc-100 cursor-pointer"
-                    >
-                      <Compass className="h-3 w-3 text-amber-400" /> 360°
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => (isOverrideMode && onSelectOverrideWinner ? onSelectOverrideWinner(item) : onPinWinner(item))}
-                      className="oasis-amber-btn inline-flex items-center justify-center gap-1 rounded-lg py-1.5 text-[11px] cursor-pointer"
-                    >
-                      <Pin className="h-3 w-3" /> {isOverrideMode ? 'Apply Audible' : 'Pin Winner'}
-                    </button>
-                  </div>
-                </div>
+
+            <div className="photo-fade space-y-2 p-2.5 pt-1 sm:p-4 sm:pt-1">
+              <h3 className="text-[15px] font-medium leading-tight text-ink [overflow-wrap:anywhere] sm:text-[21px]">{item.title}</h3>
+              <p className="text-[13px] text-ink-soft">{item.location}</p>
+              <p className="hidden text-[13px] leading-relaxed text-ink-soft lg:line-clamp-3">{item.summary}</p>
+              {!isOverrideMode && (
+                <select
+                  aria-label={`Swap candidate ${slotIdx + 1}`}
+                  value={item.id}
+                  onChange={(e) => swapCompareItem(slotIdx, e.target.value)}
+                  className="photo-field text-[12px]!"
+                >
+                  <option value={item.id}>Keep: {item.title}</option>
+                  {swapCandidates
+                    .filter((c) => !compareItemIds.includes(c.id))
+                    .map((cand) => (
+                      <option key={cand.id} value={cand.id}>
+                        Swap for {cand.title}
+                      </option>
+                    ))}
+                </select>
+              )}
+              <div className="flex flex-wrap gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => onInspect360(item.id)}
+                  className="btn-glass inline-flex h-9 flex-1 items-center justify-center gap-1.5 px-2 text-[13px] cursor-pointer"
+                >
+                  <Compass className="h-3.5 w-3.5" /> 360°
+                </button>
+                <button
+                  type="button"
+                  onClick={() => (isOverrideMode && onSelectOverrideWinner ? onSelectOverrideWinner(item) : onPinWinner(item))}
+                  className="btn-primary inline-flex h-9 flex-1 items-center justify-center gap-1.5 whitespace-nowrap px-2 text-[13px] cursor-pointer"
+                >
+                  <Pin className="h-3.5 w-3.5 max-sm:hidden" /> {isOverrideMode ? 'Use this plan' : 'Add to trip'}
+                </button>
               </div>
-            ))}
+            </div>
+          </article>
+        ))}
+
+        {/* With two cards the answers sit between them; otherwise they run underneath. */}
+        <div
+          className={`photo-glass col-span-full rounded-[26px] bg-[rgb(15_22_29/0.72)]! p-3 sm:p-4 ${two ? 'lg:order-2 lg:col-span-1' : 'order-last'}`}
+        >
+          <div className="sticky top-0 z-10 -mx-3 -mt-3 flex items-center justify-between gap-2 rounded-t-[26px] bg-[rgb(15_22_29/0.92)] px-3 py-3 sm:-mx-4 sm:-mt-4 sm:px-4">
+            <h2 className="inline-flex items-center gap-2 text-[17px] font-medium text-ink">
+              <ArrowLeftRight className="h-4 w-4" strokeWidth={1.5} />
+              {overrideTitle ?? `Compare ${compared.length}`}
+            </h2>
+            <button
+              type="button"
+              onClick={onExitToGrid}
+              aria-label="Exit compare matrix"
+              title="Back to the cards (Esc)"
+              className={PHOTO_BTN}
+            >
+              <X className="h-4 w-4" />
+            </button>
           </div>
 
-          {/* 6 COMPARISON ROWS */}
-          <div className="space-y-2">
-            {rows.map((row) => (
-              <div
-                key={row.label}
-                className="grid gap-3 items-stretch"
-                style={{ gridTemplateColumns: `200px repeat(${compared.length}, minmax(0, 1fr))` }}
-              >
-                <div className="flex items-center rounded-xl bg-white/[0.04] border border-white/10 px-3 py-2 text-[11px] font-semibold text-zinc-300">
-                  {row.label}
-                </div>
+          {rows.map((row) => (
+            <div key={row.label} role="group" aria-label={row.label} className="mt-2 border-t border-line pt-2">
+              <div className="cap text-center">{row.label}</div>
+              <div className="mt-1 grid gap-1.5" style={{ gridTemplateColumns: `repeat(${compared.length}, minmax(0, 1fr))` }}>
                 {compared.map((item) => {
                   const cell = row.render(item);
                   return (
                     <div
-                      key={`${row.label}-${item.id}`}
-                      className={`rounded-xl px-3 py-2 border ${
-                        cell.winner
-                          ? 'bg-emerald-500/12 border-emerald-400/40'
-                          : 'bg-black/40 border-white/10'
-                      }`}
+                      key={item.id}
+                      className={`rounded-xl border px-2 py-1 text-center ${cell.winner ? 'border-emerald-700/60 bg-emerald-50' : 'border-transparent'}`}
                     >
-                      <div className="text-[12px] font-semibold font-mono-tabular text-white">
+                      <span className="sr-only">{item.title}: </span>
+                      <div className="font-mono-tabular text-[13px] font-semibold text-ink">
                         {cell.text}
+                        {cell.winner && <span className="sr-only"> (best)</span>}
                       </div>
-                      {cell.sub && (
-                        <div className="mt-0.5 text-[10.5px] text-zinc-400 truncate">{cell.sub}</div>
-                      )}
+                      {cell.sub && <div className="text-[12px] leading-snug text-muted">{cell.sub}</div>}
                     </div>
                   );
                 })}
               </div>
-            ))}
-          </div>
+            </div>
+          ))}
         </div>
       </div>
     </div>

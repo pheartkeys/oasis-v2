@@ -80,13 +80,13 @@ export const useLayer5Store = create<Layer5StoreState>((set, get) => {
       const tid = activeTripId(), user = useTripRegistryStore.getState().getActiveUser();
       const rec = createSurprisePlan({ itemId: item.id, title: item.title, organizerId: user.id, hiddenFromUserIds });
       patchCtx(tid, (c) => ({ ...c, surprises: [rec, ...c.surprises] }));
-      useSpatialStore.getState().setToast(`+surprise_element masked from ${hiddenFromUserIds.length} traveler(s)`);
+      useSpatialStore.getState().setToast(`Hidden from ${hiddenFromUserIds.length} ${hiddenFromUserIds.length === 1 ? 'person' : 'people'} until you reveal it`);
       return rec;
     },
 
     revealSurprise: (surpriseId) => {
       patchCtx(activeTripId(), (c) => ({ ...c, surprises: c.surprises.map((s) => (s.id === surpriseId ? revealSurprisePlan(s) : s)) }));
-      useSpatialStore.getState().setToast('Surprise revealed across canvas & TripDock');
+      useSpatialStore.getState().setToast('Surprise revealed to everyone');
     },
 
     recordFairnessDay: (winnerIds, concedingIds) => {
@@ -162,7 +162,7 @@ export const useLayer5Store = create<Layer5StoreState>((set, get) => {
       svc.comms.simulateHumanAgentAnswered(entryId);
       const entries = svc.comms.listEntries(tid);
       patchCtx(tid, (c) => ({ ...c, commsLogs: entries }));
-      useSpatialStore.getState().setToast('Live Human Agent Connected — 1-Tap "Take Over Call" ready');
+      useSpatialStore.getState().setToast('A person has answered. Tap "Take over the call"');
       persistCommsDesktop(tid, entries);
     },
 
@@ -171,7 +171,7 @@ export const useLayer5Store = create<Layer5StoreState>((set, get) => {
       svc.comms.takeOverCall(entryId, user.name);
       const entries = svc.comms.listEntries(tid);
       patchCtx(tid, (c) => ({ ...c, commsLogs: entries }));
-      useSpatialStore.getState().setToast(`Warm transfer live — ${user.name} connected to vendor agent`);
+      useSpatialStore.getState().setToast(`${user.name} is on the call`);
       persistCommsDesktop(tid, entries);
     },
 
@@ -226,7 +226,7 @@ export const useLayer5Store = create<Layer5StoreState>((set, get) => {
       }
       patchCtx(tid, (c) => ({ ...c, activeDisruption: bundle, commsLogs: getServices(tid).comms.listEntries(tid) }));
       set({ audibleDrawerOpen: true });
-      sp.setToast(`CRISIS TRIAGE: ${bundle.headline} — 2 Pre-Solved Audibles ready`);
+      sp.setToast(`${bundle.headline}. Two plans are ready`);
       return bundle;
     },
 
@@ -255,7 +255,7 @@ export const useLayer5Store = create<Layer5StoreState>((set, get) => {
       useSpatialStore.setState({ tripSegments: res.updatedSegments });
       patchCtx(tid, (c) => ({ ...c, activeDisruption: null, audibleCompareItems: null, pendingTier3Audible: null }));
       set({ audibleDrawerOpen: false });
-      useSpatialStore.getState().setToast(`Applied ${audible.title} (${res.updatedSegments.length} segments synced)`);
+      useSpatialStore.getState().setToast(`Plan changed: ${audible.title}`);
       return { applied: true };
     },
 
@@ -291,7 +291,7 @@ export const useLayer5Store = create<Layer5StoreState>((set, get) => {
       else if (match.action === 'apply_audible') get().applyAudibleOption(match.params.audibleId as 'audible_a' | 'audible_b');
       else if (match.action === 'compare_audibles') get().openAudibleCompareMatrix();
       else if (match.action === 'trigger_scout') useLayer4Store.getState().setScoutPipOpen(true);
-      sp.setToast(`Reflex Voice (${match.latencyMs.toFixed(1)}ms): ${match.matchedPhrase}`);
+      sp.setToast(`Heard: ${match.matchedPhrase}`);
       return match;
     },
   };

@@ -111,7 +111,7 @@ describe('6-Stage LOD Hysteresis, 4–6 Card Floor, Elastic Detents, Monotonic S
 
   it('routes boundary/tray overscroll detents to LOD 3-Compare, interior to LOD 3-Focus -> LOD 4, and exits in 1 notch', () => {
     const rects = Object.values(layout.rectsById);
-    const sample = rects.find((r) => r.tileX === 1 && r.tileY === 1 && r.microCol === 2 && r.microRow === 2)!;
+    const sample = rects.find((r) => r.tileX === 1 && r.tileY === 1 && r.microCol === 0 && r.microRow === 0)!;
 
     // Interior reticle -> Focus
     const centerPt = { x: sample.x + sample.width * 0.5, y: sample.y + sample.height * 0.5 };

@@ -34,6 +34,7 @@ interface WidgetCandidateSpec {
   computeSignal: (item: MosaicItem, ctx?: { viewMode?: ViewMode; subTriggers?: readonly SubTriggerId[] }) => number;
 }
 
+/** `pixelHeightCost` is the height each widget really takes in the browser. Measure again if a widget's design changes. */
 const WIDGET_SPECS: readonly WidgetCandidateSpec[] = [
   {
     id: 'AttributionSteeringBar',
@@ -60,14 +61,14 @@ const WIDGET_SPECS: readonly WidgetCandidateSpec[] = [
   {
     id: 'DateFlexSparkline',
     minLod: 'LOD 2A',
-    pixelHeightCost: 52,
+    pixelHeightCost: 60,
     minWidthPx: 230,
     computeSignal: (item) => (item.dateFlexCurve.length >= 7 ? 0.94 : 0),
   },
   {
     id: 'DualValuationLedger',
     minLod: 'LOD 2B',
-    pixelHeightCost: 34,
+    pixelHeightCost: 28,
     minWidthPx: 240,
     computeSignal: (item) => {
       const savings = item.price - item.effectiveCost;
@@ -77,7 +78,7 @@ const WIDGET_SPECS: readonly WidgetCandidateSpec[] = [
   {
     id: 'TraitPhysicsRow',
     minLod: 'LOD 2B',
-    pixelHeightCost: 30,
+    pixelHeightCost: 28,
     minWidthPx: 240,
     computeSignal: (item) => {
       const bonus =
@@ -90,49 +91,67 @@ const WIDGET_SPECS: readonly WidgetCandidateSpec[] = [
   {
     id: 'MiniNeighborhoodMap',
     minLod: 'LOD 2B',
-    pixelHeightCost: 72,
+    pixelHeightCost: 80,
     minWidthPx: 260,
     computeSignal: (item) => (item.miniMap ? 0.88 : 0),
   },
+  // On a trip the pass comes first, then allergy (if severe), taxi and villa notes, ahead of planning details.
   {
     id: 'OnTripQrPass',
     minLod: 'LOD 2A',
-    pixelHeightCost: 58,
+    pixelHeightCost: 92,
     minWidthPx: 210,
     onTripOnly: true,
-    computeSignal: (_item, ctx) => (ctx?.viewMode === 'on_trip' ? 3.2 : 0),
+    computeSignal: (_item, ctx) => (ctx?.viewMode === 'on_trip' ? 5.1 : 0),
   },
   {
     id: 'LocalLanguageTaxiCard',
     minLod: 'LOD 2B',
-    pixelHeightCost: 46,
-    minWidthPx: 220,
+    pixelHeightCost: 176,
+    minWidthPx: 300,
     onTripOnly: true,
-    computeSignal: (_item, ctx) => (ctx?.viewMode === 'on_trip' ? 2.5 : 0),
+    computeSignal: (_item, ctx) => (ctx?.viewMode === 'on_trip' ? 8.8 : 0),
   },
   {
     id: 'MultilingualAllergyCard',
     minLod: 'LOD 2B',
-    pixelHeightCost: 44,
+    pixelHeightCost: 132,
     minWidthPx: 220,
     onTripOnly: true,
     computeSignal: (_item, ctx) =>
       ctx?.viewMode === 'on_trip'
         ? ctx.subTriggers?.includes('severe_food_allergy')
-          ? 2.4
-          : 1.4
+          ? 7.2
+          : 4.2
         : 0,
   },
   {
     id: 'MvcVillaUtilityNote',
     minLod: 'LOD 2B',
-    pixelHeightCost: 34,
+    pixelHeightCost: 120,
     minWidthPx: 220,
     onTripOnly: true,
     computeSignal: (item, ctx) =>
-      ctx?.viewMode === 'on_trip' && (item.ring === 1 || Boolean(item.aboundVilla)) ? 2.0 : 0,
+      ctx?.viewMode === 'on_trip' && (item.ring === 1 || Boolean(item.aboundVilla)) ? 5.5 : 0,
   },
 ];
+
+/** Room inside a detailed card's text area for padding, title, location, price and the trip button. */
+const PANEL_TEXT_PX = 84;
+/** Wide cards also carry their labels there, and give the location its own line. */
+const PANEL_LABELS_PX = 56;
+
+/** Splits a detailed card into a clear stretch of photo and a text area on the photo's fade; wide cards put the text on the left. */
+export function computeCardFrame(widthPx: number, heightPx: number) {
+  const photoBeside = widthPx >= 420 && widthPx / Math.max(1, heightPx) >= 1.6;
+  const photoPx = photoBeside ? Math.round(widthPx * 0.42) : Math.max(72, Math.round(heightPx * 0.38));
+  return {
+    photoBeside,
+    photoPx,
+    panelWidthPx: photoBeside ? widthPx - photoPx : widthPx,
+    panelHeightPx: photoBeside ? heightPx : heightPx - photoPx,
+  };
+}
 
 /**
  * Sub-Card Pixel-Knapsack Solver:
@@ -147,12 +166,9 @@ export function allocateCardWidgets(
   policy: EnclaveSanitizedPolicy,
   options?: { archetypeId?: UserArchetypeId; viewMode?: ViewMode; subTriggers?: readonly SubTriggerId[] },
 ): WidgetAllocationResult {
-  const horizontalChromePx = 20;
-  // Reserve header badge bar + title/location + rating/price footer + card padding
-  const verticalChromePx = lodStage === 'LOD 2B' ? 148 : 136;
-
-  const usableWidthPx = Math.max(0, Math.floor(screenW - horizontalChromePx));
-  const usableHeightPx = Math.max(0, Math.floor(screenH - verticalChromePx));
+  const frame = computeCardFrame(screenW, screenH);
+  const usableWidthPx = Math.max(0, Math.floor(frame.panelWidthPx - 24));
+  const usableHeightPx = Math.max(0, Math.floor(frame.panelHeightPx - PANEL_TEXT_PX - (frame.photoBeside ? PANEL_LABELS_PX : 0)));
 
   if (lodStage === 'LOD 0' || lodStage === 'LOD 1' || usableHeightPx < 24 || usableWidthPx < 180) {
     return {

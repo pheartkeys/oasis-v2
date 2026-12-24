@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { ArrowLeft, ArrowRight, Compass, Eye, KeyRound, Sparkles, UserCheck, X } from 'lucide-react';
 import {
-  ARCHETYPE_REGISTRY, BUILTIN_PARTNER_CARTRIDGES,
+  ARCHETYPE_REGISTRY, AXIS_META, BUILTIN_PARTNER_CARTRIDGES,
   type ByosProviderId, type OnboardingWizardStepId, type UserArchetypeId,
 } from '@oasis/shared';
 import { OptInConsentToggles } from '../../pages/public/OptInConsentCenter';
@@ -25,7 +25,7 @@ const SEEDED_WORKSPACES = [
   { title: 'Tokyo Bleisure Sprint', destination: 'Shibuya & Ginza, Tokyo' },
 ] as const;
 const STEP_LABELS: Record<OnboardingWizardStepId, string> = {
-  1: 'Archetype', 2: 'BYOS & Cartridges', 3: 'Opt-In Consent', 4: 'First Trip',
+  1: 'You', 2: 'Accounts', 3: 'Privacy', 4: 'First trip',
 };
 
 export const OnboardingWizard = React.memo(function OnboardingWizard() {
@@ -80,7 +80,7 @@ export const OnboardingWizard = React.memo(function OnboardingWizard() {
       return;
     }
     addSimulatedAccount({ provider, label: `${label} CLI`, authMode: 'oauth' });
-    setToast(`Enabled ${label} CLI in BYOS pool`);
+    setToast(`Using ${label} as your assistant`);
   };
 
   const handleToggleAwardWallet = () => {
@@ -104,27 +104,27 @@ export const OnboardingWizard = React.memo(function OnboardingWizard() {
   return (
     <div
       role="dialog" aria-modal="true" aria-label="Oasis Onboarding Wizard" data-testid="onboarding-wizard"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#090A0F]/82 backdrop-blur-xl p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-ink/35 backdrop-blur-sm p-4"
     >
       <div
         data-scroll-isolated="true"
-        className="oasis-glass w-full max-w-[780px] max-h-[88vh] flex flex-col rounded-[26px] border border-white/15 overflow-hidden"
+        className="oasis-glass w-full max-w-[780px] max-h-[88vh] flex flex-col rounded-[26px] border border-line-strong overflow-hidden"
       >
-        <div className="px-6 py-4 border-b border-white/10 flex flex-wrap items-center justify-between gap-3">
+        <div className="px-6 py-4 border-b border-line flex flex-wrap items-center justify-between gap-3">
           <div className="space-y-0.5">
-            <div className="flex items-center gap-2 text-[10.5px] font-mono-tabular text-amber-300">
+            <div className="flex items-center gap-2 text-[12px] font-mono-tabular text-ink">
               <Sparkles className="h-3.5 w-3.5" />
-              <span>Setup Wizard · Step {step} of 4 · {STEP_LABELS[step]}</span>
+              <span>Step {step} of 4: {STEP_LABELS[step]}</span>
             </div>
-            <h2 className="text-[17px] font-bold text-white">Configure Your 4D Travel OS</h2>
+            <h2 className="text-[17px] font-bold text-ink">Set up Oasis</h2>
           </div>
           <div className="flex items-center gap-2">
             <button type="button" data-testid="wizard-skip-btn" onClick={skipWizard}
-              className="rounded-full bg-white/[0.06] hover:bg-white/15 border border-white/12 px-3 py-1.5 text-[11.5px] text-zinc-300 cursor-pointer">
-              Skip Setup
+              className="rounded-full bg-sunk hover:bg-ink/10 border border-line px-3 py-1.5 text-[13px] text-ink-soft cursor-pointer">
+              Skip
             </button>
             <button type="button" onClick={skipWizard} aria-label="Close onboarding wizard"
-              className="rounded-full bg-white/10 hover:bg-white/20 p-1.5 text-zinc-200 cursor-pointer">
+              className="rounded-full bg-ink/[0.06] hover:bg-ink/10 p-1.5 text-ink cursor-pointer">
               <X className="h-4 w-4" />
             </button>
           </div>
@@ -133,10 +133,10 @@ export const OnboardingWizard = React.memo(function OnboardingWizard() {
         <div className="px-6 pt-3 flex items-center gap-2">
           {([1, 2, 3, 4] as OnboardingWizardStepId[]).map((s) => (
             <button key={s} type="button" onClick={() => setWizardStep(s)}
-              className={`flex-1 rounded-full py-1 text-[10.5px] font-semibold border cursor-pointer transition ${
-                step === s ? 'bg-amber-400/20 border-amber-400/50 text-amber-200'
-                  : s < step ? 'bg-emerald-500/15 border-emerald-400/35 text-emerald-300'
-                    : 'bg-white/[0.03] border-white/10 text-zinc-400 hover:bg-white/[0.07]'
+              className={`flex-1 rounded-full py-1 text-[12px] font-semibold border cursor-pointer transition ${
+                step === s ? 'bg-ink/[0.07] border-ink/50 text-ink'
+                  : s < step ? 'bg-emerald-100 border-emerald-300 text-emerald-800'
+                    : 'bg-sunk border-line text-muted hover:bg-ink/[0.06]'
               }`}>
               {s}. {STEP_LABELS[s]}
             </button>
@@ -153,32 +153,32 @@ export const OnboardingWizard = React.memo(function OnboardingWizard() {
                   return (
                     <button key={id} type="button" data-testid={`wizard-archetype-${id}`} onClick={() => setActiveArchetype(id)}
                       className={`rounded-2xl border p-3 text-left space-y-1.5 cursor-pointer transition ${
-                        selected ? 'border-amber-400 bg-amber-400/12' : 'border-white/10 bg-white/[0.03] hover:border-white/25'
+                        selected ? 'border-ink/50 bg-ink/[0.05]' : 'border-line bg-sunk hover:border-line-strong'
                       }`}>
                       <div className="flex items-center justify-between gap-2">
-                        <span className="text-[12.5px] font-semibold text-white">{profile.label}</span>
-                        <span className="rounded-full bg-white/10 px-2 py-0.5 text-[9.5px] font-mono-tabular text-amber-200 shrink-0">
+                        <span className="text-[14px] font-semibold text-ink">{profile.label}</span>
+                        <span className="rounded-full bg-ink/[0.06] px-2 py-0.5 text-[11px] font-mono-tabular text-ink shrink-0">
                           {profile.shortBadge}
                         </span>
                       </div>
-                      <p className="text-[11px] text-zinc-400 leading-snug">{profile.description}</p>
+                      <p className="text-[12px] text-muted leading-snug">{profile.description}</p>
                     </button>
                   );
                 })}
               </div>
-              <div className="rounded-2xl border border-sky-400/30 bg-sky-500/10 p-3.5 flex flex-wrap items-center justify-between gap-3 text-[11.5px]">
+              <div className="rounded-2xl border border-sky-300 bg-sky-50 p-3.5 flex flex-wrap items-center justify-between gap-3 text-[13px]">
                 <div className="flex items-center gap-2">
-                  <UserCheck className="h-4 w-4 text-sky-300 shrink-0" />
+                  <UserCheck className="h-4 w-4 text-sky-800 shrink-0" />
                   <div>
-                    <div className="font-semibold text-white">Live HUD &amp; Knapsack Preview</div>
-                    <div className="font-mono-tabular text-zinc-300">
-                      X: {activeProfile.defaultXAxis} · Y: {activeProfile.defaultYAxis} · {activeProfile.defaultVelocityMode} · EffCost: {activeProfile.defaultEffectiveCostMode ? 'ON' : 'OFF'}
+                    <div className="font-semibold text-ink">How your cards will be sorted</div>
+                    <div className="font-mono-tabular text-ink-soft">
+                      Left to right: {AXIS_META[activeProfile.defaultXAxis].label}. Bottom to top: {AXIS_META[activeProfile.defaultYAxis].label}. Prices {activeProfile.defaultEffectiveCostMode ? 'after your perks' : 'as listed'}.
                     </div>
                   </div>
                 </div>
                 <div className="flex flex-wrap gap-1.5">
                   {topBoosts.map(([widget, weight]) => (
-                    <span key={widget} className="rounded-full bg-black/40 border border-white/12 px-2 py-0.5 font-mono-tabular text-[10px] text-sky-200">
+                    <span key={widget} className="rounded-full bg-surface border border-line px-2 py-0.5 font-mono-tabular text-[11px] text-sky-800">
                       {widget} +{Math.round((weight ?? 0) * 100)}%
                     </span>
                   ))}
@@ -190,8 +190,8 @@ export const OnboardingWizard = React.memo(function OnboardingWizard() {
           {step === 2 && (
             <div className="space-y-4">
               <div className="space-y-2">
-                <h3 className="text-[13px] font-semibold text-white flex items-center gap-2">
-                  <KeyRound className="h-4 w-4 text-amber-300" />
+                <h3 className="text-[14px] font-semibold text-ink flex items-center gap-2">
+                  <KeyRound className="h-4 w-4 text-ink" />
                   BYOS CLI Sessions &amp; Loyalty Sync
                 </h3>
                 <div className="grid sm:grid-cols-2 gap-2">
@@ -200,14 +200,14 @@ export const OnboardingWizard = React.memo(function OnboardingWizard() {
                     return (
                       <button key={id} type="button" onClick={() => toggleProvider(id, label)}
                         className={`rounded-2xl border p-3 flex items-center justify-between text-left cursor-pointer transition ${
-                          active ? 'border-emerald-400/45 bg-emerald-500/12' : 'border-white/10 bg-white/[0.03] hover:border-white/20'
+                          active ? 'border-emerald-300 bg-emerald-50' : 'border-line bg-sunk hover:border-line-strong'
                         }`}>
                         <div>
-                          <div className="text-[12.5px] font-semibold text-white">{label}</div>
-                          <div className="text-[10.5px] font-mono-tabular text-zinc-400">CLI: {cli}</div>
+                          <div className="text-[14px] font-semibold text-ink">{label}</div>
+                          <div className="text-[12px] font-mono-tabular text-muted">CLI: {cli}</div>
                         </div>
-                        <span className={`rounded-full px-2 py-0.5 text-[10px] font-mono-tabular border ${
-                          active ? 'bg-emerald-500/20 text-emerald-300 border-emerald-400/40' : 'bg-white/5 text-zinc-400 border-white/10'
+                        <span className={`rounded-full px-2 py-0.5 text-[11px] font-mono-tabular border ${
+                          active ? 'bg-emerald-100 text-emerald-800 border-emerald-300' : 'bg-sunk text-muted border-line'
                         }`}>
                           {active ? 'Enabled' : 'Add'}
                         </span>
@@ -215,17 +215,17 @@ export const OnboardingWizard = React.memo(function OnboardingWizard() {
                     );
                   })}
                 </div>
-                <label className="flex items-center justify-between gap-3 rounded-2xl border border-white/12 bg-white/[0.03] p-3 cursor-pointer">
+                <label className="flex items-center justify-between gap-3 rounded-2xl border border-line bg-sunk p-3 cursor-pointer">
                   <div>
-                    <div className="text-[12.5px] font-semibold text-white">AwardWallet Sync</div>
-                    <div className="text-[11px] text-zinc-400">Stage points balances and expiration cliffs into your unlocked Vault</div>
+                    <div className="text-[14px] font-semibold text-ink">AwardWallet Sync</div>
+                    <div className="text-[12px] text-muted">Bring in your points and when they expire</div>
                   </div>
-                  <input type="checkbox" checked={awardWalletEnabled} onChange={handleToggleAwardWallet} className="h-4 w-4 accent-amber-400 cursor-pointer" />
+                  <input type="checkbox" checked={awardWalletEnabled} onChange={handleToggleAwardWallet} className="h-4 w-4 accent-coral cursor-pointer" />
                 </label>
               </div>
               <div className="space-y-2">
-                <h3 className="text-[13px] font-semibold text-white flex items-center gap-2">
-                  <Compass className="h-4 w-4 text-sky-300" />
+                <h3 className="text-[14px] font-semibold text-ink flex items-center gap-2">
+                  <Compass className="h-4 w-4 text-sky-800" />
                   Partner Cartridges (4 Built-In)
                 </h3>
                 <div className="grid sm:grid-cols-2 gap-2">
@@ -234,13 +234,13 @@ export const OnboardingWizard = React.memo(function OnboardingWizard() {
                     return (
                       <label key={cart.overlayId}
                         className={`flex items-start gap-2.5 rounded-2xl border p-3 cursor-pointer transition ${
-                          checked ? 'border-amber-400/45 bg-amber-400/10' : 'border-white/10 bg-white/[0.03] hover:border-white/20'
+                          checked ? 'border-line-strong bg-ink/[0.05]' : 'border-line bg-sunk hover:border-line-strong'
                         }`}>
                         <input type="checkbox" data-testid={`wizard-cartridge-${cart.overlayId}`} checked={checked}
-                          onChange={() => toggleCartridge(cart.overlayId)} className="mt-0.5 h-4 w-4 accent-amber-400 cursor-pointer shrink-0" />
+                          onChange={() => toggleCartridge(cart.overlayId)} className="mt-0.5 h-4 w-4 accent-coral cursor-pointer shrink-0" />
                         <div className="min-w-0">
-                          <div className="text-[12.5px] font-semibold text-white truncate">{cart.brandName}</div>
-                          <div className="text-[10.5px] font-mono-tabular text-zinc-400 truncate">{cart.overlayId} · {cart.tiers.length} tier(s)</div>
+                          <div className="text-[14px] font-semibold text-ink truncate">{cart.brandName}</div>
+                          <div className="text-[12px] font-mono-tabular text-muted truncate">{cart.overlayId} · {cart.tiers.length} tier(s)</div>
                         </div>
                       </label>
                     );
@@ -253,11 +253,11 @@ export const OnboardingWizard = React.memo(function OnboardingWizard() {
           {step === 3 && (
             <div className="space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <p className="text-[12px] text-zinc-300">Review revocable permissions. Changes apply live to telemetry, commercial cards, and gaze.</p>
+                <p className="text-[13px] text-ink-soft">Everything here is your choice, and you can change it anytime.</p>
                 <button type="button" onClick={() => setCalibrationOpen(true)}
-                  className="inline-flex items-center gap-1.5 rounded-full bg-white/[0.07] hover:bg-white/15 border border-white/15 px-3 py-1.5 text-[11px] font-semibold text-amber-200 cursor-pointer">
+                  className="inline-flex items-center gap-1.5 rounded-full bg-ink/[0.06] hover:bg-ink/10 border border-line-strong px-3 py-1.5 text-[12px] font-semibold text-ink cursor-pointer">
                   <Eye className="h-3.5 w-3.5" />
-                  Open 9-Dot Gaze Calibration
+                  Set up eye control
                 </button>
               </div>
               <OptInConsentToggles compact source="onboarding_wizard" />
@@ -271,50 +271,50 @@ export const OnboardingWizard = React.memo(function OnboardingWizard() {
                   <button key={ws.title} type="button" onClick={() => { setTripTitle(ws.title); setTripDestination(ws.destination); }}
                     className={`rounded-2xl border p-3.5 text-left cursor-pointer transition ${
                       tripTitle === ws.title && tripDestination === ws.destination
-                        ? 'border-amber-400 bg-amber-400/12' : 'border-white/10 bg-white/[0.03] hover:border-white/25'
+                        ? 'border-ink/50 bg-ink/[0.05]' : 'border-line bg-sunk hover:border-line-strong'
                     }`}>
-                    <div className="text-[13px] font-semibold text-white">{ws.title}</div>
-                    <div className="text-[11px] text-zinc-400">{ws.destination}</div>
+                    <div className="text-[14px] font-semibold text-ink">{ws.title}</div>
+                    <div className="text-[12px] text-muted">{ws.destination}</div>
                   </button>
                 ))}
               </div>
-              <div className="grid sm:grid-cols-2 gap-3 text-[12px]">
+              <div className="grid sm:grid-cols-2 gap-3 text-[13px]">
                 <label className="block space-y-1">
-                  <span className="text-[11px] font-medium text-zinc-300">First Trip Name</span>
+                  <span className="text-[12px] font-medium text-ink-soft">Trip name</span>
                   <input type="text" data-testid="wizard-trip-title-input" value={tripTitle}
                     onChange={(e) => setTripTitle(e.target.value)} placeholder="e.g. Amalfi Coast Escape"
-                    className="w-full rounded-xl bg-black/45 border border-white/15 px-3 py-2 text-zinc-100 focus:outline-none focus:border-amber-400/60" />
+                    className="w-full rounded-xl bg-surface border border-line-strong px-3 py-2 text-ink focus:outline-none focus:border-ink" />
                 </label>
                 <label className="block space-y-1">
-                  <span className="text-[11px] font-medium text-zinc-300">Destination</span>
+                  <span className="text-[12px] font-medium text-ink-soft">Destination</span>
                   <input type="text" data-testid="wizard-trip-dest-input" value={tripDestination}
                     onChange={(e) => setTripDestination(e.target.value)} placeholder="e.g. Positano & Ravello, Italy"
-                    className="w-full rounded-xl bg-black/45 border border-white/15 px-3 py-2 text-zinc-100 focus:outline-none focus:border-amber-400/60" />
+                    className="w-full rounded-xl bg-surface border border-line-strong px-3 py-2 text-ink focus:outline-none focus:border-ink" />
                 </label>
               </div>
             </div>
           )}
         </div>
 
-        <div className="px-6 py-3.5 border-t border-white/10 flex flex-wrap items-center justify-between gap-2">
+        <div className="px-6 py-3.5 border-t border-line flex flex-wrap items-center justify-between gap-2">
           <button type="button" disabled={step === 1} onClick={() => setWizardStep((step - 1) as OnboardingWizardStepId)}
-            className="inline-flex items-center gap-1.5 rounded-full bg-white/[0.06] hover:bg-white/15 disabled:opacity-40 disabled:cursor-not-allowed border border-white/12 px-3.5 py-1.5 text-[12px] text-zinc-200 cursor-pointer">
+            className="inline-flex items-center gap-1.5 rounded-full bg-sunk hover:bg-ink/10 disabled:opacity-40 disabled:cursor-not-allowed border border-line px-3.5 py-1.5 text-[13px] text-ink cursor-pointer">
             <ArrowLeft className="h-3.5 w-3.5" /> Back
           </button>
           {step < 4 ? (
             <button type="button" onClick={() => setWizardStep((step + 1) as OnboardingWizardStepId)}
-              className="inline-flex items-center gap-1.5 rounded-full oasis-amber-btn px-4 py-1.5 text-[12px] cursor-pointer">
+              className="inline-flex items-center gap-1.5 rounded-full btn-primary px-4 py-1.5 text-[13px] cursor-pointer">
               Continue <ArrowRight className="h-3.5 w-3.5" />
             </button>
           ) : (
             <div className="flex flex-wrap items-center gap-2">
               <button type="button" data-testid="wizard-launch-btn" onClick={() => handleLaunch(false)}
-                className="rounded-full bg-white/10 hover:bg-white/20 border border-white/15 px-4 py-1.5 text-[12px] font-semibold text-white cursor-pointer">
-                Launch Canvas
+                className="rounded-full bg-ink/[0.06] hover:bg-ink/10 border border-line-strong px-4 py-1.5 text-[13px] font-semibold text-ink cursor-pointer">
+                Start planning
               </button>
               <button type="button" data-testid="wizard-launch-tour-btn" onClick={() => handleLaunch(true)}
-                className="inline-flex items-center gap-1.5 rounded-full oasis-amber-btn px-4 py-1.5 text-[12px] cursor-pointer">
-                <Sparkles className="h-3.5 w-3.5" /> Launch Canvas &amp; Start Gesture Tour
+                className="inline-flex items-center gap-1.5 rounded-full btn-primary px-4 py-1.5 text-[13px] cursor-pointer">
+                <Sparkles className="h-3.5 w-3.5" /> Start planning &amp; Start Gesture Tour
               </button>
             </div>
           )}

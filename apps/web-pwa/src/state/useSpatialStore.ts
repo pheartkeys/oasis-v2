@@ -11,6 +11,7 @@ import {
   type CommandSource,
   type EnclaveSanitizedPolicy,
   type LodStage,
+  type MosaicDensity,
   type MosaicItem,
   type SalienceDimensionKey,
   type SearchFilters,
@@ -28,7 +29,6 @@ export interface ZoomDetentUiState {
   cursorX: number;
   cursorY: number;
 }
-
 const DEFAULT_FILTERS: SearchFilters = {
   query: '',
   verticals: [],
@@ -64,6 +64,7 @@ export interface SpatialStoreState {
   yAxis: AxisKey;
   effectiveCostMode: boolean;
   searchMode: SearchMode;
+  density: MosaicDensity;
   filters: SearchFilters;
   eliminatedIds: string[];
   camera: CameraState;
@@ -78,20 +79,21 @@ export interface SpatialStoreState {
   focusedLod: 3 | 4 | null;
   zoomDetent: ZoomDetentUiState;
   tripSegments: TripSegment[];
-  tripDockOpen: boolean;
+  tripDates: { checkIn: string; checkOut: string };
+  sidePanel: 'trips' | 'trip' | 'shortlist' | 'tools' | null;
   historyRevision: number;
   lastToast: string | null;
 
   setLayout: (layout: TreemapLayoutResult) => void;
+  setDensity: (density: MosaicDensity) => void;
   setCamera: (camera: CameraState) => void;
   setCommittedScale: (scale: number) => void;
   setMaxGridScale: (scale: number) => void;
   setLodStage: (stage: LodStage) => void;
   setViewport: (vp: ViewportSize) => void;
   setZoomDetent: (detent: ZoomDetentUiState) => void;
-  setTripDockOpen: (open: boolean) => void;
+  setSidePanel: (panel: SpatialStoreState['sidePanel']) => void;
   setToast: (msg: string | null) => void;
-
   setAxes: (xAxis: AxisKey, yAxis: AxisKey, source?: CommandSource) => void;
   toggleEffectiveCostMode: (source?: CommandSource) => void;
   setSearchMode: (mode: SearchMode, source?: CommandSource) => void;
@@ -121,7 +123,6 @@ export interface SpatialStoreState {
   undoActiveTrip: () => void;
   redoActiveTrip: () => void;
 }
-
 export const useSpatialStore = create<SpatialStoreState>((set, get) => ({
   activeTripId: 'trip-maui-villa',
   items: CATALOG_ITEMS,
@@ -133,6 +134,7 @@ export const useSpatialStore = create<SpatialStoreState>((set, get) => ({
   yAxis: 'rating',
   effectiveCostMode: true,
   searchMode: 'reflow',
+  density: 'balanced',
   filters: { ...DEFAULT_FILTERS },
   eliminatedIds: [],
   camera: { x: -1200, y: -900, scale: 0.92 },
@@ -150,18 +152,20 @@ export const useSpatialStore = create<SpatialStoreState>((set, get) => ({
   focusedLod: null,
   zoomDetent: { progress: 0, label: null, cursorX: 0, cursorY: 0 },
   tripSegments: [],
-  tripDockOpen: false,
+  tripDates: { checkIn: '2027-07-12', checkOut: '2027-07-19' },
+  sidePanel: null,
   historyRevision: 0,
   lastToast: null,
 
   setLayout: (layout) => set({ layout }),
+  setDensity: (density) => set({ density }),
   setCamera: (camera) => set({ camera }),
   setCommittedScale: (committedScale) => set({ committedScale }),
   setMaxGridScale: (maxGridScale) => set({ maxGridScale }),
   setLodStage: (lodStage) => set({ lodStage }),
   setViewport: (viewport) => set({ viewport }),
   setZoomDetent: (zoomDetent) => set({ zoomDetent }),
-  setTripDockOpen: (tripDockOpen) => set({ tripDockOpen }),
+  setSidePanel: (sidePanel) => set({ sidePanel }),
   setToast: (lastToast) => set({ lastToast }),
 
   setAxes: (nextX, nextY, source = 'human') => {
@@ -250,13 +254,13 @@ export const useSpatialStore = create<SpatialStoreState>((set, get) => ({
         set((s) => ({
           eliminatedIds: next,
           compareTrayIds: s.compareTrayIds.filter((id) => id !== itemId),
-          lastToast: 'Card dismissed · Cmd+Z to undo',
+          lastToast: 'Removed. Press ⌘Z to bring it back',
           historyRevision: s.historyRevision + 1,
         })),
       revert: () =>
         set((s) => ({
           eliminatedIds: prev,
-          lastToast: 'Card restored',
+          lastToast: 'It is back',
           historyRevision: s.historyRevision + 1,
         })),
     });
@@ -336,8 +340,8 @@ export const useSpatialStore = create<SpatialStoreState>((set, get) => ({
       vertical: item.vertical,
       ring: item.ring,
       location: item.location,
-      checkIn: opts?.checkIn ?? '2026-07-12',
-      checkOut: opts?.checkOut ?? '2026-07-17',
+      checkIn: opts?.checkIn ?? get().tripDates.checkIn,
+      checkOut: opts?.checkOut ?? get().tripDates.checkOut,
       guests: opts?.guests ?? Math.min(4, item.specs.maxGuests),
       price: opts?.price ?? item.price,
       effectiveCost: item.effectiveCost,
@@ -355,14 +359,14 @@ export const useSpatialStore = create<SpatialStoreState>((set, get) => ({
       apply: () =>
         set((s) => ({
           tripSegments: next,
-          tripDockOpen: true,
-          lastToast: `Pinned ${item.title} to TripDock`,
+          sidePanel: 'trip',
+          lastToast: `Added ${item.title} to your trip`,
           historyRevision: s.historyRevision + 1,
         })),
       revert: () =>
         set((s) => ({
           tripSegments: prev,
-          lastToast: `Removed ${item.title} from TripDock`,
+          lastToast: `Removed ${item.title} from your trip`,
           historyRevision: s.historyRevision + 1,
         })),
     });

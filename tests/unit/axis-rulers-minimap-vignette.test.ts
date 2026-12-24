@@ -19,7 +19,7 @@ import {
   UNIFIED_AXIS_GROUPS,
   UNIFIED_AXIS_OPTIONS,
 } from '../../apps/web-pwa/src/components/hud/axisRulerMath';
-import { HudAxisModePod } from '../../apps/web-pwa/src/components/hud/HudAxisModePod';
+import { HudModePod } from '../../apps/web-pwa/src/components/hud/HudModePod';
 import {
   computeMinimapCameraTarget,
   computeMinimapViewportBox,
@@ -121,7 +121,7 @@ describe('V1-Parity Axis Rulers, Unified V1+V2 Axis Options, Spatial MiniMap & E
     }
   });
 
-  it('2. keeps HudAxisModePod, XAxisRuler, and YAxisRuler synchronized from the same unified option list', () => {
+  it('2. offers every axis on both rulers, once each, and keeps Effective Cost in sync with the Filters menu', () => {
     expect(applyUnifiedAxisSelection({ xAxis: 'pointEfficiency', yAxis: 'disruptionRiskScore' })).toBe(true);
     const sp = useSpatialStore.getState();
     expect(sp.xAxis).toBe('pointEfficiency');
@@ -129,33 +129,32 @@ describe('V1-Parity Axis Rulers, Unified V1+V2 Axis Options, Spatial MiniMap & E
 
     const xHtml = renderToStaticMarkup(React.createElement(XAxisRuler));
     const yHtml = renderToStaticMarkup(React.createElement(YAxisRuler));
-    const podHtml = renderToStaticMarkup(
-      React.createElement(HudAxisModePod, { searchInputRef: { current: null } }),
+    const headerHtml = renderToStaticMarkup(
+      React.createElement(HudModePod, { searchInputRef: { current: null } }),
     );
 
-    // All 3 optgroup headers & unified axis keys appear in every picker
+    // All 3 optgroup headers & unified axis keys appear on both rulers, and the header doesn't repeat them
     for (const group of UNIFIED_AXIS_GROUPS) {
       expect(xHtml).toContain(group.label);
       expect(yHtml).toContain(group.label);
-      expect(podHtml).toContain(group.label);
       for (const key of group.keys) {
         expect(xHtml).toContain(`value="${key}"`);
         expect(yHtml).toContain(`value="${key}"`);
-        expect(podHtml).toContain(`value="${key}"`);
+        expect(headerHtml).not.toContain(`value="${key}"`);
       }
     }
 
-    // Effective Cost toggle stays locked in sync between XAxisRuler and HudAxisModePod
+    // Effective Cost toggle stays locked in sync between XAxisRuler and the Filters menu (on/off is covered in tests/e2e/controls.spec.ts)
     applyUnifiedAxisSelection({ xAxis: 'price', effectiveCostMode: true });
     expect(resolveEffectiveXAxis(useSpatialStore.getState().xAxis, useSpatialStore.getState().effectiveCostMode)).toBe(
       'effectiveCost',
     );
     const xEffHtml = renderToStaticMarkup(React.createElement(XAxisRuler));
-    const podEffHtml = renderToStaticMarkup(
-      React.createElement(HudAxisModePod, { searchInputRef: { current: null } }),
+    const headerEffHtml = renderToStaticMarkup(
+      React.createElement(HudModePod, { searchInputRef: { current: null } }),
     );
     expect(xEffHtml).toContain('Effective Cost: ON');
-    expect(podEffHtml).toContain('Effective');
+    expect(headerEffHtml).toContain('data-testid="hud-effective-cost-toggle" aria-pressed="true"');
   });
 
   it('3. renders proportional SpatialMinimap tiles, collaborator viewport ghosts, and navigates via CommandBus', () => {
@@ -183,7 +182,7 @@ describe('V1-Parity Axis Rulers, Unified V1+V2 Axis Options, Spatial MiniMap & E
     // Proportional tile colors distinguish portfolio roles, shortlist, and disruptions
     expect(
       getMinimapTileFill({ rect: { portfolioRole: 'core_fit' }, isShortlisted: true, isDisrupted: false, isGuided: false }),
-    ).toContain('245,158,11');
+    ).toContain('255,122,98');
     expect(
       getMinimapTileFill({ rect: { portfolioRole: 'core_fit' }, isShortlisted: false, isDisrupted: true, isGuided: false }),
     ).toContain('244,63,94');

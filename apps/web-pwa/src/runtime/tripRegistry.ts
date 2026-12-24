@@ -9,6 +9,7 @@ import {
   type ViewMode,
 } from '@oasis/shared';
 import { useSpatialStore } from '../state/useSpatialStore';
+import { parseTripDates } from './tripDates';
 import { tripLayoutLruCache } from './lruLayoutCache';
 import { telemetryQueue } from './telemetryQueue';
 import {
@@ -175,7 +176,10 @@ export const useTripRegistryStore = create<TripRegistryStoreState>((set, get) =>
     const user = s.getActiveUser();
     if (patch.title !== undefined) rt.title = patch.title;
     if (patch.destination !== undefined) rt.destination = patch.destination;
-    if (patch.dates !== undefined) rt.dates = patch.dates;
+    if (patch.dates !== undefined) {
+      rt.dates = patch.dates;
+      if (useSpatialStore.getState().activeTripId === tripId) useSpatialStore.setState({ tripDates: parseTripDates(patch.dates) });
+    }
     rt.multiDoc.updatePublicMeta({ peerId: user.id, displayName: user.name, role: user.role, archetype: s.activeArchetype }, patch);
     set({ registryRevision: s.registryRevision + 1 });
   },
@@ -202,7 +206,7 @@ export const useTripRegistryStore = create<TripRegistryStoreState>((set, get) =>
     tripLayoutLruCache.delete(tripId);
     const fallback = userTrips.find((t) => t.tripId !== tripId)!;
     if (s.activeTripId === tripId) projectRuntime(fallback);
-    useSpatialStore.getState().setToast(`Deleted "${rt.title}" · Undo available`);
+    useSpatialStore.getState().setToast(`Deleted "${rt.title}". You can undo this.`);
     set({
       runtimes: nextMap,
       activeTripId: s.activeTripId === tripId ? fallback.tripId : s.activeTripId,
@@ -370,3 +374,17 @@ export const useTripRegistryStore = create<TripRegistryStoreState>((set, get) =>
     });
   },
 }));
+
+// The saved version follows the screen, whoever changed it, so switching trips or versions never drops a card.
+useSpatialStore.subscribe((now, before) => {
+  if (now.tripSegments === before.tripSegments || now.activeTripId !== before.activeTripId) return;
+  const reg = useTripRegistryStore.getState();
+  const rt = reg.runtimes.get(now.activeTripId);
+  const user = reg.getActiveUser();
+  if (!rt || user.role === 'Viewer') return;
+  const branch = rt.getActiveBranch();
+  const saved = branch.segments;
+  if (saved.length === now.tripSegments.length && saved.every((seg, i) => seg.id === now.tripSegments[i].id)) return;
+  rt.multiDoc.upsertBranch({ peerId: user.id, role: user.role, archetype: reg.activeArchetype }, { ...branch, segments: now.tripSegments });
+  useTripRegistryStore.setState({ registryRevision: reg.registryRevision + 1 });
+});

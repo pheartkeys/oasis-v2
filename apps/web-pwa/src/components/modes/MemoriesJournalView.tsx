@@ -9,14 +9,15 @@ import {
   Star,
   Wallet,
 } from 'lucide-react';
+import { cardTint } from '../cards/cardLabels';
 import { useTripRegistryStore } from '../../runtime/tripRegistry';
 import { useLayer9Store } from '../../state/useLayer9Store';
 import { useSpatialStore } from '../../state/useSpatialStore';
 
 const URGENCY_BADGE = {
-  critical: 'bg-rose-500/20 text-rose-200 border-rose-400/50',
-  warning: 'bg-amber-500/20 text-amber-200 border-amber-400/50',
-  nominal: 'bg-emerald-500/15 text-emerald-200 border-emerald-400/35',
+  critical: 'bg-rose-100 text-rose-800 border-rose-500',
+  warning: 'bg-ink/[0.07] text-ink border-ink/50',
+  nominal: 'bg-emerald-100 text-emerald-800 border-emerald-300',
 } as const;
 
 export const MemoriesJournalView = React.memo(function MemoriesJournalView() {
@@ -42,36 +43,36 @@ export const MemoriesJournalView = React.memo(function MemoriesJournalView() {
     <section
       data-testid="memories-journal-view"
       aria-label="Post-Trip Memories Journal"
-      className="fixed inset-0 z-[28] bg-[#090A0F] pt-[96px] pb-[148px] px-4 overflow-y-auto oasis-scroll text-zinc-100"
+      className="fixed inset-0 z-[28] bg-ground pt-(--hud-top) pb-[148px] px-4 overflow-y-auto oasis-scroll text-ink"
     >
       <div className="mx-auto max-w-6xl space-y-5">
         {/* Trip Summary Header */}
-        <header className="oasis-glass rounded-[22px] border border-white/12 p-5 flex flex-wrap items-center justify-between gap-4">
+        <header className="oasis-glass rounded-[22px] border border-line p-5 flex flex-wrap items-center justify-between gap-4">
           <div className="space-y-1">
-            <div className="inline-flex items-center gap-1.5 rounded-full bg-amber-400/15 border border-amber-400/35 px-2.5 py-0.5 text-[10px] font-semibold text-amber-300">
-              <Sparkles className="h-3 w-3" /> Post-Trip Memories &amp; Settlement Mode
+            <div className="inline-flex items-center gap-1.5 rounded-full bg-ink/[0.07] border border-line-strong px-2.5 py-0.5 text-[11px] font-semibold text-ink">
+              <Sparkles className="h-3 w-3" /> After your trip
             </div>
-            <h1 className="text-[22px] font-bold tracking-tight text-white">
+            <h1 className="text-[22px] font-bold tracking-tight text-ink">
               {journal?.tripTitle ?? 'Trip Memories'} — {journal?.destination ?? 'Destination'}
             </h1>
-            <div className="flex items-center gap-2 text-[12px] text-zinc-400">
-              <Calendar className="h-3.5 w-3.5 text-amber-400" />
+            <div className="flex items-center gap-2 text-[13px] text-muted">
+              <Calendar className="h-3.5 w-3.5 text-ink-soft" />
               <span>{journal?.completedDates ?? 'Dates TBD'}</span>
               <span>·</span>
-              <span>{journal?.stops.length ?? 0} spatial highlights</span>
+              <span>{journal?.stops.length ?? 0} {journal?.stops.length === 1 ? 'stop' : 'stops'}</span>
             </div>
           </div>
 
           <div className="flex items-center gap-3 font-mono-tabular">
-            <div className="rounded-2xl bg-black/45 border border-white/10 px-4 py-2 text-right">
-              <div className="text-[10px] uppercase tracking-wider text-zinc-400">Total Spend</div>
-              <div className="text-[18px] font-bold text-white">
+            <div className="rounded-2xl bg-surface border border-line px-4 py-2 text-right">
+              <div className="text-[11px] text-muted">You spent</div>
+              <div className="text-[18px] font-bold text-ink">
                 ${(journal?.totalSpendUsd ?? 0).toLocaleString()}
               </div>
             </div>
-            <div className="rounded-2xl bg-emerald-500/10 border border-emerald-400/35 px-4 py-2 text-right">
-              <div className="text-[10px] uppercase tracking-wider text-emerald-300">Effective Savings</div>
-              <div className="text-[18px] font-bold text-emerald-300">
+            <div className="rounded-2xl bg-emerald-50 border border-emerald-300 px-4 py-2 text-right">
+              <div className="text-[11px] text-emerald-800">Points and perks saved</div>
+              <div className="text-[18px] font-bold text-emerald-800">
                 ${(journal?.effectiveSavingsUsd ?? 0).toLocaleString()}
               </div>
             </div>
@@ -79,35 +80,35 @@ export const MemoriesJournalView = React.memo(function MemoriesJournalView() {
         </header>
 
         {/* Opt-In Profile Refinement Bar */}
-        <div className="oasis-glass rounded-2xl border border-white/12 p-4 flex flex-wrap items-center justify-between gap-3 text-[12px]">
+        <div className="oasis-glass rounded-2xl border border-line p-4 flex flex-wrap items-center justify-between gap-3 text-[13px]">
           <label className="flex items-center gap-2.5 cursor-pointer select-none">
             <input
               type="checkbox"
               data-testid="memories-optin-toggle"
               checked={profileRefinementOptIn}
               onChange={(e) => setProfileRefinementOptIn(e.target.checked)}
-              className="h-4 w-4 accent-amber-400 rounded cursor-pointer"
+              className="h-4 w-4 accent-coral rounded cursor-pointer"
             />
-            <span className="font-semibold text-white">
-              Refine long-term TravelerProfile from my ratings
+            <span className="font-semibold text-ink">
+              Learn my taste from these ratings
             </span>
-            <span className="text-[11px] text-zinc-400">
-              (Strictly opt-in · damped deltas bounded to [-0.08, +0.08])
+            <span className="text-[12px] text-muted">
+              Small nudges to what ranks first. You can turn it off anytime.
             </span>
           </label>
 
           {profileRefinementOptIn ? (
-            <div className="flex flex-wrap items-center gap-1.5 font-mono-tabular text-[10.5px]">
+            <div className="flex flex-wrap items-center gap-1.5 font-mono-tabular text-[12px]">
               {deltaEntries.length === 0 ? (
-                <span className="text-zinc-400">Rate any stop below to compute bounded weight deltas.</span>
+                <span className="text-muted">Rate a stop below to see what changes.</span>
               ) : (
                 deltaEntries.map(([k, v]) => (
                   <span
                     key={k}
                     className={`rounded-full border px-2 py-0.5 ${
                       v >= 0
-                        ? 'bg-emerald-500/15 border-emerald-400/35 text-emerald-200'
-                        : 'bg-rose-500/15 border-rose-400/35 text-rose-200'
+                        ? 'bg-emerald-100 border-emerald-300 text-emerald-800'
+                        : 'bg-rose-100 border-rose-300 text-rose-800'
                     }`}
                   >
                     {k}: {v >= 0 ? '+' : ''}{v.toFixed(3)}
@@ -116,8 +117,8 @@ export const MemoriesJournalView = React.memo(function MemoriesJournalView() {
               )}
             </div>
           ) : (
-            <span className="rounded-full bg-white/[0.06] border border-white/12 px-2.5 py-0.5 text-[10.5px] text-zinc-400">
-              Profile weights untouched (Opt-out default)
+            <span className="rounded-full bg-sunk border border-line px-2.5 py-0.5 text-[12px] text-muted">
+              Off
             </span>
           )}
         </div>
@@ -127,37 +128,28 @@ export const MemoriesJournalView = React.memo(function MemoriesJournalView() {
           {(journal?.stops ?? []).map((stop) => (
             <article
               key={stop.segmentId}
-              className="oasis-glass rounded-[20px] border border-white/12 overflow-hidden flex flex-col"
+              style={cardTint(stop.vertical)}
+              className="on-photo relative flex min-h-80 flex-col justify-between overflow-hidden rounded-[20px] border border-[color-mix(in_srgb,var(--tint-edge)_70%,transparent)] bg-night shadow-lift"
             >
-              <div className="h-36 w-full bg-gradient-to-br from-[#172133] via-[#101622] to-[#261c10] relative overflow-hidden">
-                {stop.imageUrl && (
-                  <img
-                    src={stop.imageUrl}
-                    alt={stop.title}
-                    className="h-full w-full object-cover opacity-85"
-                    loading="lazy"
-                  />
-                )}
-                <div className="absolute inset-0 bg-gradient-to-t from-[#090A0F]/85 via-transparent to-transparent" />
-                <div className="absolute bottom-2 left-3 right-3 flex items-center justify-between text-[10.5px]">
-                  <span className="rounded-full bg-black/65 border border-white/15 px-2 py-0.5 text-amber-200">
-                    {stop.location}
-                  </span>
-                  <span className="font-mono-tabular rounded-full bg-black/65 border border-white/15 px-2 py-0.5 text-zinc-100">
-                    ${stop.effectiveCostUsd.toLocaleString()}
-                  </span>
-                </div>
+              {stop.imageUrl && (
+                <img src={stop.imageUrl} alt={stop.title} className="absolute inset-0 h-full w-full object-cover" loading="lazy" />
+              )}
+              <div className="relative flex items-center justify-between p-3 text-[12px]">
+                <span className="rounded-full bg-chip px-2 py-0.5 text-ink">{stop.location}</span>
+                <span className="rounded-full bg-chip px-2 py-0.5 font-mono-tabular font-semibold text-ink">
+                  ${stop.effectiveCostUsd.toLocaleString()}
+                </span>
               </div>
 
-              <div className="p-3.5 space-y-2 flex-1 flex flex-col justify-between">
+              <div className="photo-fade space-y-2 p-3.5 pt-1">
                 <div>
-                  <div className="text-[10px] font-mono-tabular text-zinc-400">{stop.dateRange}</div>
-                  <h2 className="text-[14px] font-bold text-white leading-snug">{stop.title}</h2>
-                  <p className="mt-1 text-[11.5px] text-zinc-300 line-clamp-2">{stop.highlightNote}</p>
+                  <div className="text-[12px] font-mono-tabular text-muted">{stop.dateRange}</div>
+                  <h2 className="text-[17px] font-medium text-ink leading-snug">{stop.title}</h2>
+                  <p className="mt-1 text-[13px] text-ink-soft line-clamp-2">{stop.highlightNote}</p>
                 </div>
 
-                <div className="pt-2 border-t border-white/10 flex items-center justify-between">
-                  <span className="text-[10.5px] text-zinc-400">Your rating</span>
+                <div className="pt-2 border-t border-line flex items-center justify-between">
+                  <span className="text-[12px] text-muted">Your rating</span>
                   <div className="flex items-center gap-0.5">
                     {([1, 2, 3, 4, 5] as const).map((star) => {
                       const active = (stop.userRating ?? 0) >= star;
@@ -171,7 +163,7 @@ export const MemoriesJournalView = React.memo(function MemoriesJournalView() {
                         >
                           <Star
                             className={`h-4 w-4 ${
-                              active ? 'fill-amber-400 text-amber-400' : 'text-zinc-600 hover:text-amber-300'
+                              active ? 'fill-star text-star' : 'text-muted hover:text-ink'
                             }`}
                           />
                         </button>
@@ -187,20 +179,20 @@ export const MemoriesJournalView = React.memo(function MemoriesJournalView() {
         {/* Bottom 2-Column Settlement & E-Credit Panels */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
           {/* Group IOU Settlement Links */}
-          <div className="oasis-glass rounded-[20px] border border-white/12 p-4 space-y-3">
+          <div className="oasis-glass rounded-[20px] border border-line p-4 space-y-3">
             <div className="flex items-center justify-between">
-              <h2 className="inline-flex items-center gap-2 text-[13.5px] font-bold text-white">
-                <Wallet className="h-4 w-4 text-amber-400" />
-                Group IOU Settlement Links
+              <h2 className="inline-flex items-center gap-2 text-[14px] font-bold text-ink">
+                <Wallet className="h-4 w-4 text-ink-soft" />
+                Who owes whom
               </h2>
-              <span className="font-mono-tabular text-[10.5px] text-zinc-400">
-                {journal?.iouLinks.length ?? 0} minimal transfer(s)
+              <span className="font-mono-tabular text-[12px] text-muted">
+                {journal?.iouLinks.length ?? 0} to settle
               </span>
             </div>
 
             {!journal || journal.iouLinks.length === 0 ? (
-              <p className="text-[11.5px] text-zinc-400 rounded-xl bg-black/35 border border-white/10 p-3">
-                All shared group expenses are currently balanced. Add group costs in Wallet &amp; Overlays to generate minimal Stripe, Venmo, and Splitwise links.
+              <p className="text-[13px] text-muted rounded-xl bg-surface border border-line p-3">
+                Everyone is even. Add shared costs in Tools, Loyalty wallet, and you'll get Stripe, Venmo and Splitwise links here.
               </p>
             ) : (
               <div className="space-y-2">
@@ -208,36 +200,36 @@ export const MemoriesJournalView = React.memo(function MemoriesJournalView() {
                   <div
                     key={lnk.id}
                     className={`rounded-xl border p-3 space-y-2 ${
-                      lnk.settled ? 'bg-emerald-500/8 border-emerald-400/30' : 'bg-black/40 border-white/10'
+                      lnk.settled ? 'bg-emerald-50 border-emerald-300' : 'bg-surface border-line'
                     }`}
                   >
-                    <div className="flex items-center justify-between text-[12px]">
-                      <span className="font-semibold text-white">
+                    <div className="flex items-center justify-between text-[13px]">
+                      <span className="font-semibold text-ink">
                         {lnk.fromUserId} → {lnk.toUserId}
                       </span>
-                      <span className="font-mono-tabular font-bold text-amber-300">
+                      <span className="font-mono-tabular font-bold text-ink">
                         ${lnk.amountUsd.toFixed(2)} {lnk.currency}
                       </span>
                     </div>
-                    <div className="flex flex-wrap items-center gap-1.5 text-[10.5px]">
-                      <a href={lnk.stripeUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 rounded-full bg-indigo-500/20 border border-indigo-400/35 px-2.5 py-0.5 text-indigo-200 hover:bg-indigo-500/30">
+                    <div className="flex flex-wrap items-center gap-1.5 text-[12px]">
+                      <a href={lnk.stripeUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 rounded-full bg-indigo-100 border border-indigo-300 px-2.5 py-0.5 text-indigo-800 hover:bg-indigo-200">
                         Stripe <ExternalLink className="h-2.5 w-2.5" />
                       </a>
-                      <a href={lnk.venmoUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 rounded-full bg-sky-500/20 border border-sky-400/35 px-2.5 py-0.5 text-sky-200 hover:bg-sky-500/30">
+                      <a href={lnk.venmoUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 rounded-full bg-sky-100 border border-sky-300 px-2.5 py-0.5 text-sky-800 hover:bg-sky-200">
                         Venmo <ExternalLink className="h-2.5 w-2.5" />
                       </a>
-                      <a href={lnk.splitwiseUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 rounded-full bg-emerald-500/20 border border-emerald-400/35 px-2.5 py-0.5 text-emerald-200 hover:bg-emerald-500/30">
+                      <a href={lnk.splitwiseUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 rounded-full bg-emerald-100 border border-emerald-300 px-2.5 py-0.5 text-emerald-800 hover:bg-emerald-200">
                         Splitwise <ExternalLink className="h-2.5 w-2.5" />
                       </a>
                       {lnk.settled ? (
-                        <span className="ml-auto inline-flex items-center gap-1 text-emerald-300 font-semibold">
+                        <span className="ml-auto inline-flex items-center gap-1 text-emerald-800 font-semibold">
                           <CheckCircle2 className="h-3.5 w-3.5" /> Settled
                         </span>
                       ) : (
                         <button
                           type="button"
                           onClick={() => markIouSettled(lnk.id)}
-                          className="ml-auto rounded-full bg-amber-400 text-[#090A0F] font-semibold px-2.5 py-0.5 cursor-pointer"
+                          className="btn-glass ml-auto rounded-full px-2.5 py-0.5 cursor-pointer"
                         >
                           Mark Settled
                         </button>
@@ -250,39 +242,39 @@ export const MemoriesJournalView = React.memo(function MemoriesJournalView() {
           </div>
 
           {/* Residual Airline E-Credit Expiration Alerts */}
-          <div className="oasis-glass rounded-[20px] border border-white/12 p-4 space-y-3">
+          <div className="oasis-glass rounded-[20px] border border-line p-4 space-y-3">
             <div className="flex items-center justify-between">
-              <h2 className="inline-flex items-center gap-2 text-[13.5px] font-bold text-white">
-                <Plane className="h-4 w-4 text-amber-400" />
-                Residual Airline E-Credit Alerts
+              <h2 className="inline-flex items-center gap-2 text-[14px] font-bold text-ink">
+                <Plane className="h-4 w-4 text-ink-soft" />
+                Flight credits about to expire
               </h2>
-              <span className="text-[10.5px] text-zinc-400">critical &lt;45d · warning &lt;120d</span>
+              <span className="text-[12px] text-muted">in the next 120 days</span>
             </div>
 
             {!journal || journal.eCreditAlerts.length === 0 ? (
-              <p className="text-[11.5px] text-zinc-400 rounded-xl bg-black/35 border border-white/10 p-3">
-                No expiring residual airline eCredits detected for this trip. Cancelled flight credits automatically surface here with countdown alerts.
+              <p className="text-[13px] text-muted rounded-xl bg-surface border border-line p-3">
+                None right now. If a flight is cancelled for credit, it shows up here with the days left to use it.
               </p>
             ) : (
               <div className="space-y-2">
                 {journal.eCreditAlerts.map((alert) => (
                   <div
                     key={alert.creditId}
-                    className="rounded-xl bg-black/40 border border-white/10 p-3 flex items-center justify-between gap-3"
+                    className="rounded-xl bg-surface border border-line p-3 flex items-center justify-between gap-3"
                   >
                     <div className="space-y-0.5 min-w-0">
                       <div className="flex items-center gap-2">
-                        <AlertTriangle className="h-3.5 w-3.5 text-amber-400 shrink-0" />
-                        <span className="font-semibold text-white truncate">{alert.carrier}</span>
-                        <span className={`rounded-full border px-2 py-0.5 text-[9.5px] uppercase font-bold ${URGENCY_BADGE[alert.urgency]}`}>
+                        <AlertTriangle className="h-3.5 w-3.5 text-ink-soft shrink-0" />
+                        <span className="font-semibold text-ink truncate">{alert.carrier}</span>
+                        <span className={`rounded-full border px-2 py-0.5 text-[11px] font-bold ${URGENCY_BADGE[alert.urgency]}`}>
                           {alert.urgency}
                         </span>
                       </div>
-                      <div className="text-[10.5px] text-zinc-400 font-mono-tabular">
-                        Expires {alert.expiresAtIso.slice(0, 10)} · {alert.daysRemaining}d remaining
+                      <div className="text-[12px] text-muted font-mono-tabular">
+                        Expires {alert.expiresAtIso.slice(0, 10)} · {alert.daysRemaining} days left
                       </div>
                     </div>
-                    <div className="font-mono-tabular text-[15px] font-bold text-amber-300 shrink-0">
+                    <div className="font-mono-tabular text-[15px] font-bold text-ink shrink-0">
                       ${alert.amountUsd.toFixed(2)}
                     </div>
                   </div>

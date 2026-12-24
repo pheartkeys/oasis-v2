@@ -71,28 +71,28 @@ const PHOTO_POOLS: Record<Vertical, string[]> = {
 
 const GRADIENTS: Record<Vertical, string[]> = {
   resort: [
-    'linear-gradient(135deg, #0b2438 0%, #144f63 52%, #b87333 100%)',
-    'linear-gradient(135deg, #0c1f33 0%, #15586b 55%, #1d7f7a 100%)',
+    'linear-gradient(135deg, #7fd3d8 0%, #bfe6dc 55%, #f6dfb8 100%)',
+    'linear-gradient(135deg, #8ecbe6 0%, #a9e0d3 55%, #d9f0df 100%)',
   ],
   hotel: [
-    'linear-gradient(135deg, #161522 0%, #2f2840 55%, #7a583f 100%)',
-    'linear-gradient(135deg, #111620 0%, #243044 55%, #5c4b3c 100%)',
+    'linear-gradient(135deg, #c9bfe6 0%, #e0d3ea 55%, #f3dfcb 100%)',
+    'linear-gradient(135deg, #b9cbe6 0%, #d5dcec 55%, #efe2d0 100%)',
   ],
   cruise: [
-    'linear-gradient(135deg, #091a2e 0%, #184266 55%, #3d7a99 100%)',
-    'linear-gradient(135deg, #0a1726 0%, #1c3d59 50%, #6d96b0 100%)',
+    'linear-gradient(135deg, #7fb6e3 0%, #a9d2ee 55%, #d8edf7 100%)',
+    'linear-gradient(135deg, #8fc0e0 0%, #b7d9ec 50%, #e3f1f7 100%)',
   ],
   private_jet: [
-    'linear-gradient(135deg, #10131c 0%, #242b3d 55%, #8a6434 100%)',
-    'linear-gradient(135deg, #0d1017 0%, #1f2736 60%, #4b5563 100%)',
+    'linear-gradient(135deg, #b8c4d6 0%, #d2dae6 55%, #f0e2c8 100%)',
+    'linear-gradient(135deg, #b3c1d1 0%, #cdd7e2 60%, #e8edf2 100%)',
   ],
   airbnb_cabin: [
-    'linear-gradient(135deg, #13211a 0%, #283f33 55%, #7a5434 100%)',
-    'linear-gradient(135deg, #171d22 0%, #2b3840 55%, #664a36 100%)',
+    'linear-gradient(135deg, #a3cdb0 0%, #c7dfc6 55%, #ead9bd 100%)',
+    'linear-gradient(135deg, #a9c8c4 0%, #c6dad2 55%, #e6d9c6 100%)',
   ],
   experience: [
-    'linear-gradient(135deg, #211419 0%, #47252d 55%, #a15e2f 100%)',
-    'linear-gradient(135deg, #151a29 0%, #2a3958 55%, #966439 100%)',
+    'linear-gradient(135deg, #f3b9a4 0%, #f7d0b3 55%, #fbe6b8 100%)',
+    'linear-gradient(135deg, #b5bfe8 0%, #d3cfea 55%, #f6d9b9 100%)',
   ],
 };
 
@@ -535,7 +535,7 @@ const CURATED_SEEDS: CuratedSeedInput[] = [
     basePriority: 2.34,
     goalTags: ['Anniversary', 'Family Bonding', 'Wellness & Spa'],
     perkBadges: ['Abound Villa · 425 pts/nt', '2BR Lock-Off', 'No Resort Fee'],
-    summary: 'Oceanfront Ka’anapali Abound Vacation Club resort with 3.5-acre superpool, Studio/1BR/2BR Lock-Off villas, and Sun–Thu point arbitrage.',
+    summary: 'Oceanfront Ka’anapali Abound Vacation Club resort with 3.5-acre superpool, studio to two-bedroom villas, and cheaper points midweek.',
     sqft: 1410,
     bedrooms: 2,
     maxGuests: 8,
@@ -557,7 +557,7 @@ const CURATED_SEEDS: CuratedSeedInput[] = [
     basePriority: 2.24,
     goalTags: ['Family Bonding', 'Digital Detox', 'Wellness & Spa'],
     perkBadges: ['Abound Villa · 375 pts/nt', 'Lagoon Beach', '2BR Lock-Off'],
-    summary: 'Protected turquoise lagoon resort on Oahu’s sunny leeward coast with full-kitchen villas and easy 5-night Sun–Thu club stays.',
+    summary: 'Protected turquoise lagoon resort on Oahu’s sunny leeward coast with full-kitchen villas and easy five-night midweek club stays.',
     sqft: 1240,
     bedrooms: 2,
     maxGuests: 8,
@@ -749,7 +749,7 @@ const CURATED_SEEDS: CuratedSeedInput[] = [
     basePriority: 1.98,
     goalTags: ['Digital Detox', 'Wellness & Spa'],
     perkBadges: ['Abound Villa · 225 pts/nt', '2BR Lock-Off', 'Low Point Burn'],
-    summary: 'High-efficiency Scottsdale Vistana/Abound lock-off villas ideal for rescuing expiring Holding Account points.',
+    summary: 'Scottsdale club villas that split in two. A good use for points about to expire.',
     sqft: 1280,
     bedrooms: 2,
     maxGuests: 8,
@@ -792,7 +792,7 @@ const CURATED_SEEDS: CuratedSeedInput[] = [
     basePriority: 2.16,
     goalTags: ['Anniversary', 'Culinary', 'Wellness & Spa'],
     perkBadges: ['Bonvoy · 72k pts/nt', '5th Night Free', 'Linked Elite Breakfast'],
-    summary: 'Ring 2 Marriott Bonvoy sister resort 10 minutes from Maui Ocean Club—ideal Fri–Sat weekend bridge with linked Elite perks.',
+    summary: 'Marriott Bonvoy resort 10 minutes from Maui Ocean Club. Good for the weekend after a midweek club stay, with your elite perks.',
     sqft: 720,
     bedrooms: 1,
     maxGuests: 4,
@@ -820,7 +820,7 @@ const CURATED_SEEDS: CuratedSeedInput[] = [
     basePriority: 2.08,
     goalTags: ['Anniversary', 'Culinary', 'Nightlife & Energy'],
     perkBadges: ['Bonvoy · 64k pts/nt', '5th Night Free', 'Linked Elite Breakfast'],
-    summary: 'Iconic Pink Palace Bonvoy bridge pairing seamlessly with Sun–Thu Ko Olina Abound villa stays.',
+    summary: 'The famous Pink Palace on Waikiki Beach. Pairs well with a midweek club stay at Ko Olina.',
     sqft: 580,
     bedrooms: 1,
     maxGuests: 4,
@@ -847,7 +847,7 @@ const CURATED_SEEDS: CuratedSeedInput[] = [
     basePriority: 2.04,
     goalTags: ['Wellness & Spa', 'Client Hosting', 'Family Bonding'],
     perkBadges: ['Bonvoy · 52k pts/nt', '5th Night Free', 'Linked Elite Lounge'],
-    summary: 'Sister Bonvoy resort directly beside Westin Kierland Villas enabling zero-friction Fri–Sat weekend cash/points bridges.',
+    summary: 'Bonvoy resort right beside Westin Kierland Villas, so adding a weekend is easy.',
     sqft: 560,
     bedrooms: 1,
     maxGuests: 4,
@@ -874,7 +874,7 @@ const CURATED_SEEDS: CuratedSeedInput[] = [
     basePriority: 2.14,
     goalTags: ['Anniversary', 'Culinary', 'Wellness & Spa'],
     perkBadges: ['Bonvoy · 88k pts/nt', '5th Night Free', 'Butler Service'],
-    summary: 'Funicular-accessed Ring 2 Bonvoy alpine palace pairing cleanly with Sun–Thu stays at Marriott’s Mountainside Park City.',
+    summary: 'Alpine hotel reached by funicular. Pairs well with a midweek stay at Marriott’s Mountainside in Park City.',
     sqft: 680,
     bedrooms: 1,
     maxGuests: 4,
@@ -1023,7 +1023,7 @@ export function generateCatalog(totalCount = 648, seed = 20260401): MosaicItem[]
       basePriority: Number((1.45 + rng() * 0.65).toFixed(3)),
       goalTags: [ALL_GOALS[b % ALL_GOALS.length], ALL_GOALS[(b + 3) % ALL_GOALS.length]],
       perkBadges: [`Bonvoy · ${Math.round(pts / 1000)}k pts/nt`, '5th Night Free', 'Linked Elite Perks'],
-      summary: `Ring 2 Marriott Bonvoy sister bridge near ${dest.centerLabel} offering 5th-Night-Free award value and linked Elite recognition.`,
+      summary: `Marriott Bonvoy hotel near ${dest.centerLabel}. The fifth night is free with points, and your elite status counts.`,
       imageUrl: galleryUrls[0],
       galleryUrls,
       panoramaUrl: galleryUrls[galleryUrls.length - 1],
@@ -1107,7 +1107,8 @@ export function generateCatalog(totalCount = 648, seed = 20260401): MosaicItem[]
           : Math.round(420 + rng() * 1100);
     const bedrooms = vertical === 'airbnb_cabin' ? Math.floor(2 + rng() * 3) : vertical === 'resort' ? Math.floor(1 + rng() * 2) : 1;
     const maxGuests = vertical === 'private_jet' ? Math.floor(8 + rng() * 7) : Math.max(2, bedrooms * 2 + Math.floor(rng() * 3));
-    const galleryUrls = buildGallery(vertical, idx);
+    // Verticals repeat every 6 items, so step photos once per round; stepping per item gave every resort one photo.
+    const galleryUrls = buildGallery(vertical, Math.floor(idx / VERTICALS.length));
     const physics = buildTraitPhysics(vertical, rng, false);
     const g1 = ALL_GOALS[Math.floor(rng() * ALL_GOALS.length)];
     const g2 = ALL_GOALS[(ALL_GOALS.indexOf(g1) + 2) % ALL_GOALS.length];
@@ -1131,7 +1132,7 @@ export function generateCatalog(totalCount = 648, seed = 20260401): MosaicItem[]
       basePriority: Number((0.85 + rng() * 1.35).toFixed(3)),
       goalTags: [g1, g2],
       perkBadges: [pk1, pk2],
-      summary: `Curated ${vertical.replace('_', ' ')} near ${dest.centerLabel} in ${dest.location} with verified Trait Physics and transparent pricing.`,
+      summary: `Curated ${vertical.replace('_', ' ')} near ${dest.centerLabel} in ${dest.location} with checked access details and all fees shown.`,
       imageUrl: galleryUrls[0],
       galleryUrls,
       panoramaUrl: galleryUrls[galleryUrls.length - 1],

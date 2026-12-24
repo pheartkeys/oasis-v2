@@ -29,13 +29,13 @@ export interface TourMilestoneDef {
 }
 
 export const ONBOARDING_TOUR_MILESTONES: readonly TourMilestoneDef[] = [
-  { id: 'pan_4d_plane', order: 1, title: 'Pan the 4D Plane', instruction: 'Drag across the spatial canvas to pan along dates and neighborhood axes.', hint: 'Click and drag on empty canvas space, or swipe with two fingers.', triggerEvent: 'pan', anchorHint: 'canvas' },
-  { id: 'zoom_lod2b_floor', order: 2, title: 'Zoom to the 4–6 Card Floor', instruction: 'Zoom inward until the canvas settles onto the legible 4–6 card viewport floor.', hint: 'Scroll up or pinch outward over a cluster of options.', triggerEvent: 'zoom_lod2b', anchorHint: 'canvas' },
-  { id: 'inspect_and_return', order: 3, title: 'Inspect & Return', instruction: 'Open a card into detail focus and return smoothly to your canvas position.', hint: 'Click a card to inspect it, then press Escape or Back to return.', triggerEvent: 'card_focus_return', anchorHint: 'canvas' },
-  { id: 'hold_5way_compass', order: 4, title: 'Master the 5-Way Hold Compass', instruction: 'Press and hold on a card to summon the radial 5-way quick action compass.', hint: 'Hold for ~400ms and drag toward Pin, Compare, Save, Swap, or Dismiss.', triggerEvent: 'hold_gesture', anchorHint: 'canvas' },
-  { id: 'steer_omnicomposer', order: 5, title: 'Steer With OmniComposer', instruction: 'Send a natural-language constraint or swap request from the OmniComposer bar.', hint: 'Type a preference like "walkable near transit under $260" and submit.', triggerEvent: 'omnicomposer_submit', anchorHint: 'composer' },
-  { id: 'explore_4pod_hud', order: 6, title: 'Explore the 4-Pod HUD', instruction: 'Open any pod in the top 4-Pod HUD to review scope, budget, sync, or alerts.', hint: 'Select one of the four HUD capsules along the top edge.', triggerEvent: 'hud_explore', anchorHint: 'top_hud' },
-  { id: 'handsfree_peek', order: 7, title: 'Optional Hands-Free Peek', instruction: 'Preview the opt-in local gaze and voice overlay (no camera required).', hint: 'Toggle Hands-Free Peek in the overlay controls or skip if you prefer pointer input.', triggerEvent: 'handsfree_toggle', anchorHint: 'overlay' },
+  { id: 'pan_4d_plane', order: 1, title: 'Look around', instruction: 'Drag the wall of cards in any direction. There is more past every edge.', hint: 'Drag with the mouse, or swipe with two fingers.', triggerEvent: 'pan', anchorHint: 'canvas' },
+  { id: 'zoom_lod2b_floor', order: 2, title: 'Zoom in for details', instruction: 'Zoom in until four to six cards fill the screen. Each card shows more as it grows.', hint: 'Pinch, or use + and − at the bottom right.', triggerEvent: 'zoom_lod2b', anchorHint: 'canvas' },
+  { id: 'inspect_and_return', order: 3, title: 'Open a card', instruction: 'Click a card for rooms, prices and booking. Close it and you are back where you were.', hint: 'Click any card, then press Esc.', triggerEvent: 'card_focus_return', anchorHint: 'canvas' },
+  { id: 'hold_5way_compass', order: 4, title: 'Hold for quick actions', instruction: 'Press and hold a card, then drag: right to star it, left to compare, down to send it to the chat, up to remove it.', hint: 'Hold until the choices appear, then drag to one.', triggerEvent: 'hold_gesture', anchorHint: 'canvas' },
+  { id: 'steer_omnicomposer', order: 5, title: 'Just ask', instruction: 'Use the box at the bottom to tell Oasis what you want, or to message your group.', hint: 'Try "step-free" and press Return.', triggerEvent: 'omnicomposer_submit', anchorHint: 'composer' },
+  { id: 'explore_4pod_hud', order: 6, title: 'Find everything at the top', instruction: 'Trips on the left, search and filters in the middle, your picks and tools on the right.', hint: 'Open Tools to see what else is there.', triggerEvent: 'hud_explore', anchorHint: 'top_hud' },
+  { id: 'handsfree_peek', order: 7, title: 'Hands-free, if you like', instruction: 'Control Oasis by looking and speaking. It stays off until you turn it on.', hint: 'Find Look and speak in Tools, or skip this.', triggerEvent: 'handsfree_toggle', anchorHint: 'overlay' },
 ] as const;
 
 export interface OnboardingStateSnapshot {

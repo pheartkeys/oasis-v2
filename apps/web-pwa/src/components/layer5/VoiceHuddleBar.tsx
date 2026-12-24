@@ -1,24 +1,27 @@
 import React, { useEffect, useState } from 'react';
-import { Bot, Headphones, Mic, MicOff, Radio, Volume2, X, Zap } from 'lucide-react';
+import { ArrowUp, Mic, X } from 'lucide-react';
 import { commandBus, matchReflexVoiceCommand, resolveNumberedVoiceCommand, type AgentExecutionMode } from '@oasis/shared';
 import { useTripRegistryStore } from '../../runtime/tripRegistry';
 import { useGovernanceUiStore } from '../../state/useGovernanceUiStore';
 import { useLayer5Store } from '../../state/useLayer5Store';
 import { useLayer9Store } from '../../state/useLayer9Store';
 import { useSpatialStore } from '../../state/useSpatialStore';
+import { submitOmniComposerInput } from '../composer/composerIntentRouter';
+import { useListening } from './useListening';
 
-const REFLEX_CHIPS = [
-  'on-trip mode',
-  'switch to map',
-  'now locked',
-  'dm oasis',
-  'apply audible a',
+/** What people see, and the command it runs. */
+const COMMANDS = [
+  ['Show the map', 'switch to map'],
+  ['On-trip view', 'on-trip mode'],
+  ['Lock what I need now', 'now locked'],
+  ['Message Oasis privately', 'dm oasis'],
+  ['Use backup plan A', 'apply audible a'],
 ] as const;
 
 const TRACKED_PEERS = [
   { id: 'peer-sarah', label: 'Sarah' },
   { id: 'peer-marcus', label: 'Marcus' },
-  { id: '@oasis', label: '@oasis' },
+  { id: '@oasis', label: 'Oasis' },
 ] as const;
 
 export const VoiceHuddleBar = React.memo(function VoiceHuddleBar() {
@@ -36,13 +39,20 @@ export const VoiceHuddleBar = React.memo(function VoiceHuddleBar() {
   const ctx = useLayer5Store((s) => s.contexts[activeTripId]) ?? getContext(activeTripId);
 
   const [utterance, setUtterance] = useState('');
-  const [unmatchedNote, setUnmatchedNote] = useState<string | null>(null);
+  const [reply, setReply] = useState<string | null>(null);
+  const voice = useListening((phrase) => runReflex(phrase));
 
   useEffect(() => {
     if (open) recomputeVoiceDucking();
   }, [open, ctx.huddleJoined, ctx.aiCopilotInvited, lodStage, focusedItemId, recomputeVoiceDucking]);
 
-  if (!open) return null;
+  // The button that opens this says "talk", so start listening straight away.
+  useEffect(() => {
+    if (!open) return;
+    setReply(null);
+    voice.start();
+    return voice.stop;
+  }, [open]);
 
   const handleToggleJoin = () => {
     setHuddleState({ huddleJoined: !ctx.huddleJoined });
@@ -57,7 +67,7 @@ export const VoiceHuddleBar = React.memo(function VoiceHuddleBar() {
   const handleVadBargeIn = () => {
     commandBus.haltAutomatedMotion('voice_barge_in');
     setHuddleState({ vadBargeInCount: ctx.vadBargeInCount + 1 });
-    setToast('VAD Barge-In: halted automated motion (<10ms arbitration)');
+    setToast('Go ahead, Oasis is listening');
   };
 
   const runReflex = (phrase: string) => {
@@ -91,123 +101,124 @@ export const VoiceHuddleBar = React.memo(function VoiceHuddleBar() {
                     : false;
       if (handledLayer9) {
         setHuddleState({ lastReflexCommand: match });
-        setToast(`Reflex Voice (${match.latencyMs.toFixed(1)}ms): ${match.matchedPhrase}`);
-        setUnmatchedNote(null);
+        setToast(`Heard: ${match.matchedPhrase}`);
+        setReply(null);
         setUtterance('');
         return;
       }
     }
     const numbered = resolveNumberedVoiceCommand(trimmed);
     if (numbered && useLayer9Store.getState().runNumberedVoiceUtterance(trimmed)) {
-      setUnmatchedNote(null);
+      setReply(null);
       setUtterance('');
       return;
     }
-    const legacyMatch = executeReflexUtterance(trimmed);
-    setUnmatchedNote(legacyMatch ? null : `No <50ms reflex match for "${trimmed}" — routed to Tier Y/Z.`);
     setUtterance('');
+    if (executeReflexUtterance(trimmed)) {
+      setReply(null);
+      return;
+    }
+    // Not a command, so it's a question for Oasis.
+    void submitOmniComposerInput({ text: trimmed, target: 'grid:@oasis' }).then((res) => setReply(res.replyText));
   };
+
+  if (!open) return null;
+
+  const inCall = ctx.huddleJoined;
+  const status = voice.problem ?? (voice.heard ? `“${voice.heard}”` : voice.listening ? 'Listening. Ask a question or say a command.' : 'Press the microphone and speak.');
 
   return (
     <section
-      role="region"
-      aria-label="Spatial Voice Huddle and Reflex Voice Controls"
+      aria-label="Talk to Oasis"
       data-testid="voice-huddle-bar"
-      className="fixed bottom-24 right-4 z-40 w-[348px] max-w-[calc(100vw-2rem)] rounded-[20px] bg-[#12141C]/90 backdrop-blur-2xl border border-white/12 shadow-[0_18px_48px_rgba(0,0,0,0.72)] p-3.5 text-[11.5px] text-white space-y-2.5"
+      className="on-photo smoke dock-center fixed bottom-28 z-[45] w-[min(calc(100vw-1rem),400px)] space-y-3 rounded-[22px] p-4 text-[13px]"
     >
-      <div className="flex items-center justify-between gap-2">
-        <div className="flex items-center gap-1.5 min-w-0">
-          <Headphones className="h-3.5 w-3.5 text-amber-400 shrink-0" />
-          <span className="font-semibold truncate">Spatial Voice Huddle</span>
-          <span className="rounded-full bg-white/[0.08] border border-white/12 px-2 py-0.5 text-[9.5px] text-zinc-300 truncate">
-            WebRTC / BroadcastChannel · TURN Ready
-          </span>
-        </div>
-        <button type="button" aria-label="Close voice huddle bar" onClick={() => setVoiceBarOpen(false)}
-          className="rounded-full bg-white/10 p-1 text-zinc-300 hover:text-white cursor-pointer shrink-0"
+      <div className="flex items-start gap-3">
+        <button
+          type="button"
+          aria-pressed={voice.listening}
+          aria-label={voice.listening ? 'Stop listening' : 'Start listening'}
+          onClick={voice.listening ? voice.stop : voice.start}
+          className={`flex h-12 w-12 shrink-0 items-center justify-center cursor-pointer ${voice.listening ? 'btn-primary animate-pulse' : 'btn-glass'}`}
         >
-          <X className="h-3.5 w-3.5" />
+          <Mic className="h-5 w-5" />
+        </button>
+        <div className="min-w-0 flex-1 pt-0.5">
+          <h2 className="text-[15px] font-semibold">Talk to Oasis</h2>
+          <p role="status" className="text-ink-soft">{status}</p>
+        </div>
+        <button
+          type="button"
+          aria-label="Close voice"
+          onClick={() => setVoiceBarOpen(false)}
+          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-ink-soft hover:bg-white/15 hover:text-ink cursor-pointer"
+        >
+          <X className="h-4 w-4" />
         </button>
       </div>
 
-      <div className="flex flex-wrap items-center gap-1.5">
-        <button type="button" onClick={handleToggleJoin}
-          className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-[11px] font-semibold cursor-pointer ${ctx.huddleJoined ? 'bg-emerald-500/20 border border-emerald-400/45 text-emerald-200' : 'bg-[#F59E0B] text-[#090A0F]'}`}
-        >
-          {ctx.huddleJoined ? <Mic className="h-3.5 w-3.5" /> : <MicOff className="h-3.5 w-3.5" />}
-          {ctx.huddleJoined ? 'Leave Huddle' : 'Join Huddle'}
-        </button>
-        <button type="button" onClick={handleToggleCopilot}
-          className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold border cursor-pointer ${ctx.aiCopilotInvited ? 'bg-amber-400/20 border-amber-400/45 text-amber-200' : 'bg-white/[0.07] border-white/12 text-zinc-300'}`}
-        >
-          <Bot className="h-3.5 w-3.5" /> {ctx.aiCopilotInvited ? '@oasis Live' : 'Invite AI Copilot'}
-        </button>
-        <button type="button" onClick={handleVadBargeIn}
-          className="inline-flex items-center gap-1 rounded-full bg-rose-500/15 hover:bg-rose-500/25 border border-rose-400/40 px-2.5 py-1 text-[10.5px] font-semibold text-rose-200 cursor-pointer"
-        >
-          <Radio className="h-3 w-3" /> VAD Barge-In{ctx.vadBargeInCount > 0 ? ` (${ctx.vadBargeInCount})` : ''}
-        </button>
-      </div>
+      {reply && <p className="rounded-xl border border-line bg-surface p-3">{reply}</p>}
 
-      <div className="rounded-xl bg-black/45 border border-white/10 p-2.5 space-y-1.5">
-        <div className="flex items-center justify-between text-[10.5px]">
-          <span className="text-zinc-300 flex items-center gap-1"><Volume2 className="h-3.5 w-3.5 text-amber-400" /> Spatial Focus-Ducking</span>
-          <span className={`rounded-full px-2 py-0.5 font-mono-tabular font-semibold ${ctx.subHuddleActive ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-400/35' : 'bg-white/[0.07] text-zinc-300'}`}>
-            {ctx.subHuddleActive ? 'Sub-Huddle Active' : 'Room Mix 1.0x'}
-          </span>
-        </div>
-        <div className="space-y-1">
-          {TRACKED_PEERS.map((peer) => {
-            const state = ctx.peerGains[peer.id];
-            const isCopilotOff = peer.id === '@oasis' && !ctx.aiCopilotInvited;
-            const gain = isCopilotOff ? 0 : (state?.gain ?? 1.0);
-            const ducked = !isCopilotOff && Boolean(state?.ducked);
-            const widthPct = Math.round(gain * 100);
-            return (
-              <div key={peer.id} className="flex items-center gap-2 text-[10.5px] font-mono-tabular">
-                <span className="w-14 font-sans text-zinc-200 truncate">{peer.label}</span>
-                <div className="flex-1 h-1.5 rounded-full bg-white/10 overflow-hidden">
-                  <div className={`h-full rounded-full transition-all ${ducked ? 'bg-amber-400' : isCopilotOff ? 'bg-zinc-600' : 'bg-emerald-400'}`} style={{ width: `${widthPct}%` }} />
-                </div>
-                <span className={`w-20 text-right ${ducked ? 'text-amber-300' : isCopilotOff ? 'text-zinc-500' : 'text-emerald-300'}`}>
-                  {isCopilotOff ? 'Standby' : ducked ? '0.28x Ducked' : '1.00x'}
-                </span>
-              </div>
-            );
-          })}
-        </div>
-      </div>
-
-      <form onSubmit={(e) => { e.preventDefault(); runReflex(utterance); }} className="space-y-1.5">
-        <div className="flex items-center gap-1.5">
-          <input
-            type="text"
-            value={utterance}
-            onChange={(e) => setUtterance(e.target.value)}
-            placeholder="<50ms Reflex Voice command..."
-            aria-label="Reflex voice command"
-            className="flex-1 bg-[#090A0F] border border-white/12 rounded-xl px-2.5 py-1.5 text-[11px] text-white placeholder:text-zinc-500"
-          />
-          <button type="submit" className="inline-flex items-center gap-1 rounded-xl bg-[#F59E0B] hover:bg-amber-400 text-[#090A0F] font-semibold px-2.5 py-1.5 text-[11px] cursor-pointer">
-            <Zap className="h-3 w-3" /> Run
-          </button>
-        </div>
-        <div className="flex flex-wrap gap-1">
-          {REFLEX_CHIPS.map((chip) => (
-            <button key={chip} type="button" onClick={() => runReflex(chip)}
-              className="rounded-full bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 px-2 py-0.5 text-[10px] text-zinc-300 hover:text-white cursor-pointer"
-            >
-              {chip}
-            </button>
-          ))}
-        </div>
-        {ctx.lastReflexCommand && !unmatchedNote && (
-          <div className="text-[10px] font-mono-tabular text-emerald-300 truncate">
-            Last reflex: &ldquo;{ctx.lastReflexCommand.matchedPhrase}&rdquo; → {ctx.lastReflexCommand.action} ({ctx.lastReflexCommand.latencyMs.toFixed(2)}ms)
-          </div>
-        )}
-        {unmatchedNote && <div className="text-[10px] text-amber-300 truncate">{unmatchedNote}</div>}
+      <form
+        onSubmit={(e) => { e.preventDefault(); runReflex(utterance); }}
+        className="flex items-center rounded-full border border-line-strong bg-surface p-1 pl-3.5 focus-within:border-ink"
+      >
+        <input
+          type="text"
+          value={utterance}
+          onChange={(e) => setUtterance(e.target.value)}
+          placeholder="Or type it"
+          aria-label="Type a command or question"
+          className="h-8 min-w-0 flex-1 bg-transparent text-[14px] outline-none placeholder:text-muted"
+        />
+        <button type="submit" aria-label="Run" className="btn-glass flex h-8 w-8 items-center justify-center cursor-pointer">
+          <ArrowUp className="h-4 w-4" />
+        </button>
       </form>
+
+      <div className="flex flex-wrap gap-1.5">
+        {COMMANDS.map(([label, phrase]) => (
+          <button key={phrase} type="button" onClick={() => runReflex(phrase)} className="btn-glass min-h-8 px-3 text-[13px] font-medium cursor-pointer">
+            {label}
+          </button>
+        ))}
+      </div>
+
+      <p className="text-[12px] text-ink-soft">Your browser turns speech into text. Chrome sends the audio to Google to do it.</p>
+
+      <details className="border-t border-line pt-2.5">
+        <summary className="cursor-pointer font-medium">
+          Group call{inCall ? ' (you’re in)' : ''}
+        </summary>
+        <div className="mt-2.5 space-y-2.5">
+          <div className="flex flex-wrap gap-1.5">
+            <button type="button" onClick={handleToggleJoin} className="btn-glass min-h-8 px-3 cursor-pointer">
+              {inCall ? 'Leave call' : 'Join call'}
+            </button>
+            <button type="button" aria-pressed={ctx.aiCopilotInvited} onClick={handleToggleCopilot} className="btn-glass min-h-8 px-3 cursor-pointer">
+              {ctx.aiCopilotInvited ? 'Remove Oasis' : 'Add Oasis'}
+            </button>
+            <button type="button" onClick={handleVadBargeIn} className="btn-glass min-h-8 px-3 cursor-pointer">
+              Interrupt{ctx.vadBargeInCount > 0 ? ` (${ctx.vadBargeInCount})` : ''}
+            </button>
+          </div>
+          <ul aria-label="Volumes" className="space-y-1.5">
+            {TRACKED_PEERS.map((peer) => {
+              const away = peer.id === '@oasis' && !ctx.aiCopilotInvited;
+              const gain = away ? 0 : (ctx.peerGains[peer.id]?.gain ?? 1);
+              return (
+                <li key={peer.id} className="flex items-center gap-2 text-[12px]">
+                  <span className="w-14 truncate">{peer.label}</span>
+                  <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-white/20">
+                    <span className="block h-full rounded-full bg-white/80" style={{ width: `${Math.round(gain * 100)}%` }} />
+                  </span>
+                  <span className="w-16 text-right text-ink-soft">{away ? 'Not in' : gain < 1 ? 'Quieter' : 'Full'}</span>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      </details>
     </section>
   );
 });

@@ -8,6 +8,7 @@ import {
   type CrdtActor,
   type EnclaveSanitizedPolicy,
   type LodStage,
+  type MosaicItem,
   type ScenarioBranchRecord,
   type SearchFilters,
   type SearchMode,
@@ -68,6 +69,8 @@ export class TripRuntime {
   public filters: SearchFilters;
   public eliminatedIds: string[];
   public shortlistIds: string[];
+  /** Cards loaded past the edge of this trip's mosaic. */
+  public horizonItems: MosaicItem[] = [];
   public camera: CameraState;
   public committedScale: number;
   public lodStage: LodStage;

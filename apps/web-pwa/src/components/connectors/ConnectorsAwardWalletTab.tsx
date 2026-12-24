@@ -26,11 +26,11 @@ export const ConnectorsAwardWalletTab = React.memo(function ConnectorsAwardWalle
   return (
     <div data-testid="connectors-awardwallet-tab" className="space-y-4">
       {/* Sync Controls */}
-      <div className="rounded-xl bg-black/45 border border-white/12 p-3.5 space-y-2.5">
+      <div className="rounded-xl bg-surface border border-line p-3.5 space-y-2.5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <div className="text-[12px] font-semibold text-white">AwardWallet Loyalty &amp; Itinerary Sync</div>
-            <div className="text-[10.5px] text-zinc-400">
+            <div className="text-[13px] font-semibold text-ink">AwardWallet Loyalty &amp; Itinerary Sync</div>
+            <div className="text-[12px] text-muted">
               Hydrates airline, hotel, and bank points into Loyalty Wallet + proactive expiry watchers.
             </div>
           </div>
@@ -39,7 +39,7 @@ export const ConnectorsAwardWalletTab = React.memo(function ConnectorsAwardWalle
             disabled={syncing}
             data-testid="awardwallet-sync-btn"
             onClick={() => void handleSync()}
-            className="oasis-amber-btn inline-flex items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-[11.5px] cursor-pointer disabled:opacity-50"
+            className="btn-primary inline-flex items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-[13px] cursor-pointer disabled:opacity-50"
           >
             <RefreshCw className={`h-3.5 w-3.5 ${syncing ? 'animate-spin' : ''}`} />
             {syncing ? 'Syncing...' : 'Sync AwardWallet Balances'}
@@ -51,7 +51,7 @@ export const ConnectorsAwardWalletTab = React.memo(function ConnectorsAwardWalle
           value={apiKey}
           onChange={(e) => setApiKey(e.target.value)}
           placeholder="Optional AwardWallet Export API Key (leave blank for deterministic sandbox sync)"
-          className="w-full rounded-xl bg-[#090A0F] border border-white/12 px-3 py-1.5 font-mono-tabular text-[11px] text-white placeholder:text-zinc-500 outline-none"
+          className="w-full rounded-xl bg-surface border border-line px-3 py-1.5 font-mono-tabular text-[12px] text-ink placeholder:text-muted outline-none"
         />
       </div>
 
@@ -59,10 +59,10 @@ export const ConnectorsAwardWalletTab = React.memo(function ConnectorsAwardWalle
       {pendingLocked.length > 0 && !vaultUnlocked && (
         <div
           data-testid="awardwallet-staged-banner"
-          className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-amber-500/15 border border-amber-400/45 px-3.5 py-2.5 text-[11.5px] text-amber-200"
+          className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-ink/[0.07] border border-line-strong px-3.5 py-2.5 text-[13px] text-ink"
         >
           <div className="flex items-center gap-2">
-            <Lock className="h-4 w-4 text-amber-300 shrink-0" />
+            <Lock className="h-4 w-4 text-ink shrink-0" />
             <span>
               <strong>Vault Locked — {pendingLocked.length} items staged for next unlock</strong> · Loyalty Wallet &amp;
               watchers already hydrated.
@@ -74,7 +74,7 @@ export const ConnectorsAwardWalletTab = React.memo(function ConnectorsAwardWalle
               setConnectorsHubOpen(false);
               setVaultModalOpen(true);
             }}
-            className="rounded-lg bg-amber-400 px-2.5 py-1 text-[10.5px] font-bold text-[#090A0F] cursor-pointer"
+            className="btn-glass rounded-lg px-2.5 py-1 text-[12px] cursor-pointer"
           >
             Unlock Vault to Flush
           </button>
@@ -82,7 +82,7 @@ export const ConnectorsAwardWalletTab = React.memo(function ConnectorsAwardWalle
       )}
 
       {!lastSync ? (
-        <div className="rounded-xl bg-white/[0.03] border border-dashed border-white/12 p-6 text-center text-[11.5px] text-zinc-400">
+        <div className="rounded-xl bg-sunk border border-dashed border-line p-6 text-center text-[13px] text-muted">
           No AwardWallet snapshot synced yet. Click <strong>Sync AwardWallet Balances</strong> to pull hotel, airline,
           bank point balances, expiration cliffs, and parsed reservations.
         </div>
@@ -90,8 +90,8 @@ export const ConnectorsAwardWalletTab = React.memo(function ConnectorsAwardWalle
         <>
           {/* Synced Balances */}
           <div className="space-y-2">
-            <div className="flex items-center justify-between text-[11px] text-zinc-400">
-              <span className="font-semibold text-white">Synced Loyalty Balances ({lastSync.accounts.length})</span>
+            <div className="flex items-center justify-between text-[12px] text-muted">
+              <span className="font-semibold text-ink">Synced Loyalty Balances ({lastSync.accounts.length})</span>
               <span className="font-mono-tabular">Source: {lastSync.source}</span>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -101,28 +101,28 @@ export const ConnectorsAwardWalletTab = React.memo(function ConnectorsAwardWalle
                   <div
                     key={acc.accountId}
                     data-testid={`aw-account-${acc.accountId}`}
-                    className="rounded-xl bg-white/[0.04] border border-white/10 p-3 space-y-1.5"
+                    className="rounded-xl bg-sunk border border-line p-3 space-y-1.5"
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <span className="inline-flex items-center gap-1.5 font-semibold text-white truncate">
-                        <Award className="h-3.5 w-3.5 text-amber-400 shrink-0" />
+                      <span className="inline-flex items-center gap-1.5 font-semibold text-ink truncate">
+                        <Award className="h-3.5 w-3.5 text-ink-soft shrink-0" />
                         <span className="truncate">{acc.programName}</span>
                       </span>
-                      <span className="rounded-full bg-amber-400/15 border border-amber-400/35 px-2 py-0.5 text-[9.5px] font-semibold text-amber-200 shrink-0">
+                      <span className="rounded-full bg-ink/[0.07] border border-line-strong px-2 py-0.5 text-[11px] font-semibold text-ink shrink-0">
                         {acc.eliteTier}
                       </span>
                     </div>
                     <div className="flex items-baseline justify-between font-mono-tabular">
-                      <span className="text-[13.5px] font-bold text-white">
+                      <span className="text-[14px] font-bold text-ink">
                         {acc.balance.toLocaleString()} {acc.unit}
                       </span>
-                      <span className="text-[11px] text-emerald-300">~${estUsd.toLocaleString()}</span>
+                      <span className="text-[12px] text-emerald-800">~${estUsd.toLocaleString()}</span>
                     </div>
-                    <div className="flex flex-wrap items-center justify-between gap-1 text-[10px] text-zinc-400 font-mono-tabular">
+                    <div className="flex flex-wrap items-center justify-between gap-1 text-[11px] text-muted font-mono-tabular">
                       <span>#{acc.memberNumber}</span>
-                      {acc.freeNightAwards ? <span className="text-sky-300">{acc.freeNightAwards} FNA</span> : null}
+                      {acc.freeNightAwards ? <span className="text-sky-800">{acc.freeNightAwards} FNA</span> : null}
                       {acc.expirationDate && (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-rose-500/20 border border-rose-400/40 px-2 py-0.5 text-[9.5px] font-semibold text-rose-200">
+                        <span className="inline-flex items-center gap-1 rounded-full bg-rose-100 border border-rose-300 px-2 py-0.5 text-[11px] font-semibold text-rose-800">
                           <CalendarClock className="h-2.5 w-2.5" /> Exp {acc.expirationDate}
                         </span>
                       )}
@@ -136,29 +136,29 @@ export const ConnectorsAwardWalletTab = React.memo(function ConnectorsAwardWalle
           {/* Parsed Reservations */}
           {lastSync.reservations.length > 0 && (
             <div className="space-y-2">
-              <div className="text-[11px] font-semibold text-white">
+              <div className="text-[12px] font-semibold text-ink">
                 Parsed Reservations ({lastSync.reservations.length})
               </div>
               {lastSync.reservations.map((res) => (
                 <div
                   key={res.id}
-                  className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-black/45 border border-white/10 px-3 py-2 text-[11px]"
+                  className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-surface border border-line px-3 py-2 text-[12px]"
                 >
                   <div className="flex items-center gap-2 min-w-0">
-                    <Plane className="h-3.5 w-3.5 text-sky-400 shrink-0" />
+                    <Plane className="h-3.5 w-3.5 text-sky-700 shrink-0" />
                     <div className="min-w-0">
-                      <div className="font-semibold text-white truncate">{res.title}</div>
-                      <div className="text-[10px] text-zinc-400 truncate">
+                      <div className="font-semibold text-ink truncate">{res.title}</div>
+                      <div className="text-[11px] text-muted truncate">
                         {res.providerName} · {res.location} · {res.startIso.slice(0, 10)} → {res.endIso.slice(0, 10)}
                       </div>
                     </div>
                   </div>
                   <div className="flex items-center gap-2 font-mono-tabular shrink-0">
-                    <span className="rounded-md bg-white/10 px-2 py-0.5 text-[10px] text-amber-200">
+                    <span className="rounded-md bg-ink/[0.06] px-2 py-0.5 text-[11px] text-ink">
                       PNR {res.confirmationCode}
                     </span>
                     {res.estimatedValueUsd ? (
-                      <span className="text-emerald-300 font-semibold">${res.estimatedValueUsd.toLocaleString()}</span>
+                      <span className="text-emerald-800 font-semibold">${res.estimatedValueUsd.toLocaleString()}</span>
                     ) : null}
                   </div>
                 </div>

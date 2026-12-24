@@ -156,7 +156,7 @@ export const useLayer6Store = create<Layer6StoreState>((set, get) => ({
     const decoded = decodeGdsPnrText(rawPnr, sp.activeTripId);
     set({ lastDecodedPnr: decoded });
     if (importToDock && decoded.segments.length > 0) {
-      useSpatialStore.setState({ tripSegments: [...sp.tripSegments, ...decoded.segments], tripDockOpen: true });
+      useSpatialStore.setState({ tripSegments: [...sp.tripSegments, ...decoded.segments], sidePanel: 'trip' });
       sp.setToast(`Decoded GDS PNR ${decoded.recordLocator ?? ''}: imported ${decoded.segments.length} segment(s)`);
     }
     return decoded;

@@ -33,15 +33,15 @@ export const EliminationToast = React.memo(function EliminationToast() {
       role="status"
       aria-live="polite"
       data-testid="elimination-toast"
-      className="fixed bottom-24 left-1/2 -translate-x-1/2 z-50 w-full max-w-[640px] px-3"
+      className="fixed bottom-28 left-1/2 -translate-x-1/2 z-50 w-full max-w-[640px] px-3"
     >
-      <div className="rounded-2xl bg-[#12141C]/90 backdrop-blur-2xl border border-white/12 shadow-[0_24px_64px_rgba(0,0,0,0.7)] px-4 py-3 space-y-2.5 text-[12px]">
+      <div className="rounded-2xl bg-surface backdrop-blur-2xl border border-line shadow-panel px-4 py-3 space-y-2.5 text-[13px]">
         <div className="flex items-center justify-between gap-3">
           <div className="min-w-0 flex items-center gap-2">
-            <span className="font-semibold text-white truncate">Removed {record.title}</span>
+            <span className="font-semibold text-ink truncate">Removed {record.title}</span>
             {record.decision.clusterTriggered && (
-              <span className="rounded-full bg-amber-400/20 border border-amber-400/40 px-2 py-0.5 text-[10px] font-semibold text-amber-200 whitespace-nowrap">
-                3-Cluster Learned
+              <span className="rounded-full bg-ink/[0.07] border border-line-strong px-2 py-0.5 text-[11px] font-semibold text-ink whitespace-nowrap">
+                Showing fewer like this
               </span>
             )}
           </div>
@@ -50,16 +50,16 @@ export const EliminationToast = React.memo(function EliminationToast() {
             <button
               type="button"
               onClick={() => undoLastElimination()}
-              className="inline-flex items-center gap-1 rounded-full bg-amber-400 px-3 py-1 text-[11px] font-bold text-[#090A0F] hover:brightness-105 cursor-pointer"
+              className="btn-glass inline-flex items-center gap-1 rounded-full px-3 py-1 text-[12px] cursor-pointer"
             >
               <RotateCcw className="h-3 w-3" />
-              Undo (Cmd+Z)
+              Undo
             </button>
             <button
               type="button"
               aria-label="Dismiss toast"
               onClick={() => dismissEliminationToast(activeTripId)}
-              className="rounded-full bg-white/10 p-1 text-zinc-300 hover:text-white cursor-pointer"
+              className="rounded-full bg-ink/[0.06] p-1 text-ink-soft hover:text-ink cursor-pointer"
             >
               <X className="h-3.5 w-3.5" />
             </button>
@@ -67,7 +67,7 @@ export const EliminationToast = React.memo(function EliminationToast() {
         </div>
 
         <div className="flex flex-wrap items-center gap-1.5">
-          <span className="text-[10.5px] text-zinc-400 mr-1">Scope learning:</span>
+          <span className="text-[12px] text-muted mr-1">Why?</span>
           {REASON_CHIPS.map((chip) => {
             const active = record.reason === chip.id;
             return (
@@ -75,10 +75,10 @@ export const EliminationToast = React.memo(function EliminationToast() {
                 key={chip.id}
                 type="button"
                 onClick={() => updateEliminationReason(record.id, chip.id)}
-                className={`rounded-full px-2.5 py-1 text-[11px] font-medium border transition cursor-pointer ${
+                className={`rounded-full px-2.5 py-1 text-[12px] font-medium border transition cursor-pointer ${
                   active
-                    ? 'bg-amber-400/20 border-amber-400 text-amber-200 font-semibold'
-                    : 'bg-white/[0.06] border-white/12 text-zinc-300 hover:border-white/25 hover:text-white'
+                    ? 'bg-ink/[0.07] border-ink/50 text-ink font-semibold'
+                    : 'bg-sunk border-line text-ink-soft hover:border-line-strong hover:text-ink'
                 }`}
               >
                 {chip.label}

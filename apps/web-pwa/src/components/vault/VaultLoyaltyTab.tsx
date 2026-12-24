@@ -42,10 +42,10 @@ export const VaultLoyaltyTab = React.memo(function VaultLoyaltyTab({ items }: Va
 
   return (
     <div data-testid="vault-loyalty-tab" className="space-y-4">
-      <form onSubmit={handleAdd} className="rounded-xl bg-black/45 border border-white/12 p-3.5 space-y-2.5">
+      <form onSubmit={handleAdd} className="rounded-xl bg-surface border border-line p-3.5 space-y-2.5">
         <div className="flex items-center justify-between">
-          <span className="text-[11px] font-semibold text-white">Add Loyalty Program</span>
-          <span className="inline-flex items-center gap-1 text-[10px] text-emerald-300 font-semibold">
+          <span className="text-[12px] font-semibold text-ink">Add Loyalty Program</span>
+          <span className="inline-flex items-center gap-1 text-[11px] text-emerald-800 font-semibold">
             <Sparkles className="h-3 w-3" /> Syncs to Effective Cost &amp; Watchers
           </span>
         </div>
@@ -57,7 +57,7 @@ export const VaultLoyaltyTab = React.memo(function VaultLoyaltyTab({ items }: Va
             value={programName}
             onChange={(e) => setProgramName(e.target.value)}
             placeholder="Program (e.g. Marriott Bonvoy, Hyatt)"
-            className="rounded-xl bg-[#090A0F] border border-white/12 px-2.5 py-1.5 text-[11.5px] text-white placeholder:text-zinc-500 outline-none focus:border-amber-400/60"
+            className="rounded-xl bg-surface border border-line px-2.5 py-1.5 text-[13px] text-ink placeholder:text-muted outline-none focus:border-ink"
           />
           <input
             type="text"
@@ -66,7 +66,7 @@ export const VaultLoyaltyTab = React.memo(function VaultLoyaltyTab({ items }: Va
             value={memberNumber}
             onChange={(e) => setMemberNumber(e.target.value)}
             placeholder="Member # (e.g. 94820112)"
-            className="rounded-xl bg-[#090A0F] border border-white/12 px-2.5 py-1.5 font-mono-tabular text-[11.5px] text-white placeholder:text-zinc-500 outline-none"
+            className="rounded-xl bg-surface border border-line px-2.5 py-1.5 font-mono-tabular text-[13px] text-ink placeholder:text-muted outline-none"
           />
           <input
             type="text"
@@ -75,7 +75,7 @@ export const VaultLoyaltyTab = React.memo(function VaultLoyaltyTab({ items }: Va
             value={eliteTier}
             onChange={(e) => setEliteTier(e.target.value)}
             placeholder="Elite Tier (Titanium / Globalist)"
-            className="rounded-xl bg-[#090A0F] border border-white/12 px-2.5 py-1.5 text-[11.5px] text-amber-200 placeholder:text-zinc-500 outline-none"
+            className="rounded-xl bg-surface border border-line px-2.5 py-1.5 text-[13px] text-ink placeholder:text-muted outline-none"
           />
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
@@ -87,7 +87,7 @@ export const VaultLoyaltyTab = React.memo(function VaultLoyaltyTab({ items }: Va
             value={pointsBalance}
             onChange={(e) => setPointsBalance(e.target.value)}
             placeholder="Points Balance"
-            className="rounded-xl bg-[#090A0F] border border-white/12 px-2.5 py-1.5 font-mono-tabular text-[11.5px] text-white outline-none"
+            className="rounded-xl bg-surface border border-line px-2.5 py-1.5 font-mono-tabular text-[13px] text-ink outline-none"
           />
           <input
             type="number"
@@ -96,7 +96,7 @@ export const VaultLoyaltyTab = React.memo(function VaultLoyaltyTab({ items }: Va
             value={freeNightAwards}
             onChange={(e) => setFreeNightAwards(e.target.value)}
             placeholder="Free Night Awards"
-            className="rounded-xl bg-[#090A0F] border border-white/12 px-2.5 py-1.5 font-mono-tabular text-[11.5px] text-white outline-none"
+            className="rounded-xl bg-surface border border-line px-2.5 py-1.5 font-mono-tabular text-[13px] text-ink outline-none"
           />
           <input
             type="date"
@@ -104,7 +104,7 @@ export const VaultLoyaltyTab = React.memo(function VaultLoyaltyTab({ items }: Va
             value={cliffDate}
             onChange={(e) => setCliffDate(e.target.value)}
             aria-label="Points expiration cliff date"
-            className="rounded-xl bg-[#090A0F] border border-white/12 px-2.5 py-1.5 font-mono-tabular text-[11px] text-zinc-200 outline-none"
+            className="rounded-xl bg-surface border border-line px-2.5 py-1.5 font-mono-tabular text-[12px] text-ink outline-none"
           />
         </div>
         <div className="flex justify-end">
@@ -112,7 +112,7 @@ export const VaultLoyaltyTab = React.memo(function VaultLoyaltyTab({ items }: Va
             type="submit"
             disabled={busy}
             data-testid="vault-loyalty-add-btn"
-            className="inline-flex items-center gap-1 oasis-amber-btn rounded-xl px-3.5 py-1.5 text-[11.5px] font-semibold cursor-pointer disabled:opacity-50"
+            className="inline-flex items-center gap-1 btn-primary rounded-xl px-3.5 py-1.5 text-[13px] font-semibold cursor-pointer disabled:opacity-50"
           >
             <Plus className="h-3.5 w-3.5" /> Save &amp; Sync Program
           </button>
@@ -121,7 +121,7 @@ export const VaultLoyaltyTab = React.memo(function VaultLoyaltyTab({ items }: Va
 
       <div className="space-y-2">
         {items.length === 0 ? (
-          <div className="rounded-xl border border-dashed border-white/12 p-5 text-center text-[11.5px] text-zinc-400">
+          <div className="rounded-xl border border-dashed border-line p-5 text-center text-[13px] text-muted">
             No loyalty programs stored yet. Add Marriott Bonvoy or World of Hyatt to sync Effective Cost and Wallet tiers.
           </div>
         ) : (
@@ -134,25 +134,25 @@ export const VaultLoyaltyTab = React.memo(function VaultLoyaltyTab({ items }: Va
               <div
                 key={loy.id}
                 data-testid="vault-loyalty-row"
-                className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-black/45 border border-white/12 px-3.5 py-2.5"
+                className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-surface border border-line px-3.5 py-2.5"
               >
                 <div className="space-y-0.5">
                   <div className="flex flex-wrap items-center gap-2">
-                    <Award className="h-3.5 w-3.5 text-amber-400" />
-                    <span className="font-semibold text-white">{loy.programName}</span>
-                    <span className="rounded-full bg-amber-400/15 border border-amber-400/40 px-2 py-0.5 text-[10px] font-semibold text-amber-200">
+                    <Award className="h-3.5 w-3.5 text-ink-soft" />
+                    <span className="font-semibold text-ink">{loy.programName}</span>
+                    <span className="rounded-full bg-ink/[0.07] border border-line-strong px-2 py-0.5 text-[11px] font-semibold text-ink">
                       {loy.eliteTier}
                     </span>
-                    <span className="rounded-full bg-emerald-500/20 border border-emerald-400/40 px-2 py-0.5 font-mono-tabular text-[10px] font-bold text-emerald-300">
+                    <span className="rounded-full bg-emerald-100 border border-emerald-300 px-2 py-0.5 font-mono-tabular text-[11px] font-bold text-emerald-800">
                       ~${estUsd.toLocaleString()} value
                     </span>
                   </div>
-                  <div className="flex flex-wrap items-center gap-2 text-[10.5px] font-mono-tabular text-zinc-400">
+                  <div className="flex flex-wrap items-center gap-2 text-[12px] font-mono-tabular text-muted">
                     <span>#{loy.memberNumber}</span>
                     <span>· {loy.pointsBalance.toLocaleString()} pts</span>
                     <span>· {loy.freeNightAwards} FNA</span>
                     {loy.expirationCliffDate && (
-                      <span className="inline-flex items-center gap-1 text-amber-300">
+                      <span className="inline-flex items-center gap-1 text-ink">
                         <CalendarClock className="h-3 w-3" /> Cliff {loy.expirationCliffDate}
                       </span>
                     )}
@@ -162,7 +162,7 @@ export const VaultLoyaltyTab = React.memo(function VaultLoyaltyTab({ items }: Va
                   type="button"
                   aria-label={`Delete ${loy.programName}`}
                   onClick={() => deleteVaultItem(loy.id)}
-                  className="rounded-lg bg-white/[0.06] hover:bg-rose-500/25 p-1.5 text-zinc-400 hover:text-rose-200 cursor-pointer"
+                  className="rounded-lg bg-sunk hover:bg-rose-100 p-1.5 text-muted hover:text-rose-800 cursor-pointer"
                 >
                   <Trash2 className="h-3.5 w-3.5" />
                 </button>

@@ -8,20 +8,20 @@ interface CardGestureCompassProps {
 
 const DIRECTION_STYLES: Record<Exclude<CardGestureDirection, 'none'>, { active: string; idle: string }> = {
   up: {
-    active: 'bg-rose-500/35 border-rose-400 text-rose-100 shadow-[0_0_24px_rgba(244,63,94,0.45)] scale-105',
-    idle: 'bg-[#12141C]/85 border-white/15 text-zinc-300',
+    active: 'bg-rose-200 border-rose-500 text-rose-800 shadow-lift scale-105',
+    idle: 'bg-surface border-line-strong text-ink-soft',
   },
   down: {
-    active: 'bg-sky-500/35 border-sky-400 text-sky-100 shadow-[0_0_24px_rgba(56,189,248,0.45)] scale-105',
-    idle: 'bg-[#12141C]/85 border-white/15 text-zinc-300',
+    active: 'bg-sky-200 border-sky-500 text-sky-800 shadow-lift scale-105',
+    idle: 'bg-surface border-line-strong text-ink-soft',
   },
   left: {
-    active: 'bg-sky-400/35 border-sky-300 text-sky-100 shadow-[0_0_24px_rgba(56,189,248,0.45)] scale-105',
-    idle: 'bg-[#12141C]/85 border-white/15 text-zinc-300',
+    active: 'bg-sky-200 border-sky-500 text-sky-800 shadow-lift scale-105',
+    idle: 'bg-surface border-line-strong text-ink-soft',
   },
   right: {
-    active: 'bg-amber-400/35 border-amber-400 text-amber-100 shadow-[0_0_24px_rgba(245,158,11,0.5)] scale-105',
-    idle: 'bg-[#12141C]/85 border-white/15 text-zinc-300',
+    active: 'bg-ink/[0.12] border-ink/50 text-ink shadow-glow scale-105',
+    idle: 'bg-surface border-line-strong text-ink-soft',
   },
 };
 
@@ -41,7 +41,7 @@ export const CardGestureCompass = React.memo(function CardGestureCompass({
   }
 
   const pillClass = (dir: Exclude<CardGestureDirection, 'none'>) =>
-    `inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-semibold backdrop-blur-2xl transition-all duration-150 whitespace-nowrap ${
+    `inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[12px] font-semibold backdrop-blur-2xl transition-all duration-150 whitespace-nowrap ${
       gesture.direction === dir ? DIRECTION_STYLES[dir].active : DIRECTION_STYLES[dir].idle
     }`;
 
@@ -63,7 +63,7 @@ export const CardGestureCompass = React.memo(function CardGestureCompass({
           <span className={pillClass('up')}>
             <ArrowUp className="h-3 w-3" />
             <Trash2 className="h-3 w-3" />
-            Throw Away
+            Not for me
           </span>
         </div>
 
@@ -71,7 +71,7 @@ export const CardGestureCompass = React.memo(function CardGestureCompass({
           <span className={pillClass('down')}>
             <ArrowDown className="h-3 w-3" />
             <MessageSquare className="h-3 w-3" />
-            Chat Thread
+            Send to chat
           </span>
         </div>
 
@@ -101,14 +101,14 @@ export const CardGestureCompass = React.memo(function CardGestureCompass({
             top: `${gesture.pointerY}px`,
             transform: 'translate(-50%, -50%) scale(0.94)',
           }}
-          className={`fixed max-w-[220px] rounded-xl bg-[#12141C]/90 backdrop-blur-2xl px-3 py-2 shadow-[0_18px_48px_rgba(0,0,0,0.72)] border ${
-            gesture.readyToCommit ? 'border-amber-400' : 'border-white/20'
+          className={`fixed max-w-[220px] rounded-xl bg-surface backdrop-blur-2xl px-3 py-2 shadow-panel border ${
+            gesture.readyToCommit ? 'border-ink/50' : 'border-line-strong'
           }`}
         >
-          <div className="truncate text-[12px] font-bold text-white">{gesture.item.title}</div>
-          <div className="flex items-center justify-between gap-2 text-[10px] text-zinc-300 font-mono-tabular">
+          <div className="truncate text-[13px] font-bold text-ink">{gesture.item.title}</div>
+          <div className="flex items-center justify-between gap-2 text-[11px] text-ink-soft font-mono-tabular">
             <span className="truncate">{gesture.item.location}</span>
-            <span className="text-amber-300 font-semibold">${gesture.item.effectiveCost.toLocaleString()}</span>
+            <span className="text-ink font-semibold">${gesture.item.effectiveCost.toLocaleString()}</span>
           </div>
         </div>
       )}

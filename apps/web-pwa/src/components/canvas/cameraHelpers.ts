@@ -8,8 +8,30 @@ import {
   type MonotonicStepPlan,
   type ViewportSize,
 } from '@oasis/shared';
+import { getWorldBounds } from '../../hooks/horizonLayout';
 import { useSpatialStore, type SpatialStoreState } from '../../state/useSpatialStore';
 import { runViewTransition } from './viewTransitions';
+
+/** Room past the outermost cards so none is trapped under the header or the composer. */
+const EDGE_SLACK_PX = 140;
+
+function clampAxis(offset: number, min: number, max: number, scale: number, viewport: number): number {
+  const lo = viewport - max * scale - EDGE_SLACK_PX;
+  const hi = -min * scale + EDGE_SLACK_PX;
+  return lo > hi ? (lo + hi) / 2 : Math.max(lo, Math.min(hi, offset));
+}
+
+/** Keeps the mosaic on screen: panning stops at its edges, and a mosaic smaller than the screen stays centred. */
+export function clampCameraToWorld(cam: CameraState): CameraState {
+  const { layout, viewport } = useSpatialStore.getState();
+  if (layout.totalItems === 0) return cam;
+  const b = getWorldBounds(layout);
+  return {
+    x: clampAxis(cam.x, b.minX, b.maxX, cam.scale, viewport.width),
+    y: clampAxis(cam.y, b.minY, b.maxY, cam.scale, viewport.height),
+    scale: cam.scale,
+  };
+}
 
 export function isCardElementTarget(target: EventTarget | null): boolean {
   return Boolean((target as HTMLElement | null)?.closest?.('[data-item-id]'));

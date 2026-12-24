@@ -50,24 +50,24 @@ export const ConnectorsHubModal = React.memo(function ConnectorsHubModal() {
       aria-label="Connectors Hub (MCP, Bots, AwardWallet, Programs)"
       data-testid="connectors-hub-modal"
       onClick={() => setOpen(false)}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#090A0F]/80 backdrop-blur-xl p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-ink/35 backdrop-blur-sm p-4"
     >
       <div
         data-scroll-isolated="true"
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-[860px] max-h-[88vh] flex flex-col overflow-hidden rounded-[22px] bg-[#12141C]/90 backdrop-blur-2xl border border-white/12 shadow-[0_24px_64px_rgba(0,0,0,0.72)] text-[12px]"
+        className="w-full max-w-[860px] max-h-[88vh] flex flex-col overflow-hidden rounded-[22px] bg-surface backdrop-blur-2xl border border-line shadow-panel text-[13px]"
       >
         {/* Header */}
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/12 px-5 py-3.5">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-5 py-3.5">
           <div className="flex items-center gap-2.5">
-            <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-amber-400/20 border border-amber-400/45 text-amber-300">
+            <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-ink/[0.07] border border-line-strong text-ink">
               <Plug className="h-4 w-4" />
             </div>
             <div>
-              <h2 className="text-[14px] font-bold text-white leading-tight">
+              <h2 className="text-[15px] font-bold text-ink leading-tight">
                 Connectors Hub · MCP, Bots &amp; Loyalty Programs
               </h2>
-              <div className="text-[10.5px] text-zinc-400 font-mono-tabular">
+              <div className="text-[12px] text-muted font-mono-tabular">
                 External MCP (&le; Tier 2) · Custom Bots · AwardWallet Sync · Membership Perks
               </div>
             </div>
@@ -77,24 +77,24 @@ export const ConnectorsHubModal = React.memo(function ConnectorsHubModal() {
             type="button"
             aria-label="Close Connectors Hub"
             onClick={() => setOpen(false)}
-            className="rounded-full bg-white/10 p-1.5 text-zinc-300 hover:text-white cursor-pointer"
+            className="rounded-full bg-ink/[0.06] p-1.5 text-ink-soft hover:text-ink cursor-pointer"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
 
         {/* Tab Strip */}
-        <div className="flex flex-wrap items-center gap-1.5 border-b border-white/10 px-5 py-2.5 bg-black/25">
+        <div className="flex flex-wrap items-center gap-1.5 border-b border-line px-5 py-2.5 bg-surface">
           {HUB_TABS.map((t) => (
             <button
               key={t.id}
               type="button"
               data-testid={`connectors-tab-${t.id}`}
               onClick={() => setActiveTab(t.id)}
-              className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[11.5px] font-semibold cursor-pointer transition ${
+              className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[13px] font-semibold cursor-pointer transition ${
                 activeTab === t.id
-                  ? 'bg-amber-400 text-[#090A0F]'
-                  : 'bg-white/[0.06] text-zinc-300 hover:text-white'
+                  ? 'bg-on text-on-ink'
+                  : 'bg-sunk text-ink-soft hover:text-ink'
               }`}
             >
               {t.id === 'plugins_mcp' && <Plug className="h-3.5 w-3.5" />}
