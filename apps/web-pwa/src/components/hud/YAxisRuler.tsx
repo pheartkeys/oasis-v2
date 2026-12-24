@@ -70,7 +70,8 @@ export const YAxisRuler = React.memo(function YAxisRuler() {
             className="absolute left-0 flex -translate-y-1/2 items-center gap-1.5"
           >
             <i className="h-px w-2 bg-white/70" />
-            <span className={TICK_CHIP}>{tick.label}</span>
+            {/* A phone has no room beside the top card, so there the numbers would sit on its title. */}
+            <span className={`${TICK_CHIP} max-sm:hidden`}>{tick.label}</span>
           </span>
         ))}
       </div>

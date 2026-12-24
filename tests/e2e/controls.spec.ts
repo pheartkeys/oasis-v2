@@ -197,6 +197,8 @@ test('slim look: no strips behind the axes, a low header and message box, and nu
     for (const id of ['y-axis-ruler', 'x-axis-ruler']) {
       expect(await page.getByTestId(id).evaluate((el) => getComputedStyle(el).backgroundColor + getComputedStyle(el).backdropFilter)).toBe('rgba(0, 0, 0, 0)none');
     }
+    // On a phone the left numbers would sit on the top card's title, so only their marks stay.
+    await expect(page.locator('[data-testid="y-axis-ticks"] > span > span').first()).toBeVisible({ visible: width >= 640 });
     const form = await box(page.getByTestId('composer-input').locator('xpath=ancestor::form'));
     expect(form.height, `message box at ${width}`).toBeLessThanOrEqual(44);
     if (width >= 1280) expect((await box(page.locator('header'))).height, `header at ${width}`).toBeLessThanOrEqual(40);

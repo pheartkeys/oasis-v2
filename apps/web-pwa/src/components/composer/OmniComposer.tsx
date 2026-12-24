@@ -19,6 +19,7 @@ import { ChatCardToken } from './ChatCardToken';
 import {
   OASIS_CARD_MIME,
   ROOM_PARTICIPANTS,
+  targetName,
   toCardTokenPayload,
 } from './cardChatBridge';
 import { submitOmniComposerInput } from './composerIntentRouter';
@@ -27,9 +28,6 @@ import { ReplyDock } from './ReplyDock';
 
 const PICKER = 'h-7 w-full rounded-full border border-line-strong bg-surface px-3 text-[13px] text-ink cursor-pointer';
 const ROW = 'flex min-h-8 pointer-coarse:min-h-10 w-full items-center gap-2.5 rounded-xl px-2.5 text-left text-[13px] hover:bg-white/15 cursor-pointer';
-
-const targetName = (target: ComposerTargetId) =>
-  target.startsWith('dm:') ? ROOM_PARTICIPANTS.find((p) => `dm:${p.id}` === target)?.name ?? target.slice(3) : target;
 
 /** Ask Oasis or message the group. Everything beyond typing and talking is behind the + button. */
 export const OmniComposer = React.memo(function OmniComposer() {
@@ -256,6 +254,7 @@ export const OmniComposer = React.memo(function OmniComposer() {
             }}
             placeholder={placeholder}
             aria-label="Ask Oasis or message your group"
+            aria-keyshortcuts="M"
             className="h-8 min-w-0 flex-1 bg-transparent px-1.5 text-[13px] text-ink outline-none placeholder:text-ink-soft pointer-coarse:-my-1 pointer-coarse:h-10 pointer-coarse:text-[16px]"
           />
 

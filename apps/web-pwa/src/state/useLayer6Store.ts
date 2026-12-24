@@ -8,6 +8,7 @@ import {
 import { useTripRegistryStore } from '../runtime/tripRegistry';
 import { useGovernanceUiStore } from './useGovernanceUiStore';
 import { useLayer4Store } from './useLayer4Store';
+import { buildAttentionContext } from './attentionSignals';
 import { useSpatialStore } from './useSpatialStore';
 import type { DirectorUiState, Layer6StoreState } from './layer6Types';
 
@@ -99,6 +100,7 @@ export const useLayer6Store = create<Layer6StoreState>((set, get) => ({
       requestId: nextReqId, items: sp.items, xAxis: sp.xAxis, yAxis: sp.yAxis,
       effectiveCostMode: sp.effectiveCostMode, searchMode: sp.searchMode, filters: sp.filters,
       eliminatedIds: sp.eliminatedIds, constitution: sp.tripDna.tripConstitution, saliencePolicy: compiled.policy,
+      attention: buildAttentionContext(),
     });
     useSpatialStore.setState({ saliencePolicy: compiled.policy, layout: nextLayout, layoutRequestSeq: nextReqId });
   },

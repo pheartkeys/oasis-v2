@@ -51,6 +51,24 @@ describe('Cards loaded past the edge of the mosaic', () => {
     expect(moved(batches[0].items.map((i) => i.id))).toBeGreaterThan(0.5);
   });
 
+  it('come after the main cards in line, and none is larger than the lead', () => {
+    const size = (r: { width: number; height: number }) => r.width * r.height;
+    for (const filters of [undefined, { verticals: ['resort' as const] }, { maxPrice: 600 }, { query: 'maui' }]) {
+      for (const [xAxis, yAxis] of [['price', 'rating'], ['avgTempF', 'price'], ['durationHours', 'rating']] as [AxisKey, AxisKey][]) {
+        const s = { ...settings(xAxis), yAxis, filters };
+        const main = buildMicroQuantileTreemap({ requestId: 1, items: CATALOG_ITEMS, ...s });
+        const all = withHorizon(main, batches, s);
+        const strips = Object.values(all.rectsById).filter((r) => !main.rectsById[r.id]);
+        expect(strips.length).toBeGreaterThan(20);
+        expect(all.leadItemId).toBe(main.leadItemId);
+        expect(Object.values(all.rectsById).filter((r) => r.attention!.lead).map((r) => r.id)).toEqual([main.leadItemId]);
+        expect(Math.min(...strips.map((r) => r.attention!.rank))).toBeGreaterThan(main.totalItems);
+        expect(new Set(Object.values(all.rectsById).map((r) => r.attention!.rank)).size).toBe(all.totalItems);
+        expect(Math.max(...strips.map(size))).toBeLessThanOrEqual(size(main.rectsById[main.leadItemId!]));
+      }
+    }
+  });
+
   it('belong to the trip that loaded them, and so do the dates a new booking gets', () => {
     const { switchTrip } = useTripRegistryStore.getState();
     const loaded = () => listHorizonBatches(useSpatialStore.getState().items).length;

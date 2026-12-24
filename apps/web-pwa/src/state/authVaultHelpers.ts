@@ -13,6 +13,7 @@ import {
 } from '@oasis/shared';
 import type { TripRuntime } from '../runtime/tripRegistry';
 import { useLayer4Store } from './useLayer4Store';
+import { buildAttentionContext } from './attentionSignals';
 import { useSpatialStore } from './useSpatialStore';
 
 export type AuthModalTab = 'signin' | 'signup' | 'forgot' | 'invite';
@@ -190,6 +191,7 @@ export function applyVaultEffectiveCostToSpatialStore(vaultItems: readonly Vault
     requestId: nextReqId, items: updatedItems, xAxis: sp.xAxis, yAxis: sp.yAxis,
     effectiveCostMode: sp.effectiveCostMode, searchMode: sp.searchMode, filters: sp.filters,
     eliminatedIds: sp.eliminatedIds, constitution: sp.tripDna.tripConstitution, saliencePolicy: sp.saliencePolicy,
+    attention: buildAttentionContext(),
   });
   useSpatialStore.setState({ items: updatedItems, layout: nextLayout, layoutRequestSeq: nextReqId });
 }

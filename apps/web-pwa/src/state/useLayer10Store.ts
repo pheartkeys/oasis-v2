@@ -8,6 +8,7 @@ import {
   type SweepstakesEntryReceipt,
 } from '@oasis/shared';
 import { telemetryQueue } from '../runtime/telemetryQueue';
+import { buildAttentionContext } from './attentionSignals';
 import { useSpatialStore } from './useSpatialStore';
 
 interface DesktopLayer10Bridge {
@@ -85,6 +86,7 @@ function injectItemIntoSpatialStore(item: MosaicItem): void {
     requestId: nextReqId, items: nextItems, xAxis: sp.xAxis, yAxis: sp.yAxis,
     effectiveCostMode: sp.effectiveCostMode, searchMode: sp.searchMode, filters: sp.filters,
     eliminatedIds: sp.eliminatedIds, constitution: sp.tripDna.tripConstitution, saliencePolicy: sp.saliencePolicy,
+    attention: buildAttentionContext(),
   });
   useSpatialStore.setState({ items: nextItems, layout: nextLayout, layoutRequestSeq: nextReqId });
 }

@@ -266,6 +266,7 @@ export function SpatialCanvas({ physics, worldRef }: SpatialCanvasProps) {
                   isInCompareTray={compareTraySet.has(item.id)}
                   onToggleCompare={toggleCompareTrayItem}
                   onEliminate={handleEliminateWithFlip}
+                  onQuickPin={pinTripSegment}
                 />
               ) : (
                 <CardLod2Knapsack
@@ -286,7 +287,7 @@ export function SpatialCanvas({ physics, worldRef }: SpatialCanvasProps) {
                   onToggleCompare={toggleCompareTrayItem}
                   onEliminate={handleEliminateWithFlip}
                   onNudgeSalience={handleNudgeWithFlip}
-                  onQuickPin={(it) => pinTripSegment(it)}
+                  onQuickPin={pinTripSegment}
                 />
               )}
             </div>
