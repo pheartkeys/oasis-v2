@@ -121,6 +121,7 @@ export function attentionWeight(rank: number): number {
 function fitWeights(group: CutNode[], area: number) {
   let featured = 0;
   let other = 0;
+  let highest = 0;
   let count = 0;
   for (const cut of group) {
     const { rank } = cut.node.attention;
@@ -129,14 +130,23 @@ function fitWeights(group: CutNode[], area: number) {
       featured += cut.weight;
     } else {
       other += cut.weight;
+      highest = Math.max(highest, cut.weight);
       count++;
     }
   }
   if (!count) return;
   const floor = 0.46;
   const extra = Math.max(0, area - featured - floor * count);
+  // Spread surplus across ordinary cards if a sparse region would give one
+  // more area than the lead. If even the mean is too big the column needs a new cut.
+  const mean = floor + extra / count;
+  const peak = floor + extra * highest / other;
+  const cap = attentionWeight(1) * 0.95;
+  const spread = peak > cap && peak > mean ? Math.max(0, (cap - mean) / (peak - mean)) : 1;
   for (const cut of group) {
-    if (cut.node.attention.rank > 9) cut.weight = floor + extra * cut.weight / other;
+    if (cut.node.attention.rank <= 9) continue;
+    const weight = floor + extra * cut.weight / other;
+    cut.weight = weight + (mean - weight) * (1 - spread);
   }
 }
 
@@ -155,6 +165,7 @@ export function layoutMacroTileMicroQuantile(
   averageCount: number,
   centreColumn: boolean,
   centreRow: boolean,
+  local: number,
 ): { placements: RawCellPlacement[]; microCols: number; microRows: number } {
   const placements: RawCellPlacement[] = [];
   if (nodes.length === 0) return { placements, microCols: 0, microRows: 0 };
@@ -174,8 +185,13 @@ export function layoutMacroTileMicroQuantile(
   const tileWeight = sumWeights(cuts);
   // Reserve a narrow margin for the largest cards at the intersection of the axes.
   const slack = centreColumn && centreRow ? Math.min(0.035, 0.2 / Math.sqrt(averageCount)) : 0;
-  const split = (part: number, total: number, centre: boolean) =>
-    centre ? Math.min(0.5 + slack, Math.max(0.5 - slack, part / total)) : part / total;
+  // Relax the centre cut toward the local weights without reordering any cards.
+  const split = (part: number, total: number, centre: boolean) => {
+    const share = part / total;
+    if (!centre) return share;
+    const global = Math.min(0.5 + slack, Math.max(0.5 - slack, share));
+    return global + local * (share - global);
+  };
   const mid = centreColumn ? cuts.filter(c => c.node.xPosition < 0.5).length : cuts.length >> 1;
   const halves = [cuts.slice(0, mid), cuts.slice(mid)].filter((g) => g.length > 0);
   let microRows = 1;
@@ -186,7 +202,7 @@ export function layoutMacroTileMicroQuantile(
     const share = split(halfWeight, tileWeight, centreColumn);
     const w = col === halves.length - 1 ? originX + tileWidth - x : tileWidth * share;
     const halfArea = averageCount * w / tileWidth;
-    if (centreColumn) fitWeights(half, halfArea);
+    if (centreColumn && local < 1) fitWeights(half, halfArea);
     const fittedWeight = centreColumn ? sumWeights(half) : halfWeight;
     half.sort(byY);
     const midY = centreRow ? half.filter(c => c.node.yPosition > 0.5).length : half.length >> 1;
@@ -197,7 +213,7 @@ export function layoutMacroTileMicroQuantile(
       const fraction = split(sumWeights(quad), fittedWeight, centreRow);
       const h = row === quads.length - 1 ? originY + tileHeight - y : tileHeight * fraction;
 
-      if (centreRow) fitWeights(quad, halfArea * h / tileHeight);
+      if (centreRow && local < 1) fitWeights(quad, halfArea * h / tileHeight);
       for (const [cut, cellX, cellY, cellWidth, cellHeight] of bestCut(quad, x, y, w, h, random)) {
         placements.push({ node: cut.node, microCol: col, microRow: row, cellX, cellY, cellWidth, cellHeight });
       }

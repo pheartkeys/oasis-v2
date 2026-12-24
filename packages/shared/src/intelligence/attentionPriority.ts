@@ -54,14 +54,15 @@ export function rankAttention(params: {
   }
 
   for (const signal of context?.signals ?? []) {
+    if (!ATTENTION_BANDS.includes(signal.band) || !Number.isFinite(signal.urgency)) continue;
     const card = cards.get(signal.itemId);
     if (!card) continue;
-    const urgency = Math.min(1, Math.max(0, signal.urgency || 0));
+    const urgency = Math.min(1, Math.max(0, signal.urgency));
     const order = precedence(signal.band, urgency) - precedence(card.band, card.urgency);
     if (order < 0 || (order === 0 && urgency > card.urgency)) {
       card.urgency = urgency;
       card.band = signal.band;
-      card.reason = signal.reason.slice(0, 60);
+      card.reason = typeof signal.reason === 'string' ? signal.reason.slice(0, 60) : '';
     }
   }
 

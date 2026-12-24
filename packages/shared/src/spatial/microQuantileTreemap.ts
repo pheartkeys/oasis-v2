@@ -18,7 +18,8 @@ import {
   evaluateColumnarCatalog,
   type ColumnarCatalog,
 } from './columnarCatalog';
-import { attentionWeight, layoutMacroTileMicroQuantile, type ScoredNode } from './microQuantileCell';
+import type { ScoredNode } from './microQuantileCell';
+import { layoutColumns } from './microQuantileColumns';
 
 export const DEFAULT_TILE_WIDTH = 1560;
 export const DEFAULT_TILE_HEIGHT = 1200;
@@ -60,64 +61,19 @@ function matchesFilters(
   return true;
 }
 
-/** Cut in pulled order, leaving the innermost third of each side for the centre tile. */
-function splitAxis(nodes: ScoredNode[], count: number, key: 'xPosition' | 'yPosition'): ScoredNode[][] {
-  const sorted = [...nodes].sort((a, b) => a[key] - b[key] || a.item.id.localeCompare(b.item.id));
-  const n = sorted.length;
-  if (count === 1) return [sorted];
-  const mid = sorted.filter(node => node[key] < 0.5).length;
-  // An outer column can lie entirely on one side of the Y median (e.g. identical
-  // axes). In that case use local quantiles to cover all three rows in order.
-  const lead = sorted.findIndex(node => node.attention.lead);
-  if (key === 'yPosition' && (mid === 0 || mid === n) && lead < 0) {
-    const first = Math.floor(n / 3);
-    const last = Math.floor(2 * n / 3);
-    return [sorted.slice(0, first), sorted.slice(first, last), sorted.slice(last)];
-  }
-  const edge = (side: ScoredNode[]) => {
-    let budget = side.length / 3;
-    for (let i = 0; i < side.length; i++) {
-      const weight = attentionWeight(side[i].attention.rank);
-      if (budget < weight / 2) return side.length - i;
-      budget -= weight;
-    }
-    return 0;
-  };
-  // Each column must have enough cards for all three rows, even for a short horizon strip.
-  const minimum = key === 'xPosition' ? 3 : 1;
-  const lo = Math.max(minimum, Math.min(edge(sorted.slice(0, mid).reverse()), lead < 0 ? n : lead, n - 2 * minimum));
-  const hi = Math.min(n - minimum, Math.max(n - edge(sorted.slice(mid)), lead + 1, lo + minimum));
-  return [sorted.slice(0, lo), sorted.slice(lo, hi), sorted.slice(hi)];
-}
-
-/** A skewed joint distribution can crowd one quadrant. Slide the centre column in
- * pulled X order, keeping the lead inside and the two outer columns close to a third. */
-function balanceCentre(columns: ScoredNode[][]) {
-  const sorted = columns.flat();
-  const n = sorted.length;
-  const start = columns[0].length;
-  const end = start + columns[1].length;
-  const lead = sorted.findIndex(node => node.attention.lead);
-  let cost = Infinity;
-  let best = 0;
-  const span = Math.min(16, Math.floor(n / 24));
-  for (let shift = -span; shift <= span; shift++) {
-    if (start + shift < 3 || end + shift > n - 3 || start + shift > lead || end + shift <= lead) continue;
-    const centre = splitAxis(sorted.slice(start + shift, end + shift), 3, 'yPosition')[1];
-    const areas = [0, 0, 0, 0];
-    for (const node of centre) {
-      const index = (node.xPosition < 0.5 ? 0 : 2) + (node.yPosition < 0.5 ? 0 : 1);
-      areas[index] += attentionWeight(node.attention.rank);
-    }
-    const error = areas.reduce((sum, area) => sum + (area - n / 36) ** 2, 0) + shift ** 2 / 4;
-    if (error < cost) {
-      best = shift;
-      cost = error;
-    }
-  }
-  columns[0] = sorted.slice(0, start + best);
-  columns[1] = sorted.slice(start + best, end + best);
-  columns[2] = sorted.slice(end + best);
+/** Anchor both halves of a short list at the actual
+ * median so a single expensive outlier cannot stretch the midpoint. */
+function innerBreakpoints(values: number[], size: number, descending: boolean): AxisBreakpoint[] {
+  values.sort((a, b) => a - b);
+  const mid = (values[(values.length - 1) >> 1] + values[values.length >> 1]) / 2;
+  const limits = [values[0], mid, values[values.length - 1]];
+  return [0, 1].map(index => {
+    const i = descending ? 1 - index : index;
+    return {
+      index, pixelStart: index * size / 2, pixelEnd: (index + 1) * size / 2,
+      minValue: limits[i], maxValue: limits[i + 1],
+    };
+  });
 }
 
 /**
@@ -162,9 +118,7 @@ export function buildMicroQuantileTreemap(
     if (req.searchMode === 'reflow' && !matches) continue;
 
     const spotBoost = req.searchMode === 'spotlight' ? (matches ? 1.25 : 0.72) : 1;
-    const priorityScore = spotBoost === 1
-      ? ev.score
-      : Number(Math.max(0.45, Math.min(5.2, ev.score * spotBoost)).toFixed(4));
+    const priorityScore = Number(Math.max(0.45, Math.min(5.2, ev.score * spotBoost)).toFixed(4));
     candidates.push({
       item,
       evalResult: ev,
@@ -262,9 +216,7 @@ export function buildMicroQuantileTreemap(
       node[position] = raw + (0.5 - raw) * pull;
     });
   }
-  const columns = splitAxis(activePool, cols, 'xPosition');
-  if (cols === 3) balanceCentre(columns);
-
+  const columns = layoutColumns(activePool, cols, tileWidth, tileHeight, density.areaRatio, gutter);
   const tiles: TileChunk[] = [];
   const rectsById: Record<string, LayoutRect> = {};
   const xBreakpoints: AxisBreakpoint[] = [];
@@ -272,42 +224,23 @@ export function buildMicroQuantileTreemap(
   const yRowMax: number[] = Array(rows).fill(-Infinity);
 
   for (let c = 0; c < cols; c++) {
-    const colItems = columns[c];
-    const bulk = colItems.filter(node => node.attention.rank > 27);
+    const originX = c * tileWidth;
+    const bulk = columns[c].flatMap(tile => tile.placements)
+      .filter(p => p.node.attention.rank > 27).map(p => p.node.xValue);
     if (bulk.length) {
       xBreakpoints.push({
-        index: c,
-        pixelStart: c * tileWidth,
-        pixelEnd: (c + 1) * tileWidth,
-        minValue: bulk[0].xValue,
-        maxValue: bulk[bulk.length - 1].xValue,
+        index: c, pixelStart: originX, pixelEnd: originX + tileWidth,
+        minValue: Math.min(...bulk), maxValue: Math.max(...bulk),
       });
     }
-
-    const rowGroups = splitAxis(colItems, rows, 'yPosition').reverse();
     for (let r = 0; r < rows; r++) {
-      const tileNodes = rowGroups[r];
-      if (tileNodes.length === 0) continue;
-
-      for (const tn of tileNodes) {
-        if (tn.attention.rank <= 27) continue;
-        if (tn.yValue < yRowMin[r]) yRowMin[r] = tn.yValue;
-        if (tn.yValue > yRowMax[r]) yRowMax[r] = tn.yValue;
-      }
-
-      const originX = c * tileWidth;
       const originY = r * tileHeight;
-      const { placements, microCols, microRows } = layoutMacroTileMicroQuantile(
-        tileNodes,
-        originX,
-        originY,
-        tileWidth,
-        tileHeight,
-        density.areaRatio,
-        n / (cols * rows),
-        c === (cols - 1) / 2,
-        r === (rows - 1) / 2,
-      );
+      const { placements, microCols, microRows } = columns[c][r];
+      for (const { node } of placements) {
+        if (node.attention.rank <= 27) continue;
+        yRowMin[r] = Math.min(yRowMin[r], node.yValue);
+        yRowMax[r] = Math.max(yRowMax[r], node.yValue);
+      }
 
       const layoutRects: LayoutRect[] = placements.map((p) => {
         const rect: LayoutRect = {
@@ -375,8 +308,8 @@ export function buildMicroQuantileTreemap(
     tileWidth,
     tileHeight,
     gutter,
-    xBreakpoints,
-    yBreakpoints,
+    xBreakpoints: n < 81 ? innerBreakpoints(activePool.map(node => node.xValue), cols * tileWidth, false) : xBreakpoints,
+    yBreakpoints: n < 81 ? innerBreakpoints(activePool.map(node => node.yValue), rows * tileHeight, true) : yBreakpoints,
     resolvedXAxis: effectiveXAxis,
     yAxis: req.yAxis,
     totalItems: activePool.length,

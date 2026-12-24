@@ -3,6 +3,7 @@ import {
   ATTENTION_BANDS, buildMicroQuantileTreemap, CATALOG_ITEMS, rankAttention, SEEDED_SPONSORED_ENTRIES,
   type AttentionContext, type AttentionSignal, type LayoutRect, type MosaicItem, type TreemapWorkerRequest,
 } from '@oasis/shared';
+import { sampleAxisAtWorldCoord } from '../../apps/web-pwa/src/components/hud/axisRulerMath';
 import { handleTreemapWorkerMessage } from '@oasis/shared/spatial/treemap.worker';
 
 const request: TreemapWorkerRequest = {
@@ -100,6 +101,27 @@ describe('Attention priority', () => {
     expect(result.get(plenty[3].id)!.urgency).toBe(0);
   });
 
+  it('ignores unknown bands and non-finite or non-numeric model urgencies', () => {
+    const signals = [
+      { ...signal(first, 'anchor', 1), band: 'urgent' },
+      signal(first, 'safety', Infinity),
+      { ...signal(first, 'safety', 1), urgency: '1' },
+      signal(second, 'safety', 0.5),
+    ] as AttentionSignal[];
+    const result = rankAttention({ items: [first, second], scoreById: new Map(), context: { ...context, signals } });
+    expect(result.get(first.id)).toMatchObject({ rank: 2, urgency: 0, reason: null });
+    expect(result.get(second.id)!.lead).toBe(true);
+  });
+
+  it('keeps a valid model signal with an omitted reason', () => {
+    const { reason, ...withoutReason } = signal(second, 'safety', 0.75);
+    const result = rankAttention({
+      items: [first, second], scoreById: new Map(),
+      context: { ...context, signals: [withoutReason as AttentionSignal] },
+    });
+    expect(result.get(second.id)).toMatchObject({ rank: 1, urgency: 0.75, reason: '' });
+  });
+
   it('offers only the specified actions at each rank and only suggests a cheaper date', () => {
     const curve = first.dateFlexCurve.map(d => ({ ...d, price: d.offsetDays === 0 ? 100 : 90 }));
     const items = [{ ...first, dateFlexCurve: curve }, ...plenty.slice(1)];
@@ -150,7 +172,8 @@ describe('Mosaic placement by attention', () => {
     expect(rects).toHaveLength(306);
     for (const item of outsiders) expect(layout.rectsById[item.id].attention!.rank).toBeLessThanOrEqual(9);
     const expected = rankAttention({
-      items: rects.map(r => itemsById.get(r.id)!), scoreById: new Map(rects.map(r => [r.id, r.priorityScore])),
+      items: rects.map(r => itemsById.get(r.id)!),
+      scoreById: new Map(rects.map(r => [r.id, Number(r.priorityScore.toFixed(4))])),
       context: attention,
     });
     for (const rect of rects) expect(rect.attention).toEqual(expected.get(rect.id));
@@ -245,6 +268,45 @@ describe('Mosaic placement by attention', () => {
     const lead = layout.rectsById[layout.leadItemId!];
     const others = Object.values(layout.rectsById).filter(r => r !== lead);
     expect(area(lead)).toBeGreaterThan(Math.max(...others.map(area)));
+  });
+
+  it.each([
+    ['cruise', { filters: { verticals: ['cruise'] } }],
+    ['Mountain West', { filters: { query: 'Mountain West' } }],
+    ['price and perks', { effectiveCostMode: false, yAxis: 'perkValue' }],
+    ['perks and service tier', { xAxis: 'perkValue', yAxis: 'clientServiceTier', density: 'focus' }],
+  ] as [string, Partial<TreemapWorkerRequest>][])('keeps the lead largest for %s', (_, options) => {
+    const layout = buildMicroQuantileTreemap({ ...request, ...options });
+    const rects = Object.values(layout.rectsById).sort((a, b) => a.attention!.rank - b.attention!.rank);
+    expect(rects.length).toBeGreaterThanOrEqual(81);
+    expect(layout.leadItemId).toBe(rects[0].id);
+    expect(buildMicroQuantileTreemap({ ...request, ...options }).rectsById).toEqual(layout.rectsById);
+    for (const size of [area, (r: LayoutRect) => r.cellWidth * r.cellHeight]) {
+      const middle = median(rects.map(size));
+      expect(size(rects[0])).toBeGreaterThan(Math.max(...rects.slice(1).map(size)));
+      expect(size(rects[0])).toBeGreaterThanOrEqual(2.5 * middle);
+      expect(Math.min(...rects.slice(1, 9).map(size))).toBeGreaterThanOrEqual(1.4 * middle);
+    }
+  });
+
+  it.each([['Tokyo, Japan', 22], ['Scottsdale, Arizona', 34]] as const)(
+    'labels both ruler midpoints at the median for %s', (query, count) => {
+      const layout = buildMicroQuantileTreemap({ ...request, filters: { query } });
+      const rects = Object.values(layout.rectsById);
+      expect(rects).toHaveLength(count);
+      expect(sampleAxisAtWorldCoord(layout.xBreakpoints, layout.worldWidth / 2, false))
+        .toBeCloseTo(median(rects.map(xValue)));
+      expect(sampleAxisAtWorldCoord(layout.yBreakpoints, layout.worldHeight / 2, true))
+        .toBeCloseTo(median(rects.map(yValue)));
+    },
+  );
+
+  it('keeps rulers populated on short fixed-size strips with no unpulled cards', () => {
+    const layout = buildMicroQuantileTreemap({
+      ...request, items: CATALOG_ITEMS.slice(0, 20), tileWidth: 400, tileHeight: 400,
+    });
+    expect(layout.xBreakpoints.length).toBeGreaterThan(0);
+    expect(layout.yBreakpoints.length).toBeGreaterThan(0);
   });
 
   it('honours reflow and elimination even for a safety signal', () => {
