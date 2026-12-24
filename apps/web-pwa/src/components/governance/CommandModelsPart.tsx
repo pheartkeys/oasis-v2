@@ -11,6 +11,7 @@ import {
   resolveChoices,
   useCommandModelsStore,
   type ResolvedChoice,
+  isChecking,
 } from '../../state/useCommandModelsStore';
 import { PANEL_HEADING } from '../hud/HudMenu';
 import { ModelPicker, TOUCH } from './ModelPicker';
@@ -30,10 +31,7 @@ function KindRow({ kind, resolved, ready }: { kind: CommandKind; resolved: Resol
   const { choice, source } = resolved;
   const setChoice = useCommandModelsStore((s) => s.setChoice);
   /** The saved pick's subscription is connected and its models are still on their way. */
-  const pickLoading = useCommandModelsStore((s) => {
-    const info = s.subscriptions.find((i) => i.id === s.saved[kind]?.subscription);
-    return info?.connected === true && info.status !== 'ready' && s.checking[info.id] === true;
-  });
+  const pickLoading = useCommandModelsStore((s) => isChecking(s.subscriptions.find((i) => i.id === s.saved[kind]?.subscription), s.checking));
   const [efforts, setEfforts] = useState<SubscriptionEffort[]>([]);
   const [tried, setTried] = useState<TryResult | null>(null);
   /** The test that is running now. A reply to any other request is for a model no longer shown here. */
@@ -183,13 +181,16 @@ export const CommandModelsPart = React.memo(function CommandModelsPart() {
   const saved = useCommandModelsStore((s) => s.saved);
   const resolved = useMemo(() => resolveChoices(subscriptions, saved), [subscriptions, saved]);
   const ready = useMemo(() => subscriptions.filter((s) => s.status === 'ready'), [subscriptions]);
+  const anyChecking = useCommandModelsStore((s) => s.subscriptions.some((i) => isChecking(i, s.checking)));
 
   return (
     <section aria-labelledby="ai-models-kinds" data-testid="ai-models-kinds">
       <h3 id="ai-models-kinds" className={PANEL_HEADING}>Which model does what</h3>
       {ready.length === 0 && (
         <p className="mb-1.5 text-[12px] text-ink-soft">
-          Connect a subscription to choose a model for each kind of request. Until then Oasis uses its built-in answers.
+          {anyChecking
+            ? 'Oasis is checking your subscriptions. Until it knows, it uses its built-in answers.'
+            : 'Connect a subscription to choose a model for each kind of request. Until then Oasis uses its built-in answers.'}
         </p>
       )}
       <ul className="divide-y divide-line rounded-2xl border border-line bg-surface">

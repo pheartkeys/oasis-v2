@@ -1,7 +1,7 @@
 import React from 'react';
 import { CircleAlert } from 'lucide-react';
 import { SUBSCRIPTION_IDS, SUBSCRIPTION_META, type SubscriptionId, type SubscriptionInfo } from '@oasis/shared';
-import { getSubscriptionsBridge, useCommandModelsStore } from '../../state/useCommandModelsStore';
+import { getSubscriptionsBridge, isChecking, useCommandModelsStore } from '../../state/useCommandModelsStore';
 import { PANEL_HEADING } from '../hud/HudMenu';
 import { TOUCH } from './ModelPicker';
 
@@ -48,9 +48,10 @@ export const SubscriptionsPart = React.memo(function SubscriptionsPart() {
 
   const rows = SUBSCRIPTION_IDS.map((id) => {
     const info = subscriptions.find((s) => s.id === id);
-    // Connected, models not in yet (the first seconds of every launch): nothing to press until its own check settles.
-    const loading = info?.connected === true && info.status !== 'ready' && checking[id] === true;
-    return { id, info, ...describe(id, info), ...(loading ? { button: undefined, action: undefined } : {}) };
+    // Not looked for yet, or connected with its models still coming (the first seconds of every launch):
+    // nothing to say or press until its own check settles.
+    const loading = isChecking(info, checking);
+    return { id, info, loading, ...describe(id, info), ...(loading ? { button: undefined, action: undefined } : {}) };
   });
   // One coral button at most: the first thing to do when nothing is connected yet.
   const noneReady = !subscriptions.some((s) => s.status === 'ready');
@@ -80,7 +81,7 @@ export const SubscriptionsPart = React.memo(function SubscriptionsPart() {
       )}
 
       <ul className="divide-y divide-line rounded-2xl border border-line bg-surface">
-        {rows.map(({ id, info, state, button, action, note }) => {
+        {rows.map(({ id, info, loading, state, button, action, note }) => {
           const working = busy[id] === true;
           const problem = errors[id] ?? (info?.status === 'error' ? info.detail : null);
           // The download notice always shows, whatever else the Mac app has to say about this row.
@@ -96,7 +97,7 @@ export const SubscriptionsPart = React.memo(function SubscriptionsPart() {
                 {hasBridge && (
                   <span className="inline-flex flex-1 items-center gap-1.5 text-[12px] text-ink sm:flex-none" aria-live="polite">
                     {info?.status === 'ready' && <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-emerald-700" />}
-                    {working ? 'Working…' : checking[id] ? 'Checking…' : loaded ? state : listError ? 'Not checked' : 'Checking…'}
+                    {working ? 'Working…' : loading || checking[id] ? 'Checking…' : loaded ? state : listError ? 'Not checked' : 'Checking…'}
                   </span>
                 )}
                 {hasBridge && button && action && (

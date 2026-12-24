@@ -14,7 +14,7 @@ export const fakeInfo = (
   defaultModelId: models[0] ?? null,
   // The Mac app always has something to say about a missing connector.
   detail: status === 'needs_connector' ? 'It needs a small connector before Oasis can use it.' : null,
-  checkedAt: 0,
+  checkedAt: 1,
   ...over,
 });
 
@@ -25,6 +25,8 @@ export interface FakeSubscriptionsOptions {
   failing?: SubscriptionId[];
   /** How long a subscription takes to answer, in ms (default 250). */
   slow?: Partial<Record<SubscriptionId, number>>;
+  /** Answer as the Mac app does right after launch: placeholder rows until each one's own `refresh` has looked. */
+  starting?: boolean;
   /** How long a test prompt takes, in ms (default 250). */
   promptMs?: number;
 }
@@ -32,7 +34,8 @@ export interface FakeSubscriptionsOptions {
 /** Stands in for the Mac app: puts a pretend `window.oasisDesktop.subscriptions` on the page before it loads. */
 export async function installFakeSubscriptions(page: Page, infos: SubscriptionInfo[], options: FakeSubscriptionsOptions = {}): Promise<void> {
   await page.addInitScript(
-    ({ infos, catalog, failing, slow, promptMs }) => {
+    ({ infos, catalog, failing, slow, promptMs, starting }) => {
+      const looked = new Set<SubscriptionId>();
       const state = new Map(infos.map((i) => [i.id, i]));
       const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
       const change = (patch: (id: SubscriptionId) => Partial<SubscriptionInfo>) => async (id: SubscriptionId) => {
@@ -47,9 +50,15 @@ export async function installFakeSubscriptions(page: Page, infos: SubscriptionIn
         __fakeSubscriptionCalls: calls,
         oasisDesktop: {
           subscriptions: {
-            list: async () => [...state.values()],
+            list: async () =>
+              [...state.values()].map((i) =>
+                !starting || looked.has(i.id)
+                  ? i
+                  : { id: i.id, connected: i.connected, status: 'available', models: [], defaultModelId: null, detail: `Looking for ${i.id} on this computer.`, checkedAt: 0 },
+              ),
             refresh: async (id: SubscriptionId) => {
               await wait(slow[id] ?? 250);
+              looked.add(id);
               const now = state.get(id)!;
               // Connected with no models yet means it was still loading: this is where its models arrive.
               const models = catalog[id];
@@ -77,6 +86,6 @@ export async function installFakeSubscriptions(page: Page, infos: SubscriptionIn
         },
       });
     },
-    { infos, catalog: options.catalog ?? {}, failing: options.failing ?? [], slow: options.slow ?? {}, promptMs: options.promptMs ?? 250 },
+    { infos, catalog: options.catalog ?? {}, failing: options.failing ?? [], slow: options.slow ?? {}, promptMs: options.promptMs ?? 250, starting: options.starting ?? false },
   );
 }

@@ -326,4 +326,29 @@ test.describe('AI models screen', () => {
     await page.getByRole('button', { name: 'Close Tier 3 checkout modal' }).click(); // reachable, so nothing covers it
     await expect(page.getByTestId('tier3-approval-modal')).toBeHidden();
   });
+
+  test('right after launch every row is checked on its own before it offers anything', async ({ page }) => {
+    await installFakeSubscriptions(
+      page,
+      [fakeInfo('claude', 'needs_connector'), fakeInfo('chatgpt', 'ready', CHATGPT), fakeInfo('grok', 'not_installed')],
+      { starting: true, slow: { claude: 2500, chatgpt: 2500, grok: 2500 } },
+    );
+    const dialog = await openAiModels(page);
+
+    // The Mac app is still looking: no "Found on this Mac", no button, and no advice to connect something.
+    for (const id of ['claude', 'chatgpt', 'grok']) {
+      const row = dialog.getByTestId(`subscription-row-${id}`);
+      await expect(row).toContainText('Checking…');
+      await expect(row).not.toContainText('Found on this Mac');
+      await expect(row.getByRole('button')).toHaveCount(0);
+    }
+    await expect(dialog.getByTestId('ai-models-kinds')).toContainText('Oasis is checking your subscriptions');
+    await expect(dialog.getByTestId('ai-models-kinds')).not.toContainText('Connect a subscription');
+
+    // Each row then shows what was really found, connected or not.
+    await expect(dialog.getByRole('button', { name: 'Add connector Claude' })).toBeVisible();
+    await expect(dialog.getByTestId('subscription-row-chatgpt')).toContainText('Ready · 3 models');
+    await expect(dialog.getByTestId('subscription-row-grok')).toContainText("isn't on this Mac");
+    await expect(dialog.getByTestId('ai-models-kinds')).not.toContainText('Oasis is checking');
+  });
 });

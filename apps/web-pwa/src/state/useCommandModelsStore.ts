@@ -66,6 +66,16 @@ export interface ResolvedChoice {
   source: ChoiceSource;
 }
 
+/**
+ * True while a row's own check has yet to say what is really there: the Mac app has not looked for it yet
+ * (`checkedAt` 0), or it is connected and its models are still on their way. A check that failed ends the wait.
+ */
+export function isChecking(info: SubscriptionInfo | undefined, checking: Partial<Record<SubscriptionId, boolean>>): boolean {
+  if (!info) return false;
+  const now = checking[info.id];
+  return (info.checkedAt === 0 && now !== false) || (info.connected && info.status !== 'ready' && now === true);
+}
+
 export function resolveChoices(
   subscriptions: readonly SubscriptionInfo[],
   saved: CommandModelAssignments,
@@ -101,7 +111,7 @@ export interface CommandModelsState {
   /** Being looked at again. Its button still works: acting on it wins over the recheck. */
   checking: Partial<Record<SubscriptionId, boolean>>;
   errors: Partial<Record<SubscriptionId, string>>;
-  /** Fills every row with what is known now, then loads each connected subscription on its own. */
+  /** Fills every row with what is known now, then checks each connected or not-yet-looked-for subscription on its own. */
   refresh: () => Promise<void>;
   /** Looks at one subscription again. */
   recheck: (id: SubscriptionId) => Promise<void>;
@@ -196,13 +206,14 @@ export const useCommandModelsStore = create<CommandModelsState>((set, get) => {
           const had = s.subscriptions.find((i) => i.id === id);
           const now = fresh.find((i) => i.id === id);
           // "Connected, still loading" must not blank a row whose models we already hold; its recheck follows.
-          const stillLoading = now?.connected && now.models.length === 0 && had?.status === 'ready';
+          // Nor does a row the Mac app has not looked for yet replace one it already has.
+          const stillLoading = (now?.connected && now.models.length === 0 && had?.status === 'ready') || (now?.checkedAt === 0 && !!had && had.checkedAt !== 0);
           return (stillLoading ? had : now) ?? had ?? [];
         }),
         loaded: true,
         listError: null,
       }));
-      await Promise.all(fresh.filter((info) => info.connected).map((info) => recheck(info.id)));
+      await Promise.all(fresh.filter((info) => info.connected || info.checkedAt === 0).map((info) => recheck(info.id)));
     },
 
     recheck,

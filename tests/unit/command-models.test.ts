@@ -245,6 +245,24 @@ describe('useCommandModelsStore', () => {
     expect(status('chatgpt')).toBe('available');
   });
 
+  it('asks again for every row the Mac app has not looked for yet, connected or not', async () => {
+    // Right after launch every row is a placeholder: "available", no models, never checked.
+    const placeholder = (id: SubscriptionId, connected: boolean) =>
+      info(id, [], { status: 'available', connected, defaultModelId: null, checkedAt: 0, detail: 'Looking for it on this computer.' });
+    const real: Partial<Record<SubscriptionId, SubscriptionInfo>> = {
+      claude: info('claude', [], { status: 'needs_connector', defaultModelId: null }),
+      chatgpt: CHATGPT,
+      grok: info('grok', [], { status: 'not_installed', defaultModelId: null }),
+    };
+    const bridge = fakeBridge([], {
+      list: async () => [placeholder('claude', false), placeholder('chatgpt', true), placeholder('grok', false)],
+      refresh: async (id) => real[id]!,
+    });
+    const s = await loadStore({ bridge });
+    await s.state().refresh();
+    expect(s.state().subscriptions.map((i) => i.status)).toEqual(['needs_connector', 'ready', 'not_installed']);
+  });
+
   it('loads each connected subscription on its own, so a slow one holds nothing up', async () => {
     let answerCursor!: (i: SubscriptionInfo) => void;
     const loading = (id: SubscriptionId) => info(id, [], { status: 'available', connected: true, defaultModelId: null });
