@@ -89,7 +89,7 @@ Implements `SubscriptionsBridge` from `packages/shared/src/governance/subscripti
 Facts checked on this computer today:
 | Subscription | Command | Sign-in method id | Notes |
 |---|---|---|---|
-| chatgpt | `codex-acp` (npm `@agentclientprotocol/codex-acp` 2.18.0) | `chat-gpt` | connector; needs the `codex` app; read-only mode exists |
+| chatgpt | `codex-acp` (npm `@agentclientprotocol/codex-acp` 1.11.0, the version tested here) | `chat-gpt` | connector; needs the `codex` app; read-only mode exists |
 | gemini | `agy acp` | `oauth-personal` | `plan` mode exists |
 | grok | `grok --no-auto-update agent stdio` | `cached_token`, then `grok.com` | |
 | cursor | `cursor-agent acp` | `cursor_login` | `ask` mode exists |
