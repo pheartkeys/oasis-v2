@@ -105,6 +105,36 @@ describe('subscription delegation', () => {
     expect(trace.answeredBy?.modelId).toBe('actual');
   });
 
+  it.each(['{"confidence":0.9}', '{"summary":"  ","decisionKind":"group_mediation"}'])(
+    'does not credit a frontier model without words in %s', async (text) => {
+      const executor = createSubscriptionExecutor({
+        getChoice: () => choice, prompt: async () => ({ ...success, text }),
+      });
+      const engine = new ModelGovernanceEngine({ skillLoader: () => null, executor });
+      const trace = await engine.execute({ ...request, task: 'scenario_compare' });
+      expect(trace.answeredBy).toBeNull();
+      expect(trace.note).toMatch(/\w+/);
+      expect(trace.replyText).toBe(trace.tierZResult?.summary);
+      expect(trace.tierZResult?.decisionKind).toBe('scenario_branch_compare');
+    },
+  );
+
+  it.each(['say', 'done'])('uses %s words when structured answers omit them', async (verb) => {
+    const text = `${verb} "Sorted."\n{"spatialSteer":{"xAxis":"price"},"confidence":0.9}`;
+    const executor = createSubscriptionExecutor({
+      getChoice: () => choice, prompt: async () => ({ ...success, text }),
+    });
+    const engine = new ModelGovernanceEngine({ skillLoader: () => null, executor });
+    const quick = await engine.execute(request);
+    const frontier = await engine.execute({ ...request, task: 'scenario_compare' });
+    expect(quick.tierYResult).toMatchObject({ shortReply: 'Sorted.', spatialSteer: { xAxis: 'price' } });
+    expect(frontier.tierZResult).toMatchObject({ summary: 'Sorted.', confidence: 0.9 });
+    for (const trace of [quick, frontier]) {
+      expect(trace.replyText).toBe('Sorted.');
+      expect(trace.answeredBy?.modelId).toBe('actual');
+    }
+  });
+
   it('makes no call without a choice and leaves the answer to Oasis', async () => {
     const prompt = vi.fn(async () => success);
     const executor = createSubscriptionExecutor({ getChoice: () => null, prompt });
@@ -247,6 +277,39 @@ describe('model replies', () => {
   it('uses trimmed prose and keeps the required fields', () => {
     expect(parseModelReply('small_fast', '  Try Maui.\n', y)).toEqual({ ...y, shortReply: 'Try Maui.' });
     expect(parseModelReply('frontier_reasoning', ' Try Maui. ', z)).toEqual({ ...z, summary: 'Try Maui.' });
+  });
+
+  const cutPriorities = '{\n  "shortReply": "Half",\n  "mosaicPriorities": [\n' +
+    '    {"ref":"#1","urgency":1,"reason":"Close"},\n    {"ref":"#2","urg';
+  it.each([
+    ['{"shortReply":"GOOD"}', 'GOOD'],
+    ['say "Two are under budget."', 'Two are under budget.'],
+    ['say "Two are under budget."\n```json', 'Two are under budget.'],
+  ])('ignores a finished priority inside a truncated draft after %s', (prefix, expected) => {
+    expect(parseModelReply('small_fast', prefix + '\n' + cutPriorities, y).shortReply).toBe(expected);
+  });
+
+  it.each([['{"summary":"GOOD"}', 'GOOD'], ['Try Maui.', 'Try Maui.']])(
+    'ignores nested recommendation words and confidence after %s', (prefix, expected) => {
+      const cut = '{\n  "decisionKind": "group_mediation",\n  "recommendations": [\n' +
+        '    {\n      "rank": 1,\n      "summary": "Nested item words",\n      "confidence": 0.4\n    },\n';
+      for (const tail of ['    {\n      "rank": 2,', '    {"summary":"Second item","confidence":0.4},']) {
+        const reply = parseModelReply('frontier_reasoning', prefix + '\n' + cut + tail, z);
+        expect(reply).toEqual({ ...z, summary: expected });
+      }
+    },
+  );
+
+  it('recovers a fresh pretty-printed object after a truncated priority', () => {
+    const answer = { shortReply: 'GOOD', mosaicPriorities: [{ ref: '#1', urgency: 1, reason: 'x' }] };
+    expect(parseModelReply('small_fast', cutPriorities + '\n' + JSON.stringify(answer, null, 2), y)).toMatchObject(answer);
+  });
+
+  it('distinguishes commas after object properties from commas inside arrays', () => {
+    const fresh = '{"filters":{},\n{"shortReply":"GOOD"}';
+    expect(parseModelReply('small_fast', fresh, y).shortReply).toBe('GOOD');
+    const draft = 'Try Maui.\n{"recommendations":[null,\n  {"summary":"Nested item words","confidence":0.4},';
+    expect(parseModelReply('frontier_reasoning', draft, z)).toEqual({ ...z, summary: 'Try Maui.' });
   });
 
   it.each([

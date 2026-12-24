@@ -38,11 +38,14 @@ export function createSubscriptionExecutor(deps: {
       return { note: 'Your model didn’t reply.' };
     }
 
+    const fields = readReply(tier, result.text);
+    if (!fields || (tier === 'frontier_reasoning' && !fields.summary?.trim())) {
+      return { note: 'I couldn’t read your model’s reply.' };
+    }
     const local = tier === 'small_fast'
       ? fallback?.tierY ?? buildLocalTierYResult(invocation)
       : fallback?.tierZ ?? buildLocalTierZResult(invocation);
-    const reply = readReply(tier, result.text, local);
-    if (!reply) return { note: 'I couldn’t read your model’s reply.' };
+    const reply = withFallback(fields, local);
     const answeredBy = { subscription: choice.subscription, modelId: result.modelId || choice.modelId };
     return 'intentMode' in reply ? { tierY: reply, answeredBy } : { tierZ: reply, answeredBy };
   };
@@ -60,9 +63,11 @@ function isObject(value: unknown): value is Fields {
 function lastObject(text: string): Fields | undefined {
   const ranges: { start: number; end: number }[] = [];
   const opens: number[] = [];
+  const arrayDepths: number[] = [];
   const inlineObject = /\{\s*["}]/y;
   let quoted = false;
   let lineStart = true;
+  let arrayItem = false;
   for (let i = 0; i < text.length; i++) {
     const ch = text[i];
     if (ch === '\n' || ch === '\r') {
@@ -70,7 +75,7 @@ function lastObject(text: string): Fields | undefined {
       quoted = false;
       continue;
     }
-    if (lineStart && /\s/.test(ch)) continue;
+    if (!quoted && /\s/.test(ch)) continue;
     if (quoted) {
       if (ch === '\\' && text[i + 1] !== '\n' && text[i + 1] !== '\r') i++;
       else if (ch === '"') quoted = false;
@@ -81,7 +86,7 @@ function lastObject(text: string): Fields | undefined {
         inlineObject.lastIndex = i;
         if (!inlineObject.test(text)) continue;
       }
-      if (lineStart || !opens.length) {
+      if (!opens.length || (lineStart && !arrayItem)) {
         opens.push(ranges.length);
         ranges.push({ start: i, end: 0 });
       } else {
@@ -90,6 +95,13 @@ function lastObject(text: string): Fields | undefined {
     } else if (ch === '}' && opens.length) {
       const index = opens.pop()!;
       if (index >= 0) ranges[index].end = i + 1;
+    }
+    // A completed array item stays nested even if the draft never closes.
+    // A comma inside a child object is not an array separator.
+    if (!quoted) {
+      if (ch === '[') arrayDepths.push(opens.length);
+      if (ch === ']') arrayDepths.pop();
+      arrayItem = ch === '[' || (ch === ',' && arrayDepths.at(-1) === opens.length);
     }
     lineStart = false;
   }
@@ -127,7 +139,7 @@ function splitReply(text: string) {
     }
     prose.push(lines[i]);
   }
-  return { object: lastObject(lines.join('\n')), prose: prose.join('\n').trim() || spoken };
+  return { object: lastObject(lines.join('\n')), prose: prose.join('\n').trim(), spoken };
 }
 
 function clamp(value: number, min = 0, max = 1): number {
@@ -212,21 +224,30 @@ function readDecision(data: Fields): Partial<TierZDecisionResult> {
   return result;
 }
 
-function readReply(
-  tier: 'small_fast' | 'frontier_reasoning',
-  text: string,
-  fallback: TierYSpatialSteerResult | TierZDecisionResult,
-): TierYSpatialSteerResult | TierZDecisionResult | undefined {
-  const { object, prose } = splitReply(text);
-  if (!object && !prose) return;
-  const data: Fields = object ?? (tier === 'small_fast' ? { shortReply: prose } : { summary: prose });
+type ReplyFields = Partial<TierYSpatialSteerResult & TierZDecisionResult>;
+
+function readReply(tier: 'small_fast' | 'frontier_reasoning', text: string): ReplyFields | undefined {
+  const { object, prose, spoken } = splitReply(text);
+  const key = tier === 'small_fast' ? 'shortReply' : 'summary';
+  const data: Fields = object ?? {};
+  const words = data[key];
+  if (typeof words !== 'string' || !words.trim()) {
+    const alternative = object ? spoken : prose || spoken;
+    if (alternative) data[key] = alternative;
+    else if (typeof words === 'string') data[key] = null;
+  }
 
   const fields = tier === 'small_fast' ? readSteer(data) : readDecision(data);
   if (finite(data.confidence)) fields.confidence = clamp(data.confidence);
   if (typeof data.hasConstraintConflict === 'boolean') fields.hasConstraintConflict = data.hasConstraintConflict;
   if (Array.isArray(data.mosaicPriorities)) fields.mosaicPriorities = priorities(data.mosaicPriorities);
-  if (!Object.keys(fields).length) return;
+  return Object.keys(fields).length ? fields : undefined;
+}
 
+function withFallback(
+  fields: ReplyFields,
+  fallback: TierYSpatialSteerResult | TierZDecisionResult,
+): TierYSpatialSteerResult | TierZDecisionResult {
   if ('intentMode' in fallback) {
     // Only an explicit model signal should escalate a model answer.
     const defaults = fallback.needsFrontierEscalation
@@ -249,5 +270,6 @@ export function parseModelReply(
   text: string,
   fallback: TierYSpatialSteerResult | TierZDecisionResult,
 ): TierYSpatialSteerResult | TierZDecisionResult {
-  return readReply(tier, text, fallback) ?? fallback;
+  const fields = readReply(tier, text);
+  return fields ? withFallback(fields, fallback) : fallback;
 }
