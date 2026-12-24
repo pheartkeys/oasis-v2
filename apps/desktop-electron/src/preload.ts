@@ -10,6 +10,7 @@ import type {
 } from './marketplace/marketplaceIpcHandlers';
 import type { ConsentAuditRow, OnboardingStateRow } from './consentOnboardingStore';
 import type { SaveOnboardingStateRequest } from './consent/consentIpcHandlers';
+import type { SpeechEvent } from './speech/speechIpcHandlers';
 
 export interface OasisDesktopBridge {
   readonly isDesktop: true;
@@ -188,6 +189,12 @@ export interface OasisDesktopBridge {
     ) => Promise<{ ok: boolean; userId?: string; state?: OnboardingStateRow; error?: string }>;
     loadState: (req: string | { userId: string }) => Promise<OnboardingStateRow | null>;
   };
+  speech: {
+    available: () => Promise<boolean>;
+    start: (locale: string) => Promise<{ ok: boolean; code?: string }>;
+    stop: () => Promise<void>;
+    onEvent: (handler: (event: SpeechEvent) => void) => () => void;
+  };
   onDeepLink: (handler: (url: string) => void) => () => void;
 }
 
@@ -331,6 +338,16 @@ const bridge: OasisDesktopBridge = {
   onboarding: {
     saveState: (record) => ipcRenderer.invoke('oasis:onboarding:saveState', record),
     loadState: (req) => ipcRenderer.invoke('oasis:onboarding:loadState', req),
+  },
+  speech: {
+    available: () => ipcRenderer.invoke('oasis:speech:available'),
+    start: (locale) => ipcRenderer.invoke('oasis:speech:start', locale),
+    stop: () => ipcRenderer.invoke('oasis:speech:stop'),
+    onEvent: (handler) => {
+      const listener = (_ev: Electron.IpcRendererEvent, event: SpeechEvent) => handler(event);
+      ipcRenderer.on('oasis:speech:event', listener);
+      return () => ipcRenderer.removeListener('oasis:speech:event', listener);
+    },
   },
   onDeepLink: (handler) => {
     const listener = (_ev: Electron.IpcRendererEvent, url: string) => handler(url);

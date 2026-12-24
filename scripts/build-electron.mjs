@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { build } from 'esbuild';
@@ -49,3 +50,26 @@ await Promise.all([
 ]);
 
 console.log('Built dist-electron/main.mjs and dist-electron/preload.cjs');
+
+// The Mac app's ears: a small Swift program, rebuilt only when its sources change.
+if (process.platform === 'darwin') {
+  const sources = ['swift', 'plist'].map((ext) => path.resolve(rootDir, `apps/desktop-electron/native/OasisListen.${ext}`));
+  const [swift, plist] = sources;
+  const helper = path.join(outDir, 'oasis-listen');
+  const changed = Math.max(...sources.map((file) => fs.statSync(file).mtimeMs));
+  if (!fs.existsSync(helper) || fs.statSync(helper).mtimeMs < changed) {
+    let hasSwift = true;
+    try {
+      execFileSync('xcrun', ['--find', 'swiftc'], { stdio: 'ignore' });
+    } catch {
+      hasSwift = false;
+    }
+    if (hasSwift) {
+      const embedPlist = ['-sectcreate', '__TEXT', '__info_plist', plist].flatMap((arg) => ['-Xlinker', arg]);
+      execFileSync('xcrun', ['swiftc', '-O', swift, '-o', helper, ...embedPlist], { stdio: 'inherit' });
+      console.log('Built dist-electron/oasis-listen');
+    } else {
+      console.warn('WARNING: Swift not found, so dist-electron/oasis-listen was not built. The Mac app cannot hear speech without it.');
+    }
+  }
+}
