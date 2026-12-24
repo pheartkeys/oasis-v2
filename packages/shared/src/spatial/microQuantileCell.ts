@@ -69,7 +69,8 @@ function shapeCost(w: number, h: number): number {
   const q = w / Math.max(1, h);
   const awkward = q > 2.2 ? (q - 2.2) * 1.5 : q < 0.5 ? (0.5 / q - 1) * 1.5 : 0;
   const photoCrop = 1 - Math.min(IDEAL_CARD_ASPECT / q, q / IDEAL_CARD_ASPECT);
-  return awkward + 1.4 * photoCrop;
+  // Under about 96px by 80px, a name and a price no longer fit.
+  return awkward + 1.4 * photoCrop + 8 * Math.max(0, 1 - Math.min(w / 96, h / 80));
 }
 
 const sumWeights = (group: readonly CutNode[]) => group.reduce((sum, c) => sum + c.weight, 0);
@@ -187,7 +188,8 @@ export function layoutMacroTileMicroQuantile(
   const slack = centreColumn && centreRow ? Math.min(0.035, 0.2 / Math.sqrt(averageCount)) : 0;
   // Relax the centre cut toward the local weights without reordering any cards.
   const split = (part: number, total: number, centre: boolean) => {
-    const share = part / total;
+    // One small card alone on its side of a short list still gets a readable strip.
+    const share = Math.min(0.85, Math.max(0.15, part / total));
     if (!centre) return share;
     const global = Math.min(0.5 + slack, Math.max(0.5 - slack, share));
     return global + local * (share - global);

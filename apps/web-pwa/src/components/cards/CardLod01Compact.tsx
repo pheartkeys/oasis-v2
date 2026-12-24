@@ -2,8 +2,10 @@ import React from 'react';
 import { Pin, Star, Zap } from 'lucide-react';
 import { type LayoutRect, type MosaicItem, type ViewMode } from '@oasis/shared';
 import { reasonToShow } from '../../state/attentionSignals';
-import { CardActionIcons, CardActionRow, useCardActions } from './CardActionRow';
-import { MemberPill, StatusPill, VerticalPill } from './cardLabels';
+import { useLayer10Store } from '../../state/useLayer10Store';
+import { SponsoredCardBadge } from '../marketplace/SponsoredCardBadge';
+import { actionRowsPx, CardActionIcons, CardActionRow, iconsThatFit, TOUCH, useCardActions } from './CardActionRow';
+import { fadePx, LABEL_ROW, MemberPill, StatusPill, VerticalPill } from './cardLabels';
 import { DecodedGlassImage } from './DecodedGlassImage';
 import { LiveCountdownEtaRow } from './OnTripCardWidgets';
 
@@ -44,7 +46,7 @@ export const CardLod01Compact = React.memo(function CardLod01Compact({
   const roomy = widthPx >= 200 && heightPx >= 150;
   const { rank = Infinity, lead = false } = rect.attention ?? {};
   const featured = rank <= 9;
-  const showActions = (showLod1 || featured) && widthPx >= 110;
+  const paid = useLayer10Store((s) => s.sponsoredEntries.some((e) => e.item.id === item.id));
   const reason = roomy ? reasonToShow(rect.attention) : null;
   // What is left under a photo tall enough to enjoy, once the name, place, price and reason have their lines.
   const spare = heightPx - (beside ? 150 : 185) - (reason ? 20 : 0);
@@ -52,42 +54,57 @@ export const CardLod01Compact = React.memo(function CardLod01Compact({
   const handlers = { item, isPinned, isShortlisted, isInCompareTray, onToggleCompare, onEliminate, onQuickPin };
   const displayPrice = Math.max(0, (effectiveCostMode ? item.effectiveCost : item.price) - (actions.previewed?.saving ?? 0));
   const labelByTitle = beside && heightPx >= 118;
-  // The quick buttons share the top corner with the labels, so on narrower cards the labels step aside.
-  const shareTop = showActions && !beside && widthPx < 154 + 32 * actions.icons.length;
+  const longCard = showLod1 && widthPx >= 230 && heightPx >= 210;
+  const twoLineTitle = heightPx >= (beside ? 100 : 190);
+  // The part of the photo that the words leave free. Buttons stay inside it, in one row.
+  const photoW = beside ? Math.floor(widthPx * (featured ? 0.34 : 0.4)) : widthPx;
+  const textW = widthPx - (beside ? photoW : 0);
+  const photoH = beside ? heightPx : heightPx - 55 - actionRowsPx(actions.rows)
+    - (twoLineTitle ? 18 : 0) - (showLod1 && roomy ? 22 : 0) - (longCard ? 22 : 0) - (reason ? 20 : 0) - (paid ? 24 : 0) - (viewMode === 'on_trip' && roomy ? 26 : 0);
+  const showActions = (showLod1 || featured) && widthPx >= 110 && photoH >= (TOUCH ? 48 : 40);
+  const buttonsStay = TOUCH || lead || isInCompareTray || isShortlisted;
+  const badges = Number(isPinned) + Number(isShortlisted);
+  const fits = iconsThatFit(photoW - 16);
+  // Buttons that share the labels' line fade the labels out on hover. Buttons that always show leave room for the small ones only.
+  const shareTop = showActions && !((beside || TOUCH) && photoH >= 72) && (beside || widthPx < 190 + 32 * Math.min(fits, actions.icons.length) + (badges > 1 ? 68 : 0));
+  const icons = actions.icons.slice(0, shareTop && buttonsStay ? iconsThatFit(photoW - 16 - 34 * badges) : fits);
 
   return (
-    <div className={`on-photo relative flex h-full w-full overflow-hidden ${beside ? 'flex-row-reverse' : 'flex-col'}`}>
-      <DecodedGlassImage src={item.imageUrl} alt={item.title} fallbackGradient={item.fallbackGradient} widthPx={Math.max(widthPx, heightPx * 1.5)} />
-      <div className={`relative z-10 ${beside ? `${featured ? 'w-[34%]' : 'w-[40%]'} shrink-0` : 'min-h-0 flex-1'}`}>
+    <div className={`on-photo relative flex h-full w-full overflow-hidden ${beside ? 'flex-row-reverse' : 'flex-col'}`}
+      style={beside ? undefined : fadePx(photoH / 2)}
+    >
+      <DecodedGlassImage src={item.imageUrl} alt={item.title} fallbackGradient={item.fallbackGradient} widthPx={Math.max(widthPx, heightPx * 1.5)} first={lead} />
+      <div className={`relative z-10 ${beside ? 'shrink-0' : 'min-h-0 flex-1'}`} style={beside ? { width: photoW } : undefined}>
 
-        <div className={`flex flex-wrap items-start gap-1 overflow-hidden p-2 ${beside ? 'justify-end' : ''} ${shareTop ? 'transition-opacity duration-150 pointer-fine:group-hover:opacity-0' : ''}`}>
-          {isPinned && <StatusPill tone="bg-emerald-300 text-night"><Pin className="h-3 w-3" /> <span className={shareTop && (isShortlisted || isInCompareTray) ? 'sr-only' : ''}>In trip</span></StatusPill>}
+        {photoH >= 30 && <div className={`${LABEL_ROW} m-2 ${beside ? 'justify-end' : ''} ${shareTop ? 'transition-opacity duration-150 pointer-fine:group-hover:opacity-0' : ''}`}>
+          {isPinned && <StatusPill tone="bg-emerald-300 text-night"><Pin className="h-3 w-3" /> <span className={shareTop && buttonsStay ? 'sr-only' : ''}>In trip</span></StatusPill>}
           {isShortlisted && (
             <StatusPill testId="card-shortlisted-badge" tone="bg-chip text-ink">
-              <Star className="h-3 w-3 fill-star text-star" /> {roomy && !shareTop ? 'Shortlisted' : <span className="sr-only">Shortlisted</span>}
+              <Star className="h-3 w-3 fill-star text-star" /> {roomy && !shareTop && photoW >= 108 ? 'Shortlisted' : <span className="sr-only">Shortlisted</span>}
             </StatusPill>
           )}
-          {!labelByTitle && !(isPinned || isShortlisted) && (widthPx >= 130 || !showActions) && <VerticalPill vertical={item.vertical} />}
-          {roomy && !beside && <MemberPill item={item} />}
-        </div>
+          {!labelByTitle && !badges && !(shareTop && buttonsStay) && (widthPx >= 130 || !showActions) && <VerticalPill vertical={item.vertical} />}
+          {roomy && !beside && !(shareTop && buttonsStay) && <MemberPill item={item} />}
+        </div>}
 
         {showActions && (
           <div
-            className={`absolute right-2 z-10 flex gap-1 ${beside ? 'bottom-2' : `${isShortlisted || isPinned ? 'left-10' : 'left-2'} flex-wrap justify-end pointer-fine:top-2 pointer-coarse:bottom-2`} transition-opacity duration-150 focus-within:opacity-100 group-hover:opacity-100 pointer-coarse:opacity-100 ${
-              lead || isInCompareTray || isShortlisted ? 'opacity-100' : 'opacity-0'
+            className={`absolute right-2 z-10 flex gap-1 ${beside ? 'bottom-2' : 'pointer-fine:top-2 pointer-coarse:bottom-2'} transition-opacity duration-150 focus-within:opacity-100 group-hover:opacity-100 pointer-coarse:opacity-100 ${
+              buttonsStay ? 'opacity-100' : 'opacity-0'
             }`}
           >
-            <CardActionIcons handlers={handlers} actions={actions} />
+            <CardActionIcons handlers={handlers} actions={{ ...actions, icons }} />
           </div>
         )}
       </div>
 
       <div className={`photo-fade min-w-0 px-2.5 pb-2 pt-1 ${beside ? 'photo-fade-side flex flex-1 flex-col justify-center gap-1' : 'shrink-0 space-y-0.5'}`}>
-        {labelByTitle && <div className="flex gap-1 overflow-hidden"><VerticalPill vertical={item.vertical} /><MemberPill item={item} /></div>}
+        {paid && <SponsoredCardBadge itemId={item.id} labelOnlyPx={textW - 20} />}
+        {labelByTitle && !paid && <div className={LABEL_ROW}><VerticalPill vertical={item.vertical} /><MemberPill item={item} /></div>}
         {viewMode === 'on_trip' && roomy && <LiveCountdownEtaRow item={item} />}
         <div
           className={`text-[14px] font-semibold leading-tight text-ink ${
-            beside || heightPx >= 190 ? 'line-clamp-2' : 'truncate'
+            twoLineTitle ? 'line-clamp-2' : 'truncate'
           }`}
         >
           {item.title}
@@ -97,7 +114,7 @@ export const CardLod01Compact = React.memo(function CardLod01Compact({
           <span className="font-mono-tabular text-[15px] font-bold text-ink">
             ${displayPrice.toLocaleString()}
             {actions.previewed && <span className="ml-1 text-[12px] font-medium text-ink-soft">on {actions.previewed.label}</span>}
-            {showLod1 && roomy && effectiveCostMode && savings > 80 && !actions.previewed && (
+            {showLod1 && roomy && textW >= 200 && effectiveCostMode && savings > 80 && !actions.previewed && (
               <s className="ml-1.5 text-[13px] font-normal text-muted">
                 <span className="sr-only">Before perks </span>${item.price.toLocaleString()}
               </s>
@@ -110,7 +127,7 @@ export const CardLod01Compact = React.memo(function CardLod01Compact({
             </span>
           )}
         </div>
-        {showLod1 && widthPx >= 230 && heightPx >= 210 && (
+        {longCard && (
           <div className="truncate text-[13px] text-muted">
             {item.durationHours}h flight · {item.avgTempF}°F
             {rect.portfolioRole === 'pareto_contrast' && <span className="font-medium text-sky-800"> · Good trade-off</span>}

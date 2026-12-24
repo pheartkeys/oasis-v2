@@ -10,6 +10,10 @@ const ACTION_ROW_PX = 34;
 /** Rows sit further apart on touch, so each button keeps a full-size target. */
 export const actionRowsPx = (rows: number) => rows * ACTION_ROW_PX + Math.max(0, rows - 1) * 6;
 const GAP_PX = 6;
+/** On touch, round buttons stand further apart. */
+export const TOUCH = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
+/** How many round buttons fit side by side, best first. The rest are on the opened card. */
+export const iconsThatFit = (widthPx: number, touch = TOUCH) => Math.max(0, Math.floor((widthPx + 4) / (touch ? 40 : 32)));
 /** Room each button needs with its words on. The heart and the cross are clear without any. */
 const LABEL_PX: Partial<Record<CardActionId, number>> = { add_to_trip: 104, ask_group: 98, best_date: 150, compare: 92, ask_oasis: 98 };
 
@@ -42,11 +46,11 @@ export function bestDay(item: MosaicItem, checkIn: string): { label: string; sav
 
 /** Puts the card in the message box for the person to send. Nothing goes out by itself. */
 function stageCard(item: MosaicItem, target: ComposerTargetId, byPointer: boolean): void {
-  const { activeComposerTarget, setActiveComposerTarget, stageCardToken } = useGovernanceUiStore.getState();
+  const { activeComposerTarget, setActiveComposerTarget, stageCardToken, stagedCardTokens } = useGovernanceUiStore.getState();
   const { setToast } = useSpatialStore.getState();
   const box = messageBox();
-  // Words written for one person never move to another.
-  if (box?.value.trim() && activeComposerTarget !== target) {
+  // Words written for one person, and cards picked for them, never move to another.
+  if ((box?.value.trim() || stagedCardTokens.length > 0) && activeComposerTarget !== target) {
     setToast(`Send or clear your message to ${targetName(activeComposerTarget)} first`);
     return;
   }
@@ -65,12 +69,14 @@ export interface CardActionHandlers {
   onToggleCompare: (itemId: string) => void;
   onEliminate: (itemId: string) => void;
   onQuickPin: (item: MosaicItem) => void;
+  /** An opened card leaves first, since it covers the message box on a small screen. */
+  onAsk?: () => void;
 }
 
 const UNRANKED: Pick<CardAttention, 'actions' | 'rank'> = { actions: [], rank: Infinity };
 
 /** Splits a card's actions for the height it can spare, and holds its cheaper-day preview: only this card shows it, the trip's dates stay. */
-export function useCardActions(item: MosaicItem, attention: CardAttention | undefined, roomPx: number, sparePx: number) {
+export function useCardActions(item: MosaicItem, attention: Pick<CardAttention, 'actions' | 'rank'> | undefined, roomPx: number, sparePx: number) {
   const { actions, rank } = attention ?? UNRANKED;
   const checkIn = useSpatialStore((s) => s.tripDates.checkIn);
   const [previewing, setPreviewing] = useState(false);
@@ -98,7 +104,7 @@ export function CompareButton({ item, active, onToggle, text = false }: {
       aria-label={active ? `Remove ${item.title} from compare` : `Add ${item.title} to compare`}
       title={active ? 'Remove from compare' : 'Compare'}
       onClick={act(() => onToggle(item.id))}
-      className={`tap inline-flex h-7 min-w-7 items-center justify-center gap-1 rounded-full border text-[12px] font-semibold cursor-pointer ${text ? 'px-2.5' : ''} ${
+      className={`tap inline-flex h-7 min-w-7 items-center justify-center gap-1 rounded-full border text-[12px] font-semibold cursor-pointer ${text ? 'px-2.5' : 'pointer-coarse:m-1'} ${
         active ? 'border-sky-300 bg-sky-300 text-night' : 'border-line bg-chip text-ink hover:border-line-strong hover:bg-[rgb(9_14_19/0.88)]'
       }`}
     >
@@ -111,15 +117,19 @@ export function CompareButton({ item, active, onToggle, text = false }: {
 /** What a tap does: the words, the icon and the handler for one action. */
 function describe(id: CardActionId, h: CardActionHandlers, { day, previewed, togglePreview }: CardActions) {
   const { title } = h.item;
+  const ask = (target: ComposerTargetId) => (byPointer: boolean) => {
+    h.onAsk?.();
+    stageCard(h.item, target, byPointer);
+  };
   switch (id) {
     case 'add_to_trip': {
       const text = h.isPinned ? 'In trip' : 'Add to trip';
       return { Icon: Pin, text, name: `${text}: ${title}`, run: () => h.onQuickPin(h.item) };
     }
     case 'ask_group':
-      return { Icon: Users, text: 'Ask group', name: `Ask group about ${title}`, run: (byPointer: boolean) => stageCard(h.item, '#trip-general', byPointer) };
+      return { Icon: Users, text: 'Ask group', name: `Ask group about ${title}`, run: ask('#trip-general') };
     case 'ask_oasis':
-      return { Icon: MessageCircle, text: 'Ask Oasis', name: `Ask Oasis about ${title}`, run: (byPointer: boolean) => stageCard(h.item, 'grid:@oasis', byPointer) };
+      return { Icon: MessageCircle, text: 'Ask Oasis', name: `Ask Oasis about ${title}`, run: ask('grid:@oasis') };
     case 'best_date': {
       const text = `${day!.label}: $${day!.saving.toLocaleString()} less`;
       return { Icon: CalendarDays, text, name: `${text}, show this price for ${title}`, pressed: Boolean(previewed), run: togglePreview };

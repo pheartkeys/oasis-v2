@@ -3,14 +3,17 @@ import {
   Check, ChevronLeft, ChevronRight, Compass, Images, Lock, MapPin, Maximize2, Minus, Pin, Plus, Star, Users, Wifi, X,
 } from 'lucide-react';
 import {
+  type CardAttention,
   type LayoutRect,
   type MosaicItem,
   type VillaLayoutType,
 } from '@oasis/shared';
 import { useTripRegistryStore } from '../../runtime/tripRegistry';
 import { useLayer4Store } from '../../state/useLayer4Store';
+import { useGestureStore } from '../../state/useGestureStore';
 import { useLayer5Store } from '../../state/useLayer5Store';
 import { useSpatialStore } from '../../state/useSpatialStore';
+import { actionRowsPx, CardActionIcons, CardActionRow, useCardActions } from './CardActionRow';
 import { CardCommentsBridgePanel } from './CardCommentsBridgePanel';
 import {
   AboundVillaSchedulePanel,
@@ -45,6 +48,9 @@ export interface CardLod3WorkbenchProps {
   onClose: () => void;
 }
 
+/** Every quick action a card in the mosaic can have. "Add to trip" and the days have their own places here. */
+const QUICK_ACTIONS: Pick<CardAttention, 'actions' | 'rank'> = { actions: ['compare', 'ask_group', 'ask_oasis', 'shortlist', 'dismiss'], rank: 1 };
+
 /**
  * Memoized LOD 3-Focus Liquid-Glass Reservation Workbench with lateral neighbor shifting,
  * Ring 1 Studio/1BR/2BR Lock-Off Sun-Thu vs. Fri-Sat schedules, and 1-notch clean wheel exit.
@@ -70,6 +76,17 @@ export const CardLod3Workbench = React.memo(function CardLod3Workbench({
   const onTrip = useTripRegistryStore((s) => s.viewMode) === 'on_trip';
   const activeTripId = useSpatialStore((s) => s.activeTripId);
   const convergence = useLayer5Store((s) => s.contexts[activeTripId]?.convergence);
+  const actions = useCardActions(item, QUICK_ACTIONS, Infinity, actionRowsPx(1));
+  const handlers = {
+    item, isPinned: false, onQuickPin: () => {}, onAsk: onClose,
+    isShortlisted: useGestureStore((s) => s.shortlistByTrip[activeTripId]?.includes(item.id) ?? false),
+    isInCompareTray: useSpatialStore((s) => s.compareTrayIds.includes(item.id)),
+    onToggleCompare: useSpatialStore((s) => s.toggleCompareTrayItem),
+    onEliminate: () => {
+      onClose();
+      useLayer4Store.getState().eliminateItemScoped(item);
+    },
+  };
 
   useEffect(() => {
     setSelectedTierIdx(0);
@@ -194,6 +211,10 @@ export const CardLod3Workbench = React.memo(function CardLod3Workbench({
                 {item.perkBadges.map((perk) => (
                   <span key={perk} className="rounded-full border border-line bg-chip px-2.5 py-0.5 text-[12px] text-ink">{perk}</span>
                 ))}
+              </div>
+              <div className="flex flex-wrap items-center gap-1.5 pointer-coarse:gap-y-3" role="group" aria-label="Quick actions">
+                <CardActionRow handlers={handlers} actions={actions} main={false} />
+                <CardActionIcons handlers={handlers} actions={actions} />
               </div>
               <div className="flex flex-wrap items-center gap-2">
                 <div className="photo-glass flex h-10 items-center gap-1 rounded-full px-3" role="group" aria-label="Photos">
