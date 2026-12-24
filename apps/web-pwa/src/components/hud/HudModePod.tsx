@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { LayoutGrid, Map as MapIcon, Search } from 'lucide-react';
+import { ChevronDown, LayoutGrid, Map as MapIcon, Search } from 'lucide-react';
 import type { ViewMode } from '@oasis/shared';
 import { useTripRegistryStore } from '../../runtime/tripRegistry';
 import { useSpatialStore } from '../../state/useSpatialStore';
@@ -49,7 +49,7 @@ export const HudModePod = React.memo(function HudModePod({ searchInputRef }: Hud
             type="button"
             aria-pressed={viewMode === m.id}
             onClick={() => switchMode(m.id)}
-            className={`h-8 rounded-full px-3 text-[13px] font-semibold cursor-pointer transition-colors ${
+            className={`h-6 rounded-full px-2.5 text-[12px] font-semibold cursor-pointer transition-colors ${
               viewMode === m.id ? 'bg-on text-on-ink' : 'text-ink-soft hover:text-ink'
             }`}
           >
@@ -57,17 +57,22 @@ export const HudModePod = React.memo(function HudModePod({ searchInputRef }: Hud
           </button>
         ))}
       </nav>
-      <select
-        aria-label="Trip stage"
-        value={viewMode}
-        onChange={(e) => switchMode(e.target.value as ViewMode)}
-        className="h-9 shrink-0 rounded-full bg-on px-3 text-[13px] font-semibold text-on-ink sm:hidden"
-      >
-        {MODES.map((m) => <option key={m.id} value={m.id}>{m.label}</option>)}
-      </select>
+      {/* The pill shows the stage; the real picker lies on top of it, a little bigger than it looks. */}
+      <label className="relative flex h-7 shrink-0 items-center gap-1 rounded-full bg-on px-2.5 text-[12px] font-semibold text-on-ink focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-ink sm:hidden">
+        <span aria-hidden="true">{MODES.find((m) => m.id === viewMode)?.label}</span>
+        <ChevronDown className="h-3 w-3" />
+        <select
+          aria-label="Trip stage"
+          value={viewMode}
+          onChange={(e) => switchMode(e.target.value as ViewMode)}
+          className="absolute -inset-1.5 cursor-pointer opacity-0"
+        >
+          {MODES.map((m) => <option key={m.id} value={m.id}>{m.label}</option>)}
+        </select>
+      </label>
 
-      <label className="flex h-9 min-w-24 flex-1 items-center gap-2 rounded-full border border-line-strong bg-surface px-3 focus-within:border-ink">
-        <Search className="h-4 w-4 shrink-0 text-muted" />
+      <label className="flex h-7 min-w-24 flex-1 items-center gap-1.5 rounded-full border border-line-strong bg-surface px-2.5 focus-within:border-ink">
+        <Search className="h-3.5 w-3.5 shrink-0 text-muted" />
         <input
           ref={searchInputRef}
           type="search"
@@ -75,9 +80,9 @@ export const HudModePod = React.memo(function HudModePod({ searchInputRef }: Hud
           onChange={(e) => setDraft(e.target.value)}
           placeholder="Search a place, hotel or activity"
           aria-label="Search places, hotels and activities"
-          className="w-full min-w-0 text-ellipsis bg-transparent text-[14px] text-ink outline-none placeholder:text-muted"
+          className="w-full min-w-0 text-ellipsis bg-transparent text-[13px] text-ink outline-none placeholder:text-muted pointer-coarse:-my-1.5 pointer-coarse:h-10 pointer-coarse:text-[16px]"
         />
-        <kbd aria-hidden="true" className="hidden shrink-0 rounded-md bg-sunk px-1.5 font-sans text-[12px] text-muted 2xl:inline">⌘K</kbd>
+        <kbd aria-hidden="true" className="hidden shrink-0 rounded-md bg-sunk px-1.5 font-sans text-[11px] text-muted 2xl:inline">⌘K</kbd>
       </label>
 
       <HudFiltersMenu />

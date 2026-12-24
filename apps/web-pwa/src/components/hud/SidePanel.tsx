@@ -51,9 +51,9 @@ export const SidePanel = React.memo(function SidePanel({ onOpenPairing, onOpenAn
           // Not a card.
         }
       }}
-      className="smoke fixed bottom-13 right-2 top-(--hud-top) z-[35] flex w-[min(calc(100vw-1rem),23.5rem)] flex-col overflow-hidden rounded-3xl text-[14px]"
+      className="smoke fixed bottom-(--hud-bottom) right-2 top-(--hud-top) z-[35] flex w-[min(calc(100vw-1rem),21rem)] flex-col max-sm:w-[calc(100vw-1rem)] overflow-hidden rounded-3xl text-[13px]"
     >
-      <div className="flex items-center gap-1 border-b border-line p-2">
+      <div className="flex items-center gap-1 border-b border-line p-1.5">
         <nav aria-label="Panel" className="flex min-w-0 flex-1 gap-0.5">
           {tabs.map((t) => (
             <button
@@ -62,7 +62,7 @@ export const SidePanel = React.memo(function SidePanel({ onOpenPairing, onOpenAn
               data-testid={t.testId}
               aria-current={panel === t.id || undefined}
               onClick={() => setSidePanel(t.id)}
-              className={`h-8 whitespace-nowrap rounded-full px-2.5 text-[13px] font-medium cursor-pointer ${
+              className={`h-7 whitespace-nowrap rounded-full px-2.5 text-[12px] font-medium cursor-pointer ${
                 panel === t.id ? 'bg-on text-on-ink' : 'text-ink-soft hover:bg-white/15 hover:text-ink'
               }`}
             >
@@ -74,7 +74,7 @@ export const SidePanel = React.memo(function SidePanel({ onOpenPairing, onOpenAn
           type="button"
           onClick={() => setSidePanel(null)}
           aria-label="Close panel"
-          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-ink-soft hover:bg-white/15 hover:text-ink cursor-pointer"
+          className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-ink-soft hover:bg-white/15 hover:text-ink cursor-pointer"
         >
           <X className="h-4 w-4" />
         </button>
@@ -82,7 +82,7 @@ export const SidePanel = React.memo(function SidePanel({ onOpenPairing, onOpenAn
       {panel === 'trips' && <TripsPanel onOpenPairing={onOpenPairing} />}
       {panel === 'trip' && <TripPanel />}
       {panel === 'shortlist' && <ShortlistPanel />}
-      {panel === 'tools' && <div className="oasis-scroll min-h-0 flex-1 overflow-y-auto p-4"><ToolsMenuPanel onOpenAnalytics={onOpenAnalytics} /></div>}
+      {panel === 'tools' && <div className="oasis-scroll min-h-0 flex-1 overflow-y-auto p-3"><ToolsMenuPanel onOpenAnalytics={onOpenAnalytics} /></div>}
     </aside>
   );
 });

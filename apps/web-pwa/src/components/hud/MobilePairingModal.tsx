@@ -54,13 +54,13 @@ export const MobilePairingModal = React.memo(function MobilePairingModal({
       aria-modal="true"
       aria-label="Pair Mobile Companion"
       data-testid="mobile-pairing-modal"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-ink/35 backdrop-blur-sm p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-ink/35 backdrop-blur-sm p-3"
       onClick={onClose}
     >
       <div
         data-scroll-isolated="true"
         onClick={(e) => e.stopPropagation()}
-        className="smoke w-full max-w-[440px] rounded-3xl p-5 space-y-4"
+        className="smoke w-full max-w-[440px] rounded-3xl p-3 space-y-3"
       >
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
@@ -68,7 +68,7 @@ export const MobilePairingModal = React.memo(function MobilePairingModal({
               <Smartphone className="h-4 w-4" />
             </div>
             <div>
-              <h2 className="text-[15px] font-bold text-ink">Pair Mobile Companion PWA</h2>
+              <h2 className="text-[14px] font-bold text-ink">Pair Mobile Companion PWA</h2>
               <p className="text-[12px] text-muted">Syncs "{activeTrip.title}" offline-first</p>
             </div>
           </div>
@@ -82,7 +82,7 @@ export const MobilePairingModal = React.memo(function MobilePairingModal({
           </button>
         </div>
 
-        <div className="flex flex-col items-center gap-3 rounded-2xl bg-surface border border-line p-5">
+        <div className="flex flex-col items-center gap-3 rounded-2xl bg-surface border border-line p-3">
           <svg
             width="172"
             height="172"

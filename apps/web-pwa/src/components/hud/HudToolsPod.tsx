@@ -37,11 +37,11 @@ export const HudToolsPod = React.memo(function HudToolsPod() {
 
   void historyRevision;
   const history = commandBus.getTripHistorySnapshot(activeTripId);
-  const iconButton = `${HUD_BUTTON} ${HUD_BUTTON_IDLE} w-9 px-0 disabled:opacity-35 disabled:cursor-not-allowed`;
+  const iconButton = `${HUD_BUTTON} ${HUD_BUTTON_IDLE} w-7 px-0 disabled:opacity-35 disabled:cursor-not-allowed`;
 
   return (
-    <div className="order-2 ml-auto flex min-w-0 items-center gap-1 sm:gap-1.5 xl:order-3 xl:ml-0">
-      <div className="flex gap-0.5">
+    <div className="order-2 ml-auto flex min-w-0 items-center gap-1 sm:gap-1.5 pointer-coarse:gap-2 xl:order-3 xl:ml-0">
+      <div className="flex gap-0.5 pointer-coarse:gap-3 pointer-coarse:px-1.5">
         <button
           type="button"
           onClick={undoActiveTrip}

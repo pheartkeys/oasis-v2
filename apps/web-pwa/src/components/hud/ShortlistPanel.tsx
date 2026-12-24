@@ -56,13 +56,13 @@ export const ShortlistPanel = React.memo(function ShortlistPanel() {
   return (
     <div data-testid="shortlist-drawer" className="flex min-h-0 flex-1 flex-col">
       {(shortlistedItems.length > 0 || filterOnly) && (
-        <div className="grid grid-cols-2 gap-2 p-4 pb-0">
+        <div className="grid grid-cols-2 gap-2 p-3 pb-0">
           <button
             type="button"
             data-testid="shortlist-filter-toggle"
             aria-pressed={filterOnly}
             onClick={() => toggleShortlistFilter(activeTripId)}
-            className={`btn-glass inline-flex h-9 items-center justify-center gap-1.5 text-[13px] cursor-pointer ${filterOnly ? 'border-white/80! bg-white/30!' : ''}`}
+            className={`btn-glass inline-flex h-7 items-center justify-center gap-1.5 text-[13px] cursor-pointer ${filterOnly ? 'border-white/80! bg-white/30!' : ''}`}
           >
             <Filter className="h-3.5 w-3.5" />
             {filterOnly ? 'Showing only these' : 'Show only these'}
@@ -72,7 +72,7 @@ export const ShortlistPanel = React.memo(function ShortlistPanel() {
             data-testid="shortlist-compare-btn"
             disabled={shortlistedItems.length < 2}
             onClick={handleCompareShortlisted}
-            className="btn-glass inline-flex h-9 items-center justify-center gap-1.5 text-[13px] cursor-pointer"
+            className="btn-glass inline-flex h-7 items-center justify-center gap-1.5 text-[13px] cursor-pointer"
           >
             <ArrowLeftRight className="h-3.5 w-3.5" />
             Compare{shortlistedItems.length > 1 ? ` ${Math.min(3, shortlistedItems.length)}` : ''}
@@ -81,11 +81,11 @@ export const ShortlistPanel = React.memo(function ShortlistPanel() {
       )}
 
       {shortlistedItems.length === 0 ? (
-        <p className="m-4 rounded-2xl border border-line bg-surface p-4 text-[13px] text-ink-soft">
+        <p className="m-3 rounded-2xl border border-line bg-surface p-3 text-[13px] text-ink-soft">
           Nothing here yet. Tap the heart on any card to keep it for later.
         </p>
       ) : (
-        <ul className="oasis-scroll min-h-0 flex-1 space-y-2 overflow-y-auto p-4">
+        <ul className="oasis-scroll min-h-0 flex-1 space-y-2 overflow-y-auto p-3">
           {shortlistedItems.map((item) => (
             <PhotoRow
               key={item.id}

@@ -40,7 +40,7 @@ export const ArchetypeConsoleDrawer = React.memo(function ArchetypeConsoleDrawer
       aria-label={config.consoleTitle}
       data-testid="archetype-console-drawer"
       data-scroll-isolated="true"
-      className="fixed top-(--hud-top) right-2 bottom-13 z-40 w-full max-w-[475px] flex flex-col overflow-hidden rounded-3xl smoke text-[13px] text-ink"
+      className="fixed top-(--hud-top) right-2 bottom-(--hud-bottom) z-40 w-full max-w-[475px] flex flex-col overflow-hidden rounded-3xl smoke text-[13px] text-ink"
     >
       <div className="flex items-start justify-between gap-2 border-b border-line px-4 py-3">
         <div className="min-w-0">

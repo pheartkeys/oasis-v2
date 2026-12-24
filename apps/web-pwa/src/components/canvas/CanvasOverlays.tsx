@@ -61,10 +61,10 @@ export const CanvasOverlays = React.memo(function CanvasOverlays() {
   return (
     <>
       {hasQuery && Object.keys(layout.rectsById).length === 0 && (
-        <div role="status" className="smoke absolute left-1/2 top-1/3 z-20 w-[min(22rem,calc(100%-6rem))] -translate-x-1/2 rounded-2xl p-5 text-center">
-          <p className="text-[16px] font-semibold text-ink">Nothing matches that search</p>
+        <div role="status" className="smoke absolute left-1/2 top-1/3 z-20 w-[min(22rem,calc(100%-6rem))] -translate-x-1/2 rounded-2xl p-3 text-center">
+          <p className="text-[14px] font-semibold text-ink">Nothing matches that search</p>
           <p className="mt-1 text-[13px] text-muted">Try a place, a hotel name or an activity.</p>
-          <button type="button" onClick={() => resetFilters()} className="btn-primary mt-3 h-9 rounded-full px-4 text-[13px] cursor-pointer">Clear search and filters</button>
+          <button type="button" onClick={() => resetFilters()} className="btn-primary mt-2.5 h-7 rounded-full px-3 text-[12px] cursor-pointer">Clear search and filters</button>
         </div>
       )}
       {zoomDetent.progress > 0.02 && (
@@ -91,7 +91,7 @@ export const CanvasOverlays = React.memo(function CanvasOverlays() {
 
       {searchMode === 'spotlight' && (
         <div data-testid="spotlight-edge-radar" className="pointer-events-none fixed inset-0 z-20">
-          {([['N', radar.counts.N, 'top-(--hud-top) left-1/2 -translate-x-1/2'], ['S', radar.counts.S, 'bottom-20 left-1/2 -translate-x-1/2'], ['E', radar.counts.E, 'right-3 top-1/2 -translate-y-1/2'], ['W', radar.counts.W, 'left-24 top-1/2 -translate-y-1/2']] as const).map(
+          {([['N', radar.counts.N, 'top-(--hud-top) left-1/2 -translate-x-1/2'], ['S', radar.counts.S, 'bottom-[calc(var(--hud-bottom)+3.25rem)] left-1/2 -translate-x-1/2'], ['E', radar.counts.E, 'right-3 top-1/2 -translate-y-1/2'], ['W', radar.counts.W, 'left-20 top-1/2 -translate-y-1/2']] as const).map(
             ([dir, cnt, pos]) => cnt > 0 && (
               <div key={dir} className={`fixed ${pos} smoke rounded-full px-2.5 py-0.5 text-[12px] font-mono-tabular font-semibold shadow-glow`}>
                 {dir} · {cnt} match{cnt > 1 ? 'es' : ''}
@@ -101,8 +101,8 @@ export const CanvasOverlays = React.memo(function CanvasOverlays() {
           {radar.pips.map((pip) => {
             const style: React.CSSProperties =
               pip.edge === 'top' ? { top: 'var(--hud-bar)', left: `${pip.normalizedPos * 100}%` }
-              : pip.edge === 'bottom' ? { bottom: '76px', left: `${pip.normalizedPos * 100}%` }
-              : pip.edge === 'left' ? { left: '80px', top: `${pip.normalizedPos * 100}%` }
+              : pip.edge === 'bottom' ? { bottom: 'calc(var(--hud-bottom) + 3rem)', left: `${pip.normalizedPos * 100}%` }
+              : pip.edge === 'left' ? { left: '4.5rem', top: `${pip.normalizedPos * 100}%` }
               : { right: '10px', top: `${pip.normalizedPos * 100}%` };
             return (
               <button key={pip.itemId} type="button" style={style} title={pip.title} onClick={() => setFocusedItem(pip.itemId, 3)}
@@ -114,27 +114,27 @@ export const CanvasOverlays = React.memo(function CanvasOverlays() {
       )}
 
       {ambientPills.length > 0 && (
-        <details data-testid="opportunity-pills" className="group fixed bottom-(--zoom-y) left-2 z-[28] sm:left-[92px]">
-          <summary className="smoke flex h-10 w-fit list-none items-center gap-1.5 rounded-full px-3.5 text-[13px] font-semibold cursor-pointer [&::-webkit-details-marker]:hidden">
-            <Sparkles className="h-4 w-4 text-ink-soft" />
+        <details data-testid="opportunity-pills" className="group fixed bottom-(--zoom-y) left-2 z-[28]">
+          <summary className="smoke tap flex h-7 w-fit list-none items-center gap-1.5 rounded-full px-2.5 text-[12px] font-semibold cursor-pointer [&::-webkit-details-marker]:hidden">
+            <Sparkles className="h-3.5 w-3.5 text-ink-soft" />
             {ambientPills.length === 1 ? '1 way to save' : `${ambientPills.length} ways to save`}
-            <ChevronDown className="h-4 w-4 rotate-180 text-muted group-open:rotate-0" />
+            <ChevronDown className="h-3.5 w-3.5 rotate-180 text-muted group-open:rotate-0" />
           </summary>
           <ul className="smoke absolute bottom-full left-0 mb-1.5 w-[min(80vw,330px)] divide-y divide-line rounded-2xl">
             {ambientPills.map((pill) => (
-              <li key={pill.id} className="flex items-center gap-2 px-3 py-2.5">
+              <li key={pill.id} className="flex items-center gap-2 px-2.5 py-2">
                 <div className="min-w-0 flex-1">
                   <div className="text-[13px] font-semibold leading-snug">{pill.title}</div>
                   <div className="font-mono-tabular text-[12px] text-ink-soft">Worth about ${Math.round(pill.expectedValue).toLocaleString()}</div>
                 </div>
                 <button type="button"
                   onClick={() => (pill.itemId ? setFocusedItem(pill.itemId, 3) : pill.category === 'schedule_collision' ? setSalienceDrawerOpen(true) : setLoyaltyWalletOpen(true))}
-                  className="btn-glass h-8 whitespace-nowrap px-3 text-[13px] cursor-pointer"
+                  className="btn-glass h-7 whitespace-nowrap px-2.5 text-[12px] cursor-pointer"
                 >
                   {pill.itemId ? 'Show me' : pill.category === 'schedule_collision' ? 'Open trip graph' : 'Open wallet'}
                 </button>
                 <button type="button" aria-label={`Dismiss: ${pill.title}`} onClick={() => snoozeOpportunityPill(pill.id)}
-                  className="flex h-8 w-8 items-center justify-center rounded-full text-muted hover:bg-sunk hover:text-ink cursor-pointer">
+                  className="flex h-7 w-7 pointer-coarse:ml-2 items-center justify-center rounded-full text-muted hover:bg-sunk hover:text-ink cursor-pointer">
                   <X className="h-4 w-4" />
                 </button>
               </li>

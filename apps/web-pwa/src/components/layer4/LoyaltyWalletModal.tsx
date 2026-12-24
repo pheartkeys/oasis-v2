@@ -60,12 +60,12 @@ export const LoyaltyWalletModal = React.memo(function LoyaltyWalletModal() {
 
   return (
     <div role="dialog" aria-modal="true" aria-label="Loyalty Wallet and MVC Abound Cartridge" data-testid="loyalty-wallet-modal"
-      onClick={() => setLoyaltyWalletOpen(false)} className="fixed inset-0 z-50 flex items-center justify-center bg-ink/35 backdrop-blur-sm p-4"
+      onClick={() => setLoyaltyWalletOpen(false)} className="fixed inset-0 z-50 flex items-center justify-center bg-ink/35 backdrop-blur-sm p-3"
     >
       <div data-scroll-isolated="true" onClick={(e) => e.stopPropagation()}
         className="w-full max-w-[860px] max-h-[86vh] flex flex-col overflow-hidden rounded-3xl smoke text-[13px]"
       >
-        <div className="flex items-center justify-between border-b border-line px-5 py-3.5">
+        <div className="flex items-center justify-between gap-3 border-b border-line px-3 py-2">
           <div className="flex items-center gap-2">
             <button type="button" onClick={() => setTab('cards')}
               className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[13px] font-semibold cursor-pointer ${tab === 'cards' ? 'bg-on text-on-ink' : 'bg-ink/[0.06] text-ink-soft hover:text-ink'}`}
@@ -88,18 +88,18 @@ export const LoyaltyWalletModal = React.memo(function LoyaltyWalletModal() {
           </button>
         </div>
 
-        <div className="flex-1 overflow-y-auto oasis-scroll p-5 space-y-4">
+        <div className="flex-1 overflow-y-auto oasis-scroll p-3 space-y-3">
           {tab === 'cards' ? (
             <>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <label className="flex items-center justify-between rounded-xl bg-surface border border-line p-3 cursor-pointer">
+                <label className="flex items-center justify-between rounded-xl bg-surface border border-line p-2.5 cursor-pointer">
                   <div>
                     <div className="font-semibold text-ink">Chase Sapphire Reserve</div>
                     <div className="text-[12px] text-muted">$300 travel credit a year</div>
                   </div>
                   <input type="checkbox" checked={wallet.hasChaseSapphireReserve} onChange={(e) => updateWallet({ hasChaseSapphireReserve: e.target.checked })} className="accent-coral h-4 w-4" />
                 </label>
-                <label className="flex items-center justify-between rounded-xl bg-surface border border-line p-3 cursor-pointer">
+                <label className="flex items-center justify-between rounded-xl bg-surface border border-line p-2.5 cursor-pointer">
                   <div>
                     <div className="font-semibold text-ink">Amex Platinum (FHR)</div>
                     <div className="text-[12px] text-muted">$200 hotel credit, $100 at the property, daily breakfast</div>
@@ -141,12 +141,12 @@ export const LoyaltyWalletModal = React.memo(function LoyaltyWalletModal() {
               </div>
 
               {breakdown && previewItem && (
-                <div className="rounded-2xl bg-surface border border-line-strong p-4 space-y-2">
+                <div className="rounded-2xl bg-surface border border-line-strong p-3 space-y-2">
                   <div className="flex items-center justify-between">
                     <span className="font-semibold text-ink flex items-center gap-1.5">
                       <Wallet className="h-4 w-4 text-ink-soft" /> Example: {previewItem.title}
                     </span>
-                    <span className="font-mono-tabular text-[16px] font-bold text-emerald-800">
+                    <span className="font-mono-tabular text-[14px] font-bold text-emerald-800">
                       ${breakdown.netEffectiveCost.toLocaleString()} after perks (saves ${breakdown.savingsTotal.toLocaleString()})
                     </span>
                   </div>
@@ -161,7 +161,7 @@ export const LoyaltyWalletModal = React.memo(function LoyaltyWalletModal() {
             </>
           ) : tab === 'mvc' ? (
             <>
-              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-ink/[0.05] border border-line-strong p-3">
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-ink/[0.05] border border-line-strong p-2.5">
                 <div>
                   <div className="font-semibold text-ink">What to show</div>
                   <div className="text-[12px] text-ink-soft">See everything with your member prices, or only places in your programs.</div>
@@ -207,7 +207,7 @@ export const LoyaltyWalletModal = React.memo(function LoyaltyWalletModal() {
                 ))}
               </div>
 
-              <div className="rounded-xl bg-surface border border-line p-3 space-y-1.5">
+              <div className="rounded-xl bg-surface border border-line p-2.5 space-y-1.5">
                 <div className="flex items-center justify-between">
                   <span className="font-semibold text-ink flex items-center gap-1.5">
                     <ShieldCheck className="h-4 w-4 text-emerald-700" />
@@ -237,7 +237,7 @@ export const LoyaltyWalletModal = React.memo(function LoyaltyWalletModal() {
                 </div>
               </div>
 
-              <div className="rounded-xl bg-rose-50 border border-rose-300 p-3 space-y-1.5">
+              <div className="rounded-xl bg-rose-50 border border-rose-300 p-2.5 space-y-1.5">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="font-semibold text-rose-800 flex items-center gap-1.5">
                     <AlertTriangle className="h-4 w-4 text-rose-700" />
@@ -269,13 +269,13 @@ export const LoyaltyWalletModal = React.memo(function LoyaltyWalletModal() {
             </>
           ) : (
             <div className="space-y-3">
-              <div className="rounded-xl bg-ink/[0.05] border border-line-strong p-3 flex flex-wrap items-center justify-between gap-2">
+              <div className="rounded-xl bg-ink/[0.05] border border-line-strong p-2.5 flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <div className="font-semibold text-ink">Use several programs together</div>
                   <div className="text-[12px] text-ink-soft">Turn on every membership you have. The same perk is never counted twice.</div>
                 </div>
                 {stacked && (
-                  <span className="font-mono-tabular text-[14px] font-bold text-emerald-800">
+                  <span className="font-mono-tabular text-[13px] font-bold text-emerald-800">
                     Saves ${stacked.totalStackedSavingsUsd.toLocaleString()} ({stacked.activeOverlayIds.length} active)
                   </span>
                 )}
@@ -286,7 +286,7 @@ export const LoyaltyWalletModal = React.memo(function LoyaltyWalletModal() {
                   const enabled = sel?.enabled === true;
                   const tierId = sel?.tierId ?? c.tiers[0]?.tierId ?? '';
                   return (
-                    <div key={c.overlayId} className={`rounded-xl border p-3 space-y-2 ${enabled ? 'bg-ink/[0.05] border-line-strong' : 'bg-surface border-line'}`}>
+                    <div key={c.overlayId} className={`rounded-xl border p-2.5 space-y-2 ${enabled ? 'bg-ink/[0.05] border-line-strong' : 'bg-surface border-line'}`}>
                       <label className="flex items-start justify-between gap-2 cursor-pointer">
                         <div className="min-w-0">
                           <div className="font-semibold text-ink truncate">{c.brandName}</div>
@@ -315,7 +315,7 @@ export const LoyaltyWalletModal = React.memo(function LoyaltyWalletModal() {
               </div>
               {stacked && previewItem && (
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                  <div className="rounded-xl bg-surface border border-emerald-300 p-3 space-y-1.5">
+                  <div className="rounded-xl bg-surface border border-emerald-300 p-2.5 space-y-1.5">
                     <div className="flex items-center justify-between font-semibold text-emerald-800">
                       <span>Perks you get ({stacked.appliedPerks.length})</span>
                       <span className="font-mono-tabular text-[12px] text-muted truncate max-w-[160px]">{previewItem.title}</span>
@@ -332,7 +332,7 @@ export const LoyaltyWalletModal = React.memo(function LoyaltyWalletModal() {
                       </div>
                     ))}
                   </div>
-                  <div data-testid="stacked-superseded-perks" className="rounded-xl bg-surface border border-line-strong p-3 space-y-1.5">
+                  <div data-testid="stacked-superseded-perks" className="rounded-xl bg-surface border border-line-strong p-2.5 space-y-1.5">
                     <div className="font-semibold text-ink">
                       Not counted twice ({stacked.supersededPerks.length})
                     </div>

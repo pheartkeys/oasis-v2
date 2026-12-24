@@ -18,7 +18,7 @@ export function cardTint(vertical: Vertical): React.CSSProperties {
   return { '--tint': tint, '--tint-edge': edge } as React.CSSProperties;
 }
 
-const PILL = 'inline-flex items-center gap-1 whitespace-nowrap rounded-full border px-2 py-px text-[12px] font-semibold';
+const PILL = 'inline-flex items-center gap-1 whitespace-nowrap rounded-full border px-2 py-px text-[11px] font-semibold';
 
 /** What kind of option this is, in that kind's own colour. */
 export function VerticalPill({ vertical }: { vertical: Vertical }) {
@@ -44,7 +44,7 @@ export function StatusPill({ children, tone, testId }: { children: React.ReactNo
 }
 
 /** Icon buttons that sit straight on a photo. */
-export const PHOTO_BTN = 'flex h-7 w-7 items-center justify-center rounded-full border border-line bg-chip text-ink hover:border-line-strong hover:bg-[rgb(9_14_19/0.88)] cursor-pointer';
+export const PHOTO_BTN = 'tap flex h-7 w-7 pointer-coarse:m-1 items-center justify-center rounded-full border border-line bg-chip text-ink hover:border-line-strong hover:bg-[rgb(9_14_19/0.88)] cursor-pointer';
 
 export function ShortlistButton({ item, active }: { item: MosaicItem; active: boolean }) {
   return (

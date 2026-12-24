@@ -26,38 +26,52 @@
   --shadow-panel: 0 2px 6px rgb(20 40 58 / 0.08), 0 20px 48px -12px rgb(20 40 58 / 0.32);
   --shadow-glow: 0 0 0 3px rgb(255 122 98 / 0.4);
 
-  /* Corners: 12px fields and rows, 16px menus and cards inside a panel, 22px bars, panels and dialogs. Buttons, chips and tabs are pills. */
+  /* Corners: 12px fields and rows, 16px menus, bars, panels and dialogs. Buttons, chips and tabs are pills. */
   --radius-lg: 0.75rem;
-  --radius-3xl: 1.375rem;
+  --radius-3xl: 1rem;
 
   --font-sans: 'Instrument Sans', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
-/* The header floats 0.5rem in from the edges: one row on wide windows, two below that. `--hud-bar` is where it ends; panels hang from `--hud-top`. */
+/*
+ * The header floats 0.5rem in from the edges: one 38px row on wide windows, two below that. `--hud-bar` is where it
+ * ends; panels hang from `--hud-top` and stop at `--hud-bottom`, just above the bottom axis's numbers.
+ */
 :root {
-  --hud-bar: 6.625rem;
-  --hud-top: calc(var(--hud-bar) + 0.5rem);
-  /* Room the side panel takes, and how high the zoom buttons sit above the message box. */
+  --hud-bar: 4.875rem;
+  --hud-top: calc(var(--hud-bar) + 0.375rem);
+  --hud-bottom: 1.75rem;
+  /* Room the side panel takes, and how high the zoom buttons sit: above the message box, or beside it when there's room. */
   --dock: 0rem;
-  --zoom-y: 7.5rem;
+  --zoom-y: calc(var(--hud-bottom) + 3rem);
+  /* Where sheets, notes and the voice bar rest: above the message box, and above the zoom row when that sits on top of it. */
+  --hud-above: max(calc(var(--zoom-y) + 2.25rem), calc(var(--hud-bottom) + 3rem));
+}
+
+/* Touch screens: the bottom axis's pickers get a full 40px row to tap in, and the header's two rows sit 12px apart. */
+@media (pointer: coarse) {
+  :root {
+    --hud-bar: 5.375rem;
+    --hud-bottom: 2.5rem;
+  }
 }
 
 @media (min-width: 80rem) {
   :root {
-    --hud-bar: 4.125rem;
+    --hud-bar: 2.875rem;
   }
 }
 
 @media (min-width: 64rem) {
   :root:has(#side-panel) {
-    --dock: 24rem;
+    --dock: 21.5rem;
   }
 }
 
 @media (min-width: 80rem) {
   :root:not(:has(#side-panel)) {
-    --zoom-y: 3.5rem;
+    --zoom-y: calc(var(--hud-bottom) + 0.25rem);
   }
 }
 
@@ -125,7 +139,7 @@
   @media (min-width: 48rem) {
     .hud-menu {
       inset: auto;
-      margin-top: 1.125rem;
+      margin-top: 0.625rem;
       position-area: bottom span-left;
       position-try-fallbacks: flip-inline;
     }
@@ -161,13 +175,13 @@
 
 /* Every button that isn't the main action. Follows the ink, so it works on glass and on a page. */
 .btn-glass {
-  background: color-mix(in srgb, var(--color-ink) 12%, transparent);
+  background: color-mix(in srgb, var(--color-ink) 9%, transparent);
   border: 1px solid var(--color-line-strong);
   color: var(--color-ink);
 }
 
 .btn-glass:hover {
-  background: color-mix(in srgb, var(--color-ink) 19%, transparent);
+  background: color-mix(in srgb, var(--color-ink) 16%, transparent);
 }
 
 :is(.btn-primary, .btn-glass):active {
@@ -185,10 +199,10 @@
  */
 @layer components {
   .smoke {
-    background: rgb(22 34 45 / 0.74); /* the lightest that keeps white text at 4.5:1 over a white page or a snow photo */
-    border: 1px solid rgb(255 255 255 / 0.22);
-    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.16), 0 18px 44px -14px rgb(0 0 0 / 0.5);
-    backdrop-filter: blur(24px) saturate(1.7);
+    background: rgb(22 34 45 / 0.72); /* the lightest that keeps the soft text colours at 4.5:1 over a white page or a snow photo */
+    border: 1px solid rgb(255 255 255 / 0.16);
+    box-shadow: 0 8px 24px -12px rgb(0 0 0 / 0.4);
+    backdrop-filter: blur(14px) saturate(1.4);
   }
 
   /* One blurred layer per panel: glass inside glass is a flat raised surface. Menus open on top, so they keep theirs. */
@@ -198,18 +212,39 @@
     box-shadow: none;
     backdrop-filter: none;
   }
+
+  /* Touch screens: small buttons keep their looks and get a 40px place to tap. Add `tap` to one that isn't a `btn-` or on glass.
+     The places must not overlap: neighbours need 40px from centre to centre (`pointer-coarse:gap-3` between 28px buttons). */
+  @media (pointer: coarse) {
+    :is(.btn-primary, .btn-glass, .tap, .smoke :is(button, summary)) {
+      position: relative;
+    }
+
+    :is(.btn-primary, .btn-glass, .tap, .smoke :is(button, summary))::after {
+      content: '';
+      position: absolute;
+      inset: 50% auto auto 50%;
+      width: max(100%, 2.5rem);
+      height: max(100%, 2.5rem);
+      translate: -50% -50%;
+    }
+
+    .smoke select {
+      min-height: 2.5rem;
+    }
+  }
 }
 
 /* The message box's menu opens upwards from its + button. */
 .composer-menu {
-  inset: auto auto 6.5rem 0.5rem;
-  max-height: calc(100dvh - 9rem);
+  inset: auto auto calc(var(--hud-bottom) + 3rem) 0.5rem;
+  max-height: calc(100dvh - 7.5rem);
 }
 
 @supports (position-area: top span-right) {
   .composer-menu {
     inset: auto;
-    margin: 0 0 0.75rem;
+    margin: 0 0 0.5rem;
     position-area: top span-right;
     position-try-fallbacks: none;
   }

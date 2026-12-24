@@ -31,10 +31,10 @@ export function PhotoRow({ item, title, detail, price, onRemove, removeLabel, te
       <div className="space-y-2 bg-linear-to-t from-black/80 via-black/60 via-70% to-transparent px-3 pb-2.5 pt-10">
         <div className="flex items-end justify-between gap-3">
           <div className="min-w-0">
-            <div className="truncate text-[14px] font-semibold">{title}</div>
+            <div className="truncate text-[13px] font-semibold">{title}</div>
             <div className="truncate text-[12px] text-ink-soft">{detail}</div>
           </div>
-          <span className="font-mono-tabular shrink-0 text-[15px] font-semibold">${price.toLocaleString()}</span>
+          <span className="font-mono-tabular shrink-0 text-[14px] font-semibold">${price.toLocaleString()}</span>
         </div>
         {children}
       </div>

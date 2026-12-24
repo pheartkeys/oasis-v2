@@ -38,7 +38,7 @@ export const AnalyticsInspectorModal = React.memo(function AnalyticsInspectorMod
       role="dialog"
       aria-modal="true"
       aria-label="Analytics, CRDT Privacy & Wallet Inspector"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-ink/35 backdrop-blur-sm p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-ink/35 backdrop-blur-sm p-3"
       onClick={onClose}
     >
       <div
@@ -46,7 +46,7 @@ export const AnalyticsInspectorModal = React.memo(function AnalyticsInspectorMod
         onClick={(e) => e.stopPropagation()}
         className="smoke w-full max-w-[780px] max-h-[84vh] flex flex-col overflow-hidden rounded-3xl"
       >
-        <div className="flex items-center justify-between border-b border-line px-5 py-3.5">
+        <div className="flex items-center justify-between border-b border-line px-3 py-2">
           <div className="flex items-center gap-2">
             {(
               [
@@ -74,38 +74,38 @@ export const AnalyticsInspectorModal = React.memo(function AnalyticsInspectorMod
             type="button"
             onClick={onClose}
             aria-label="Close inspector"
-            className="rounded-full bg-ink/[0.06] p-1.5 text-ink hover:bg-ink/10 cursor-pointer"
+            className="rounded-full bg-ink/[0.06] p-1.5 text-ink hover:bg-ink/10 cursor-pointer pointer-coarse:ml-3"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
 
-        <div className="flex-1 overflow-y-auto oasis-scroll p-5 space-y-4 text-[13px]">
+        <div className="flex-1 overflow-y-auto oasis-scroll p-3 space-y-3 text-[13px]">
           {tab === 'crdt' && (
             <>
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 font-mono-tabular">
-                <div className="rounded-xl bg-surface border border-line p-3">
+                <div className="rounded-xl bg-surface border border-line p-2.5">
                   <div className="text-[11px] text-muted font-sans">1. publicRoomDoc</div>
-                  <div className="text-[15px] font-bold text-emerald-800">{diag.publicBytes} B</div>
+                  <div className="text-[14px] font-bold text-emerald-800">{diag.publicBytes} B</div>
                   <div className="text-[11px] text-muted truncate">{diag.publicDocId}</div>
                 </div>
-                <div className="rounded-xl bg-surface border border-line p-3">
+                <div className="rounded-xl bg-surface border border-line p-2.5">
                   <div className="text-[11px] text-muted font-sans">2. advisorBackstageDoc</div>
-                  <div className="text-[15px] font-bold text-violet-800">{diag.backstageBytes} B</div>
+                  <div className="text-[14px] font-bold text-violet-800">{diag.backstageBytes} B</div>
                   <div className="text-[11px] text-muted">
                     {ARCHETYPE_REGISTRY[activeArchetype].permissions.canViewAdvisorBackstage ? 'Authorized' : 'Isolated (0 leak)'}
                   </div>
                 </div>
-                <div className="rounded-xl bg-surface border border-line p-3">
+                <div className="rounded-xl bg-surface border border-line p-2.5">
                   <div className="text-[11px] text-muted font-sans">3. pairwiseDmDocs</div>
-                  <div className="text-[15px] font-bold text-sky-800">{diag.dmChannelCount} pairs</div>
+                  <div className="text-[14px] font-bold text-sky-800">{diag.dmChannelCount} pairs</div>
                   <div className="text-[11px] text-muted">
                     Cap: {pubSnap.anonymousComfortCap ? `$${pubSnap.anonymousComfortCap}` : 'None'}
                   </div>
                 </div>
-                <div className="rounded-xl bg-surface border border-line p-3">
+                <div className="rounded-xl bg-surface border border-line p-2.5">
                   <div className="text-[11px] text-muted font-sans">4. localEnclaveStore</div>
-                  <div className="text-[15px] font-bold text-ink">Non-CRDT</div>
+                  <div className="text-[14px] font-bold text-ink">Non-CRDT</div>
                   <div className="text-[11px] text-muted">
                     {offlineSimMode ? `Offline Queue: ${queuedCount}` : 'Synced'}
                   </div>
@@ -130,9 +130,9 @@ export const AnalyticsInspectorModal = React.memo(function AnalyticsInspectorMod
 
           {tab === 'wallet' && (
             <div className="space-y-3">
-              <div className="rounded-xl bg-ink/[0.05] border border-line-strong p-4 space-y-2">
+              <div className="rounded-xl bg-ink/[0.05] border border-line-strong p-3 space-y-2">
                 <div className="flex items-center justify-between">
-                  <span className="font-bold text-ink text-[14px]">
+                  <span className="font-bold text-ink text-[13px]">
                     Partner Overlay: Marriott Vacation Club — Abound
                   </span>
                   <span className="rounded-full bg-on px-2.5 py-0.5 text-[11px] font-bold text-on-ink">
@@ -153,7 +153,7 @@ export const AnalyticsInspectorModal = React.memo(function AnalyticsInspectorMod
                 Append-only PII-redacted local telemetry events (flushed off Lane 1 via <code>requestIdleCallback</code>):
               </div>
               {events.length === 0 ? (
-                <div className="rounded-xl bg-surface border border-line p-4 text-muted">
+                <div className="rounded-xl bg-surface border border-line p-3 text-muted">
                   No events recorded yet. Switch trips or archetypes to log telemetry.
                 </div>
               ) : (
