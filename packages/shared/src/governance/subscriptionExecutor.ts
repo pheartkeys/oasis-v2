@@ -81,6 +81,7 @@ function lastObject(text: string): Fields | undefined {
       else if (ch === '"') quoted = false;
     } else if (ch === '"' && opens.length) {
       quoted = true;
+      arrayItem = false;
     } else if (ch === '{') {
       if (!lineStart && !opens.length) {
         inlineObject.lastIndex = i;

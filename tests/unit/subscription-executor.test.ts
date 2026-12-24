@@ -324,6 +324,11 @@ describe('model replies', () => {
     expect(parseModelReply('frontier_reasoning', text, z).summary).toBe(reply);
   });
 
+  it('recovers a fresh reply after a cut-off string in an array', () => {
+    const text = '{"activeTraits":["points_loy\n{"shortReply":"GOOD"}';
+    expect(parseModelReply('small_fast', text, y).shortReply).toBe('GOOD');
+  });
+
   it.each(['{"shortReply":"cut\n', 'Use { to open.\n', 'Use { to open. ', 'A 32" door. '])('recovers a final object after %s', (prefix) => {
     const text = prefix + '{"shortReply":"GOOD","confidence":0.9}';
     expect(parseModelReply('small_fast', text, y)).toMatchObject({ shortReply: 'GOOD', confidence: 0.9 });
