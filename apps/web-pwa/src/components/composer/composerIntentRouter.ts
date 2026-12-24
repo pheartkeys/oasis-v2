@@ -348,8 +348,9 @@ export async function submitOmniComposerInput({
       governanceBadge: model ? { tier: trace.stage1.tierLabel, model, mode: ANSWERED_BY } : undefined,
     });
     gov.bumpThreadRevision();
-    // The open thread shows it already.
+    // The open thread shows the words as a message. Anything to tap stays with it.
     if (useGovernanceUiStore.getState().threadSheetOpen && !note && !hint && !offers.length && !did.length) dismiss();
+    else useReplyStore.setState({ posted: target });
   }
   return { route, replyText: trace.replyText, target, trace };
 }

@@ -53,3 +53,35 @@ test('a typed question streams, sorts the cards and names the model, and Esc twi
   await expect(xAxis).toHaveValue('price');
   expect(errors).toEqual([]);
 });
+
+for (const [width, height] of [[390, 844], [844, 390], [1440, 900]]) {
+  test(`an answer keeps Stop in reach over an open card, whose own buttons stay free (${width}x${height})`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await installFakeSubscriptions(page, [fakeInfo('gemini', 'ready', ['gemini-3.8-flash'])], {
+      stream: { everyMs: 2500, chunks: ['The first one is close to the beach.\n', ...Array<string>(20).fill('It is quiet too.\n')] },
+    });
+    await page.goto('/');
+    await expect(page.locator('[data-testid="spatial-world"] > [data-item-id]').first()).toBeVisible();
+    await page.getByTestId('composer-input').fill('which of these is quietest?');
+    await page.getByTestId('composer-input').press('Enter');
+    const pill = page.getByTestId('reply-pill');
+    await expect(pill).toHaveAttribute('data-status', 'answering');
+    // The first point near the middle that is on a card, and not on one of its buttons or in the gap beside it.
+    const [x, y] = await page.evaluate(() => {
+      for (let d = 0; d < 150; d += 10) {
+        const at = document.elementFromPoint(innerWidth / 2 + d, innerHeight / 2 - d / 4);
+        if (at?.closest('[data-item-id]') && !at.closest('button')) return [innerWidth / 2 + d, innerHeight / 2 - d / 4];
+      }
+      return [0, 0];
+    });
+    await page.mouse.click(x, y);
+    const card = page.getByTestId('lod3-workbench');
+    await expect(card).toBeVisible();
+    // A trial click fails when anything else is on top.
+    await card.getByRole('button', { name: 'Add to trip' }).click({ trial: true });
+    await card.getByRole('button', { name: 'Close workbench' }).click({ trial: true });
+    await pill.getByRole('button', { name: 'Stop' }).click();
+    await expect(pill).toHaveText('Stopped');
+    await expect(card).toBeVisible();
+  });
+}

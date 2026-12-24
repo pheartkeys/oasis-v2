@@ -4,7 +4,8 @@ import type { AgentExecutionMode } from '@oasis/shared';
 import { submitOmniComposerInput } from '../../apps/web-pwa/src/components/composer/composerIntentRouter';
 import { stopOasis } from '../../apps/web-pwa/src/flight/askOasis';
 import { runInstant } from '../../apps/web-pwa/src/flight/instant';
-import { acceptOffer, setFlightCamera, undoFlight } from '../../apps/web-pwa/src/flight/runFlight';
+import { undoFlight } from '../../apps/web-pwa/src/flight/flightRecord';
+import { acceptOffer, setFlightCamera } from '../../apps/web-pwa/src/flight/runFlight';
 import { useTripRegistryStore } from '../../apps/web-pwa/src/runtime/tripRegistry';
 import { useGestureStore } from '../../apps/web-pwa/src/state/useGestureStore';
 import { useGovernanceUiStore } from '../../apps/web-pwa/src/state/useGovernanceUiStore';
@@ -145,8 +146,10 @@ describe('instant commands', () => {
     expect(camera.glideTo.mock.calls[0][0].x).toBeGreaterThan(sp().camera.x);
     runInstant('go home');
     expect(camera.resetCamera).toHaveBeenCalled();
+    // Nothing is on its way, so there is no answer to say "Stopped" in.
     expect(runInstant('stop')).toBe(true);
-    expect(reply().status).toBe('stopped');
+    expect(reply().status).toBe('idle');
+    expect(sp().lastToast).toBe('Stopped');
     expect(runInstant('what is the weather')).toBe(false);
   });
 

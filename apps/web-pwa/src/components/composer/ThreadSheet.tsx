@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { CornerDownRight, Hash, Lock, MessageSquareShare, ShieldCheck, X } from 'lucide-react';
 import {
   PUBLIC_CHANNELS,
@@ -8,6 +8,7 @@ import {
   type PublicChannelId,
   type RoomThreadMessage,
 } from '@oasis/shared';
+import { useReplyStore } from '../../flight/useReplyStore';
 import { useTripRegistryStore } from '../../runtime/tripRegistry';
 import { useGovernanceUiStore } from '../../state/useGovernanceUiStore';
 import { useSpatialStore } from '../../state/useSpatialStore';
@@ -19,6 +20,7 @@ import {
   shareCardToTarget,
 } from './cardChatBridge';
 import { ANSWERED_BY } from './composerIntentRouter';
+import { ReplyArea, useReplyPlace } from './ReplyDock';
 
 export interface ThreadSheetProps {
   open?: boolean;
@@ -44,6 +46,10 @@ export const ThreadSheet = React.memo(function ThreadSheet({ open, onClose }: Th
   const rt = useTripRegistryStore((s) => s.getActiveRuntime)();
   const user = useTripRegistryStore((s) => s.getActiveUser)();
 
+  const showsReply = useReplyPlace() === 'thread';
+  const replying = useReplyStore((s) => s.status !== 'idle') && showsReply;
+  const feed = useRef<HTMLDivElement>(null);
+
   const [replyingMsgId, setReplyingMsgId] = useState<string | null>(null);
   const [replyDraft, setReplyDraft] = useState('');
   const [dragHover, setDragHover] = useState(false);
@@ -53,6 +59,10 @@ export const ThreadSheet = React.memo(function ThreadSheet({ open, onClose }: Th
   void registryRevision;
 
   const isOpen = open ?? storeOpen;
+  // The newest message stays in view, also when an answer below it takes some of the room.
+  useEffect(() => {
+    if (feed.current) feed.current.scrollTop = feed.current.scrollHeight;
+  }, [isOpen, activeTarget, threadRevision, replying]);
   if (!isOpen) return null;
 
   const actor: CrdtActor = {
@@ -115,12 +125,12 @@ export const ThreadSheet = React.memo(function ThreadSheet({ open, onClose }: Th
       }}
       onDragLeave={() => setDragHover(false)}
       onDrop={handleCardDrop}
-      className={`smoke dock-center fixed bottom-(--hud-above) z-30 w-[min(calc(100vw-var(--dock)-1rem),760px)] max-h-[48vh] flex flex-col overflow-hidden rounded-3xl transition ${
-        dragHover ? 'ring-2 ring-coral' : ''
-      }`}
+      className={`smoke dock-center fixed bottom-(--hud-above) z-[36] w-[min(calc(100vw-var(--dock)-1rem),760px)] flex flex-col overflow-hidden rounded-3xl transition ${
+        replying ? 'max-h-[min(70vh,calc(100dvh-var(--hud-above)-var(--hud-top)-0.25rem))]' : 'max-h-[min(48vh,calc(100dvh-var(--hud-above)-var(--hud-top)-0.25rem))]'
+      } ${dragHover ? 'ring-2 ring-coral' : ''}`}
     >
       {/* Header Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-4 py-2.5 bg-surface">
+      <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-line px-4 py-2.5 bg-surface">
         <div className="flex flex-wrap items-center gap-1.5">
           {PUBLIC_CHANNELS.map((ch) => (
             <button
@@ -167,7 +177,7 @@ export const ThreadSheet = React.memo(function ThreadSheet({ open, onClose }: Th
       </div>
 
       {/* Messages Feed */}
-      <div className="flex-1 overflow-y-auto oasis-scroll p-3.5 space-y-2.5 text-[13px]">
+      <div ref={feed} className="min-h-14 grow shrink-999 overflow-y-auto oasis-scroll p-3.5 space-y-2.5 text-[13px]">
         {isDm ? (
           dmMessages.length === 0 ? (
             <div className="rounded-xl bg-sunk border border-line p-4 text-center text-muted">
@@ -264,6 +274,12 @@ export const ThreadSheet = React.memo(function ThreadSheet({ open, onClose }: Th
           ))
         )}
       </div>
+      {showsReply && (
+        // Shares the sheet with the messages: on a short screen each part scrolls.
+        <div className="oasis-scroll relative min-h-0 overflow-y-auto px-3">
+          <ReplyArea showSuggested className="mb-2 rounded-xl border border-line bg-surface py-1.5 pl-3 pr-1.5" />
+        </div>
+      )}
     </section>
   );
 });

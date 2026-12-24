@@ -61,6 +61,8 @@ export interface TripHistorySnapshot {
   undoCount: number;
   redoCount: number;
   lastUndoLabel: string | null;
+  /** Tells one step from another. Two steps can have the same label. */
+  lastUndoId: string | null;
   lastRedoLabel: string | null;
 }
 
@@ -333,6 +335,7 @@ export class PriorityCommandBus {
       undoCount: past.length,
       redoCount: future.length,
       lastUndoLabel: past.length > 0 ? past[past.length - 1].label : null,
+      lastUndoId: past.length > 0 ? past[past.length - 1].id : null,
       lastRedoLabel: future.length > 0 ? future[future.length - 1].label : null,
     };
   }

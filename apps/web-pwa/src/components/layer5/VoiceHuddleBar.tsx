@@ -7,8 +7,9 @@ import {
   type AgentExecutionMode,
   type ReflexActionKind,
 } from '@oasis/shared';
+import { quietOasis } from '../../flight/askOasis';
 import { readPartial, runInstant } from '../../flight/instant';
-import { setMuted, stopSpeaking, useSpeechStore } from '../../flight/speech';
+import { onStopListening, setMuted, stopSpeaking, useSpeechStore } from '../../flight/speech';
 import { useReplyStore } from '../../flight/useReplyStore';
 import { useTripRegistryStore } from '../../runtime/tripRegistry';
 import { getChoice, getSubscriptionsBridge } from '../../state/useCommandModelsStore';
@@ -17,7 +18,7 @@ import { useLayer5Store } from '../../state/useLayer5Store';
 import { useLayer9Store } from '../../state/useLayer9Store';
 import { useSpatialStore } from '../../state/useSpatialStore';
 import { submitOmniComposerInput } from '../composer/composerIntentRouter';
-import { ReplyPill } from '../composer/ReplyPill';
+import { ReplyArea } from '../composer/ReplyDock';
 import { useListening } from './useListening';
 
 /** What people see, and the command it runs. */
@@ -35,8 +36,8 @@ const REFLEX_ACTIONS: ReadonlySet<ReflexActionKind> = new Set<ReflexActionKind>(
   'dm_oasis', 'undo', 'redo', 'apply_audible', 'compare_audibles', 'trigger_scout',
 ]);
 
-/** A pause this long in the middle of a phrase means the person is done with it. */
-const PAUSE_MS = 450;
+/** A pause this long after a whole phrase means the person is done with it. A breath is about 0.6 s. */
+const PAUSE_MS = 900;
 
 const wordCount = (s: string) => s.trim().split(/[\s-]+/).length;
 
@@ -70,7 +71,6 @@ export const VoiceHuddleBar = React.memo(function VoiceHuddleBar() {
 
   const [utterance, setUtterance] = useState('');
   const muted = useSpeechStore((s) => s.muted);
-  const replyStatus = useReplyStore((s) => s.status);
   const pause = useRef<number | undefined>(undefined);
   const voice = useListening(
     (phrase) => {
@@ -81,10 +81,10 @@ export const VoiceHuddleBar = React.memo(function VoiceHuddleBar() {
       onPartial: (words) => {
         stopSpeaking();
         window.clearTimeout(pause.current);
+        const when = readPartial(words);
+        if (when === 'stop') quietOasis();
         // While the numbers on buttons are showing, "open three" means one of those.
-        const when = useLayer9Store.getState().numberedOverlayOpen ? null : readPartial(words);
-        if (when === 'now') return runInstant(words);
-        if (when === 'after_pause') {
+        if (when === 'stop' || (when && !useLayer9Store.getState().numberedOverlayOpen)) {
           pause.current = window.setTimeout(() => {
             voice.stop();
             runInstant(words);
@@ -110,19 +110,18 @@ export const VoiceHuddleBar = React.memo(function VoiceHuddleBar() {
     if (choice) void getSubscriptionsBridge()?.prewarm(choice).catch(() => {});
     if (useReplyStore.getState().status === 'done') useReplyStore.getState().dismiss();
     listen();
-    return () => {
+    const deaf = () => {
       window.clearTimeout(pause.current);
-      stopSpeaking();
       voice.stop();
     };
+    // Stopping Oasis stops it listening too.
+    onStopListening(deaf);
+    return () => {
+      onStopListening(() => {});
+      deaf();
+      stopSpeaking();
+    };
   }, [open]);
-
-  // Stopping Oasis stops it listening too.
-  useEffect(() => {
-    if (replyStatus !== 'stopped') return;
-    window.clearTimeout(pause.current);
-    voice.stop();
-  }, [replyStatus]);
 
   const handleToggleJoin = () => {
     setHuddleState({ huddleJoined: !ctx.huddleJoined });
@@ -196,7 +195,7 @@ export const VoiceHuddleBar = React.memo(function VoiceHuddleBar() {
     <section
       aria-label="Talk to Oasis"
       data-testid="voice-huddle-bar"
-      className="smoke dock-center fixed bottom-(--hud-above) z-[45] w-[min(calc(100vw-1rem),400px)] space-y-3 rounded-3xl p-3 text-[13px]"
+      className="smoke dock-center fixed bottom-(--hud-above) z-[45] flex max-h-[calc(100dvh-var(--hud-above)-0.5rem)] w-[min(calc(100vw-1rem),400px)] flex-col gap-3 rounded-3xl p-3 text-[13px]"
     >
       <div className="flex items-start gap-3">
         <button
@@ -232,13 +231,16 @@ export const VoiceHuddleBar = React.memo(function VoiceHuddleBar() {
         </button>
       </div>
 
-      <ReplyPill className="rounded-xl border border-line bg-surface py-1.5 pl-3 pr-1.5" />
+      {/* On a short screen this part scrolls. The microphone and Close stay in view above it. */}
+      <div className="quiet-scroll -m-1 min-h-0 space-y-3 overflow-y-auto p-1">
+      <ReplyArea showSuggested={false} className="rounded-xl border border-line bg-surface py-1.5 pl-3 pr-1.5" />
 
       <form
         onSubmit={(e) => { e.preventDefault(); runReflex(utterance); }}
         className="flex items-center rounded-full border border-line-strong bg-surface p-0.5 pl-3 focus-within:border-ink"
       >
         <input
+          id="voice-text"
           type="text"
           value={utterance}
           onChange={(e) => {
@@ -297,6 +299,7 @@ export const VoiceHuddleBar = React.memo(function VoiceHuddleBar() {
           </ul>
         </div>
       </details>
+      </div>
     </section>
   );
 });

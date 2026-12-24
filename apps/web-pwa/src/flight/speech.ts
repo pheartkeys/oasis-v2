@@ -24,6 +24,11 @@ export function stopSpeaking(): void {
   synth()?.cancel();
 }
 
+/** Turns the voice bar's microphone off. The bar fills this in while it is open. */
+let microphoneOff = () => {};
+export const onStopListening = (off: () => void): void => { microphoneOff = off; };
+export const stopListening = (): void => microphoneOff();
+
 export function setMuted(muted: boolean): void {
   useSpeechStore.setState({ muted });
   if (muted) stopSpeaking();

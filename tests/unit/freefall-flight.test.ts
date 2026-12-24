@@ -58,7 +58,7 @@ describe('Freefall flight grammar, streaming, instant speech, memory, and card d
     }
 
     expect(parseFlightLine('  - open #999.  ')).toMatchObject({ verb: 'open', refs: [999] });
-    expect(parseFlightLine('> zoom in.')).toMatchObject({ verb: 'zoom', args: { direction: 'in' } });
+    expect(parseFlightLine('- zoom in.')).toMatchObject({ verb: 'zoom', args: { direction: 'in' } });
     expect(parseFlightLine('- say "Call it \\"Oasis\\" today."')).toMatchObject({
       verb: 'say',
       text: 'Call it "Oasis" today.',
@@ -79,6 +79,8 @@ describe('Freefall flight grammar, streaming, instant speech, memory, and card d
       '.',
       '- ',
       '> .',
+      '> zoom in.',
+      '  > dismiss #2',
       'fly #3',
       'OPEN #3',
       'open',
@@ -142,7 +144,8 @@ describe('Freefall flight grammar, streaming, instant speech, memory, and card d
     const sample = [
       '- open #1',
       'not a command line',
-      '> point #2 "View of \\"Bay\\".".',
+      '> dismiss #2',
+      '- point #2 "View of \\"Bay\\".".',
       'axis x effectiveCost',
       'filter max_price 650',
       'say "Two are under budget."',

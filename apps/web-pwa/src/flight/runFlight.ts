@@ -23,6 +23,7 @@ import { useGovernanceUiStore } from '../state/useGovernanceUiStore';
 import { useLayer4Store } from '../state/useLayer4Store';
 import { useLayer9Store } from '../state/useLayer9Store';
 import { useSpatialStore } from '../state/useSpatialStore';
+import { recordChange, undoLastChange } from './flightRecord';
 import { useReplyStore } from './useReplyStore';
 
 /** The parts of the camera a command can use. The app hands them over when the mosaic starts. */
@@ -59,6 +60,10 @@ const CARD_WORDS: Partial<Record<FlightCommand['verb'], (titles: string) => stri
   ask_group: (t) => `ask the group about ${t}`,
 };
 
+/** A model's search text, short enough to read in full and unable to pass for part of a label. It searches for just this. */
+const searchWords = (text: string | null) =>
+  (text ?? '').replace(/[\p{C}“”"]/gu, '').replace(/\s+/g, ' ').trim().slice(0, 40).trim();
+
 /** What a command does, in the words a person would use. */
 function describe({ verb, args, text }: FlightCommand, items: MosaicItem[]): string {
   const cardWords = CARD_WORDS[verb];
@@ -69,7 +74,7 @@ function describe({ verb, args, text }: FlightCommand, items: MosaicItem[]): str
       if (args.name === 'max_price') return `show only under $${args.value}`;
       return `${args.value === 'on' ? 'show only' : 'stop showing only'} ${FILTERS[args.name][1]}`;
     case 'clear_filters': return 'clear the filters';
-    case 'search': return `search for “${text}”`;
+    case 'search': return `search for “${searchWords(text)}”`;
     case 'zoom': return `zoom ${args.direction}`;
     case 'pan': return `move ${args.direction}`;
     case 'home': return 'go back to the starting view';
@@ -80,6 +85,15 @@ function describe({ verb, args, text }: FlightCommand, items: MosaicItem[]): str
 }
 
 const sentence = (words: string) => words.charAt(0).toUpperCase() + words.slice(1);
+
+/** Everything a tap will do. The one part a model words freely, its search text, comes last. */
+function labelFor(commands: readonly FlightCommand[], cards: readonly NumberedCard[]): string {
+  const words = (list: readonly FlightCommand[]) => list.map((c) => describe(c, namedItems(c, cards) ?? []));
+  const pick = (verb: FlightCommand['verb']) => commands.filter((c) => c.verb === verb);
+  const sorts = words(pick('axis')).join(' and ').replaceAll(' and sort by ', ' and ');
+  const rest = words(commands.filter((c) => c.verb !== 'axis' && c.verb !== 'search'));
+  return sentence([sorts, ...rest, ...words(pick('search'))].filter(Boolean).join(', '));
+}
 
 /** The cards a command names, or null when one of them isn't on the list. */
 function namedItems({ refs }: FlightCommand, cards: readonly NumberedCard[]): MosaicItem[] | null {
@@ -142,7 +156,7 @@ function execute(command: FlightCommand, items: MosaicItem[], source: CommandSou
         source,
       );
     case 'clear_filters': return sp.resetFilters(source);
-    case 'search': return sp.updateFilters({ query: text ?? '' }, source);
+    case 'search': return sp.updateFilters({ query: searchWords(text) }, source);
     case 'zoom': return camera?.stepZoom(args.direction === 'in' ? 1 : -1);
     case 'pan': {
       const [dx, dy] = PAN[args.direction];
@@ -159,76 +173,36 @@ function execute(command: FlightCommand, items: MosaicItem[], source: CommandSou
   }
 }
 
-// ---- Undoing what a model did ----
-
-/** This answer's own entries in the trip's undo list, by position, and the view as it was before. */
-let marks = new Map<number, string | null>();
-let before: Pick<ReturnType<typeof useSpatialStore.getState>, 'focusedItemId' | 'focusedLod' | 'compareOverlayOpen' | 'camera'> | null = null;
-let movedCamera = false;
-const history = () => commandBus.getTripHistorySnapshot(useSpatialStore.getState().activeTripId);
-
-export function beginFlight(): void {
-  marks = new Map();
-  before = null;
-  movedCamera = false;
-}
-
-/** Makes a change that one tap on Undo takes back. */
-export function recordChange(label: string, change: () => void): void {
-  const { focusedItemId, focusedLod, compareOverlayOpen, camera: view } = useSpatialStore.getState();
-  before ??= { focusedItemId, focusedLod, compareOverlayOpen, camera: view };
-  const { undoCount } = history();
-  change();
-  // ponytail: positions stop growing at the bus's 100-entry cap, so there Undo takes back only the newest change.
-  const now = history();
-  if (now.undoCount > undoCount) marks.set(now.undoCount, now.lastUndoLabel);
-  useReplyStore.setState((s) => ({ did: [...s.did, sentence(label)] }));
-}
-
-export function undoFlight(): void {
-  const sp = useSpatialStore.getState();
-  let at = history();
-  // Stops at the first change that isn't this answer's, so a person's own work is never taken back.
-  while (at.undoCount > 0 && marks.get(at.undoCount) === at.lastUndoLabel) {
-    marks.delete(at.undoCount);
-    commandBus.undo(sp.activeTripId);
-    at = history();
-  }
-  if (before) {
-    if (!before.compareOverlayOpen && sp.compareOverlayOpen) sp.closeCompareOverlay();
-    if (sp.focusedItemId !== before.focusedItemId) sp.setFocusedItem(before.focusedItemId, before.focusedLod);
-    if (movedCamera) camera?.glideTo(before.camera);
-  }
-  sp.setToast(marks.size ? 'Undid what I could. Your own changes since then are kept.' : 'Undone');
-  beginFlight();
-  useReplyStore.setState({ did: [] });
-}
-
 // ---- Who may do what ----
 
 const MOVES_CAMERA: ReadonlySet<string> = new Set(['focus', 'zoom', 'pan', 'next', 'previous', 'home']);
 
 function perform(command: FlightCommand, items: MosaicItem[], source: CommandSource): void {
   flightMemory.remember(command, Date.now());
-  if (!flightChangesView(command) || command.verb === 'ask_group') return execute(command, items, source);
-  if (MOVES_CAMERA.has(command.verb)) movedCamera = true;
-  recordChange(describe(command, items), () => execute(command, items, source));
+  // "Undo" takes something back, so it isn't a change to take back in turn.
+  if (!flightChangesView(command) || command.verb === 'ask_group' || command.verb === 'undo') return execute(command, items, source);
+  const { camera: view } = useSpatialStore.getState();
+  const back = MOVES_CAMERA.has(command.verb) ? () => camera?.glideTo(view) : undefined;
+  recordChange(sentence(describe(command, items)), () => execute(command, items, source), back);
+}
+
+/** True when a command asks for what is already so. Offering or counting it would be untrue. */
+function alreadySo({ verb, args }: FlightCommand): boolean {
+  const sp = useSpatialStore.getState();
+  if (verb === 'axis') return sp[args.axis === 'x' ? 'xAxis' : 'yAxis'] === args.key;
+  if (verb === 'mode') return useGovernanceUiStore.getState().agentExecutionMode === args.mode;
+  if (verb !== 'filter') return false;
+  return args.name === 'max_price' ? sp.filters.maxPrice === Number(args.value) : sp.filters[FILTERS[args.name][0]] === (args.value === 'on');
 }
 
 let offerSeq = 0;
-function offer(command: FlightCommand, items: MosaicItem[], cards: readonly NumberedCard[]): void {
-  const kind = flightNeedsPerson(command) || command.verb === 'mode' ? 'person' : 'view';
-  const words = describe(command, items);
+function offer(command: FlightCommand, cards: readonly NumberedCard[]): void {
+  const kind = flightNeedsPerson(command) || command.verb === 'mode' || command.verb === 'undo' ? 'person' : 'view';
   useReplyStore.setState((s) => {
     const open = kind === 'view' ? s.offers.find((o) => o.kind === 'view') : undefined;
-    if (!open) {
-      const id = `offer-${(offerSeq += 1)}`;
-      return { offers: [...s.offers, { id, label: sentence(words), commands: [command], cards, kind }] };
-    }
-    const sorts = command.verb === 'axis' && open.commands.at(-1)?.verb === 'axis';
-    const label = `${open.label}${sorts ? words.replace(/^sort by/, ' and') : `, ${words}`}`;
-    const longer = { ...open, label, commands: [...open.commands, command] };
-    return { offers: s.offers.map((o) => (o === open ? longer : o)) };
+    const commands = [...(open?.commands ?? []), command];
+    const next = { id: open?.id ?? `offer-${(offerSeq += 1)}`, label: labelFor(commands, cards), commands, cards, kind } as const;
+    return { offers: open ? s.offers.map((o) => (o === open ? next : o)) : [...s.offers, next] };
   });
 }
 
@@ -247,16 +221,15 @@ export function runOwnCommand(command: FlightCommand): void {
     flightMemory.remember(command, Date.now());
     return execute(command, items, 'human');
   }
-  offer(command, items, cards);
+  offer(command, cards);
   useReplyStore.setState((s) => (s.status === 'thinking' || s.status === 'answering' ? s : { status: 'done' }));
 }
 
 /** Runs a command from a model's answer, as far as the chosen mode lets it. */
 export function runModelCommand(command: FlightCommand, cards: readonly NumberedCard[], mode: AgentExecutionMode): void {
   const { verb, args } = command;
-  if (verb === 'say' || verb === 'done') return;
+  if (verb === 'say' || verb === 'done' || alreadySo(command)) return;
   if (verb === 'stop') return haltMotion();
-  if (verb === 'axis' && useSpatialStore.getState()[args.axis === 'x' ? 'xAxis' : 'yAxis'] === args.key) return;
   // A number that wasn't on the list the model was given is a guess.
   const items = namedItems(command, cards);
   if (!items) return;
@@ -274,9 +247,11 @@ export function runModelCommand(command: FlightCommand, cards: readonly Numbered
     const summary = sentence(describe(command, items));
     return useLayer9Store.getState().recordDryRunDiff({ ...decision.ghostDiff, summary });
   }
-  if (decision.allowExecute && verb !== 'ask_group') return perform(command, items, 'ai_mcp');
+  if (decision.allowExecute && verb === 'undo' && undoLastChange()) return;
+  // Messages to people wait for a tap, and so does taking back something the person did.
+  if (decision.allowExecute && verb !== 'ask_group' && verb !== 'undo') return perform(command, items, 'ai_mcp');
   if (decision.outcome === 'staged_in_guide_mode' || decision.allowExecute) {
-    offer(command, items, cards);
+    offer(command, cards);
     if (!items.length) return;
     const gov = useGovernanceUiStore.getState();
     gov.setGuideHighlights([...gov.guideHighlightedIds, ...items.map((i) => i.id)], gov.guideRationale);

@@ -1,11 +1,8 @@
-import { flightNeedsPerson, matchInstantCommand, normalizeFlightPhrase } from '@oasis/shared';
+import { flightNeedsPerson, matchInstantCommand } from '@oasis/shared';
+import { useReplyStore } from './useReplyStore';
+import { useSpatialStore } from '../state/useSpatialStore';
 import { stopOasis } from './askOasis';
 import { flightMemory, runOwnCommand } from './runFlight';
-
-/** Whole phrases nobody goes on from, so there is no need to wait for the end of the sentence. */
-const COMPLETE: ReadonlySet<string> = new Set([
-  'stop', 'stop everything', 'undo that', 'next one', 'clear filters', 'cheapest first', 'start over view',
-]);
 
 const match = (phrase: string) => matchInstantCommand(phrase) ?? flightMemory.resolve(phrase, Date.now());
 
@@ -13,17 +10,24 @@ const match = (phrase: string) => matchInstantCommand(phrase) ?? flightMemory.re
 export function runInstant(phrase: string): boolean {
   const command = match(phrase);
   if (!command) return false;
-  if (command.verb === 'stop') stopOasis();
-  else runOwnCommand(command);
+  if (command.verb !== 'stop') runOwnCommand(command);
+  else {
+    stopOasis();
+    // The answer's own place says "Stopped" when there was one on its way.
+    if (useReplyStore.getState().status !== 'stopped') useSpatialStore.getState().setToast('Stopped');
+  }
   return true;
 }
 
 /**
- * What to do with words that are still being spoken. "Open three" may yet become "open three hundred", so it
- * waits for a short pause; anything that touches the trip or other people waits for the end of the sentence.
+ * What to do with words that are still being spoken. Every instant phrase can be the start of a longer request:
+ * "undo that and show me cabins", "open three of the cheapest hotels", "next to the beach", "clear filters except
+ * pets". So all of them wait for a pause or the end of the sentence, and anything that touches the trip or other
+ * people waits for the end. Only "stop" can't wait. It quiets Oasis at once and keeps listening, because the
+ * sentence may be "stop by Kyoto".
  */
-export function readPartial(words: string): 'now' | 'after_pause' | null {
-  if (COMPLETE.has(normalizeFlightPhrase(words))) return 'now';
+export function readPartial(words: string): 'stop' | 'after_pause' | null {
   const command = matchInstantCommand(words);
-  return command && !flightNeedsPerson(command) ? 'after_pause' : null;
+  if (!command || flightNeedsPerson(command)) return null;
+  return command.verb === 'stop' ? 'stop' : 'after_pause';
 }

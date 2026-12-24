@@ -47,6 +47,15 @@
   --zoom-y: calc(var(--hud-bottom) + 3rem);
   /* Where sheets, notes and the voice bar rest: above the message box, and above the zoom row when that sits on top of it. */
   --hud-above: max(calc(var(--zoom-y) + 2.25rem), calc(var(--hud-bottom) + 3rem));
+  /* How tall Oasis's answer is while it floats there. Open cards, notes and a phone's side panel leave it free. */
+  --reply: 0px;
+  --panel-bottom: var(--hud-bottom);
+}
+
+@media (width < 40rem) {
+  :root {
+    --panel-bottom: calc(var(--hud-bottom) + min(var(--reply) * 99, var(--hud-above) - var(--hud-bottom) + var(--reply)));
+  }
 }
 
 /* Touch screens: the bottom axis's pickers get a full 40px row to tap in, and the header's two rows sit 12px apart. */

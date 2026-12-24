@@ -245,7 +245,7 @@ export default function App() {
       {lastToast && (
         <div
           role="status"
-          className="dock-center fixed bottom-[max(7rem,calc(var(--zoom-y)+3rem))] z-[46] flex w-max max-w-[92vw] items-center gap-3 rounded-full smoke px-4 py-2 text-[14px] font-medium"
+          className="dock-center fixed bottom-[calc(max(7rem,var(--zoom-y)+3rem)+var(--reply))] z-[46] flex w-max max-w-[92vw] items-center gap-3 rounded-full smoke px-4 py-2 text-[14px] font-medium"
         >
           <span>{lastToast}</span>
           {deletedTripUndo && (
