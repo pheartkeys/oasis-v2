@@ -192,6 +192,14 @@ export interface TierXExtractionResult {
   conflictSummary?: string | null;
 }
 
+/** A card the skill wants the person to see first. The mosaic turns it into place, size and one-tap actions. */
+export interface MosaicPriority {
+  /** `#3` (a card number from the HUD) or an item id. */
+  ref: string;
+  urgency: number;
+  reason: string;
+}
+
 export interface TierYSpatialSteerResult {
   intentMode: 'spatial_steer' | 'ai_guide' | 'group_message' | 'compound_dag';
   velocityMode: VelocityMode;
@@ -207,6 +215,7 @@ export interface TierYSpatialSteerResult {
     locationAnchorQuery?: string | null;
   };
   salienceNudges?: Record<string, number>;
+  mosaicPriorities?: MosaicPriority[];
   needsFrontierEscalation: boolean;
   escalationReason?: string | null;
   shortReply?: string | null;
@@ -224,6 +233,7 @@ export interface TierZDecisionResult {
   summary: string;
   recommendations?: Array<Record<string, unknown>>;
   mcpActions?: Array<Record<string, unknown>>;
+  mosaicPriorities?: MosaicPriority[];
   stagedCommsDrafts?: Array<Record<string, unknown>>;
   tier3GateRequired: boolean;
   tier3Reason?: string | null;
