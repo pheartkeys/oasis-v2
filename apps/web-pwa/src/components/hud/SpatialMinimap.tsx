@@ -221,7 +221,7 @@ export const SpatialMinimap = React.memo(function SpatialMinimap({
       data-testid="spatial-minimap"
       data-trip-id={activeTripId}
       data-scroll-isolated="true"
-      className="smoke dock-right fixed bottom-[calc(var(--zoom-y)+3rem)] z-[28] space-y-1.5 rounded-2xl p-2"
+      className="smoke dock-right fixed bottom-[calc(var(--zoom-y)+2.5rem)] z-[28] space-y-1.5 rounded-2xl p-2"
     >
       <div className="flex items-center justify-between gap-2">
         <span className="text-[11px] font-semibold text-ink-soft">

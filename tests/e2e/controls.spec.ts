@@ -187,3 +187,31 @@ test('axis numbers sit at their height on the screen and never cover the picker'
   }
   expect(errors).toEqual([]);
 });
+
+test('slim look: no strips behind the axes, a low header and message box, and numbers clear of the controls', async ({ page }) => {
+  const errors = await openMosaic(page);
+  const box = async (el: ReturnType<Page['locator']>) => (await el.boundingBox())!;
+  for (const width of [1920, 1440, 1080, 768, 390]) {
+    await page.setViewportSize({ width, height: 900 });
+    // The rulers have no glass of their own: only the chips are painted.
+    for (const id of ['y-axis-ruler', 'x-axis-ruler']) {
+      expect(await page.getByTestId(id).evaluate((el) => getComputedStyle(el).backgroundColor + getComputedStyle(el).backdropFilter)).toBe('rgba(0, 0, 0, 0)none');
+    }
+    const form = await box(page.getByTestId('composer-input').locator('xpath=ancestor::form'));
+    expect(form.height, `message box at ${width}`).toBeLessThanOrEqual(44);
+    if (width >= 1280) expect((await box(page.locator('header'))).height, `header at ${width}`).toBeLessThanOrEqual(40);
+    expect((await box(page.getByRole('button', { name: 'Reset camera' }))).height).toBe(28);
+    const busy = [form, await box(page.getByRole('group', { name: 'Zoom' })), await box(page.locator('header')),
+      await box(page.getByTestId('x-axis-ruler-select')), await box(page.getByTestId('x-axis-effective-cost-toggle'))];
+    const chips = await page.locator('[data-testid="x-axis-ticks"] > span:visible, [data-testid="y-axis-ticks"] > span').all();
+    expect(chips.length).toBeGreaterThan(0);
+    for (const chip of chips) {
+      const c = await box(chip);
+      expect(c.x >= -1 && c.x + c.width <= width + 1, `number on screen at ${width}`).toBe(true);
+      for (const b of busy) {
+        expect(c.x >= b.x + b.width || c.x + c.width <= b.x || c.y >= b.y + b.height || c.y + c.height <= b.y, `number clear of the controls at ${width}`).toBe(true);
+      }
+    }
+  }
+  expect(errors).toEqual([]);
+});

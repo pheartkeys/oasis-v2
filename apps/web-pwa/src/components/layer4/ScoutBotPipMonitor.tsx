@@ -77,7 +77,7 @@ export const ScoutBotPipMonitor = React.memo(function ScoutBotPipMonitor() {
         width: isExpanded ? '480px' : '296px',
         height: isExpanded ? '400px' : latestPipFrame ? '218px' : '182px',
       }}
-      className="fixed bottom-40 right-4 z-40 xl:bottom-24 flex flex-col justify-between overflow-hidden rounded-2xl smoke p-3 text-[12px] transition-[width,height] duration-200"
+      className="fixed bottom-40 right-4 z-40 xl:bottom-24 flex flex-col justify-between overflow-hidden rounded-2xl smoke p-2.5 text-[12px] transition-[width,height] duration-200"
     >
       {/* Header */}
       <div className="flex items-center justify-between gap-1.5">
@@ -194,7 +194,7 @@ export const ScoutBotPipMonitor = React.memo(function ScoutBotPipMonitor() {
 
         {/* Expanded Interactive Human-Assist Panel (Never auto-bypasses CAPTCHAs) */}
         {isExpanded && (
-          <div className="mt-2 rounded-xl bg-rose-50 border border-rose-300 p-3 space-y-2">
+          <div className="mt-2 rounded-xl bg-rose-50 border border-rose-300 p-2.5 space-y-2">
             <div className="flex items-center gap-1.5 font-semibold text-rose-800">
               <ShieldAlert className="h-4 w-4 text-rose-700" />
               Interactive Human-Assist · WAF / CAPTCHA Gate

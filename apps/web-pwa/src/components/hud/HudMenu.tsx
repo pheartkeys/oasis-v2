@@ -42,7 +42,7 @@ export function HudMenu({
         aria-label={label}
         data-scroll-isolated="true"
         style={{ positionAnchor: `--${id}` }}
-        className={`hud-menu smoke oasis-scroll rounded-2xl p-3 text-[14px] text-ink ${className}`}
+        className={`hud-menu smoke oasis-scroll rounded-2xl p-2.5 text-[13px] text-ink ${className}`}
       >
         {children}
       </div>
@@ -59,7 +59,7 @@ export function closeHudMenu(e: React.MouseEvent<HTMLElement>): void {
 
 /** One look for every header button. */
 export const HUD_BUTTON =
-  'inline-flex h-9 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-full border px-3 text-[13px] font-semibold cursor-pointer transition-colors';
+  'inline-flex h-7 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 text-[12px] font-semibold cursor-pointer transition-colors';
 export const HUD_BUTTON_IDLE = 'btn-glass';
 export const HUD_BUTTON_ON = 'border-transparent bg-on text-on-ink';
 /** Label that gives way to its icon on phones but is still read aloud. */
@@ -81,7 +81,7 @@ export function Segmented<T extends string>({
   return (
     <div role="group" aria-label={label} className="space-y-1.5">
       <div className="text-[13px] font-semibold text-ink">{label}</div>
-      <div className="flex gap-1 rounded-full bg-sunk p-1">
+      <div className="flex gap-0.5 rounded-full bg-sunk p-0.5">
         {options.map((o) => (
           <button
             key={o.id}
@@ -89,7 +89,7 @@ export function Segmented<T extends string>({
             data-testid={o.testId}
             aria-pressed={value === o.id}
             onClick={() => onChange(o.id)}
-            className={`min-h-8 flex-1 rounded-full px-2 text-[13px] font-medium cursor-pointer ${
+            className={`min-h-7 flex-1 rounded-full px-2 text-[12px] font-medium cursor-pointer ${
               value === o.id ? 'bg-on text-on-ink' : 'text-ink-soft hover:text-ink'
             }`}
           >

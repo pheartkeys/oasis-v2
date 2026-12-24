@@ -24,9 +24,9 @@ import {
 import { submitOmniComposerInput } from './composerIntentRouter';
 import { ingestOmnichannelPayload, OMNICHANNEL_PRESETS } from './omnichannelIntake';
 
-const PICKER = 'h-9 w-full rounded-full border border-line-strong bg-surface px-3 text-[13px] text-ink cursor-pointer';
-const ROW = 'flex min-h-10 w-full items-center gap-2.5 rounded-xl px-2.5 text-left text-[14px] hover:bg-white/15 cursor-pointer';
-const PILL = 'smoke flex max-w-full items-center gap-2 self-center rounded-full py-1 pl-3.5 pr-1 text-[13px]';
+const PICKER = 'h-7 w-full rounded-full border border-line-strong bg-surface px-3 text-[13px] text-ink cursor-pointer';
+const ROW = 'flex min-h-8 w-full items-center gap-2.5 rounded-xl px-2.5 text-left text-[13px] hover:bg-white/15 cursor-pointer';
+const PILL = 'smoke flex max-w-full items-center gap-2 self-center rounded-full py-0.5 pl-3 pr-0.5 text-[12px]';
 
 const targetName = (target: ComposerTargetId) =>
   target.startsWith('dm:') ? ROOM_PARTICIPANTS.find((p) => `dm:${p.id}` === target)?.name ?? target.slice(3) : target;
@@ -136,7 +136,7 @@ export const OmniComposer = React.memo(function OmniComposer() {
       onDragLeave={() => setDropActive(false)}
       onDrop={handleDropCard}
       style={openCard && ({ '--dock': '0rem' } as React.CSSProperties)}
-      className={`dock-center fixed bottom-13 flex w-[min(calc(100vw-var(--dock)-1rem),560px)] flex-col gap-1.5 ${openCard ? 'z-30 lg:bottom-5 lg:z-[45]' : 'z-30'}`}
+      className={`dock-center fixed bottom-(--hud-bottom) flex w-[min(calc(100vw-var(--dock)-1rem),560px)] flex-col gap-1.5 ${openCard ? 'z-30 lg:bottom-5 lg:z-[45]' : 'z-30'}`}
     >
       {guideHighlightedIds.length > 0 && (
         <div className={PILL}>
@@ -162,7 +162,7 @@ export const OmniComposer = React.memo(function OmniComposer() {
 
       <form
         onSubmit={(e) => void handleSubmit(e)}
-        className={`smoke rounded-[28px] p-1.5 ${dropActive ? 'ring-2 ring-coral' : ''}`}
+        className={`smoke rounded-[21px] p-1 ${dropActive ? 'ring-2 ring-coral' : ''}`}
       >
         {stagedCardTokens.length > 0 && (
           <div className="flex flex-wrap items-center gap-1.5 px-1.5 pb-2 pt-1">
@@ -179,10 +179,10 @@ export const OmniComposer = React.memo(function OmniComposer() {
             testId="composer-plus-btn"
             triggerTitle="Add, message someone, options"
             className="composer-menu smoke w-[min(calc(100vw-1rem),330px)]"
-            triggerClassName="btn-glass flex h-11 w-11 shrink-0 items-center justify-center cursor-pointer"
-            trigger={<><Plus className="h-5 w-5" /><span className="sr-only">Add and options</span></>}
+            triggerClassName="btn-glass flex h-8 w-8 shrink-0 items-center justify-center cursor-pointer"
+            trigger={<><Plus className="h-4 w-4" /><span className="sr-only">Add and options</span></>}
           >
-            <div className="space-y-4">
+            <div className="space-y-3">
               <section>
                 <h2 className={PANEL_HEADING}>Add something you found</h2>
                 {OMNICHANNEL_PRESETS.map((preset) => (
@@ -261,13 +261,13 @@ export const OmniComposer = React.memo(function OmniComposer() {
 
           {/* Only shown when it isn't going to Oasis, so nobody writes to the wrong people. */}
           {!toOasis && (
-            <span className="flex h-8 min-w-0 max-w-[45%] shrink-0 items-center rounded-full bg-on pl-3 text-[13px] font-semibold text-on-ink">
+            <span className="flex h-6 min-w-0 max-w-[45%] shrink-0 items-center rounded-full bg-on pl-2.5 text-[12px] font-semibold text-on-ink">
               <span className="truncate">To {targetName(activeTarget)}</span>
               <button
                 type="button"
                 aria-label="Send to Oasis instead"
                 onClick={() => setActiveTarget('grid:@oasis')}
-                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full cursor-pointer"
+                className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full cursor-pointer"
               >
                 <X className="h-3.5 w-3.5" />
               </button>
@@ -281,12 +281,12 @@ export const OmniComposer = React.memo(function OmniComposer() {
             onChange={(e) => setInput(e.target.value)}
             placeholder={placeholder}
             aria-label="Ask Oasis or message your group"
-            className="h-11 min-w-0 flex-1 bg-transparent px-2 text-[16px] text-ink outline-none placeholder:text-ink-soft"
+            className="h-8 min-w-0 flex-1 bg-transparent px-1.5 text-[13px] text-ink outline-none placeholder:text-ink-soft pointer-coarse:-my-1 pointer-coarse:h-10 pointer-coarse:text-[16px]"
           />
 
           {canSend ? (
-            <button type="submit" aria-label="Send" className="btn-primary flex h-11 w-11 shrink-0 items-center justify-center cursor-pointer">
-              <ArrowUp className="h-5 w-5" />
+            <button type="submit" aria-label="Send" className="btn-primary flex h-8 w-8 shrink-0 items-center justify-center cursor-pointer">
+              <ArrowUp className="h-4 w-4" />
             </button>
           ) : (
             <button
@@ -296,9 +296,9 @@ export const OmniComposer = React.memo(function OmniComposer() {
               aria-pressed={voiceOpen}
               title="Talk to Oasis"
               onClick={() => setVoiceBarOpen(!voiceOpen)}
-              className="btn-glass flex h-11 w-11 shrink-0 items-center justify-center cursor-pointer"
+              className="btn-glass flex h-8 w-8 shrink-0 items-center justify-center cursor-pointer"
             >
-              <AudioLines className="h-5 w-5" />
+              <AudioLines className="h-4 w-4" />
             </button>
           )}
         </div>

@@ -27,17 +27,18 @@ export const HudTripButton = React.memo(function HudTripButton() {
       onClick={() => setSidePanel(open ? null : 'trip')}
       aria-expanded={open}
       title={`Trips, this trip, shortlist and tools${offline ? ' (working offline)' : ''}`}
-      className={`inline-flex h-10 min-w-0 items-center gap-2.5 rounded-full border pl-3 pr-3.5 text-left cursor-pointer transition-colors ${open ? HUD_BUTTON_ON : HUD_BUTTON_IDLE}`}
+      className={`inline-flex h-7 min-w-0 items-center gap-2 rounded-full border px-2.5 text-left text-[12px] cursor-pointer transition-colors ${open ? HUD_BUTTON_ON : HUD_BUTTON_IDLE}`}
     >
-      <span className="min-w-0 max-w-[7rem] sm:max-w-[11rem]">
-        <span className="block truncate text-[13px] font-bold leading-tight">{rt.title}</span>
-        <span className="block truncate text-[12px] leading-tight">
-          {peers.length > 0 ? `${peers.length} planning with you` : `${rt.dates} · ${rt.getActiveBranch().name}`}
+      {/* One line: the dates join the name only where the header has room for them. */}
+      <span className="min-w-0 max-w-[7rem] truncate sm:max-w-[11rem] 2xl:max-w-[22rem]">
+        <span className="font-bold">{rt.title}</span>
+        <span className="max-2xl:sr-only">
+          {' · '}{peers.length > 0 ? `${peers.length} planning with you` : `${rt.dates} · ${rt.getActiveBranch().name}`}
         </span>
       </span>
-      <span className="font-mono-tabular flex shrink-0 items-center gap-2 border-l border-current/25 pl-2.5 text-[13px] font-semibold">
+      <span className="font-mono-tabular flex shrink-0 items-center gap-2 border-l border-current/25 pl-2 font-semibold">
         <span className="inline-flex items-center gap-1">
-          {offline ? <WifiOff className="h-4 w-4" /> : <Luggage className="h-4 w-4" />}
+          {offline ? <WifiOff className="h-3.5 w-3.5" /> : <Luggage className="h-3.5 w-3.5" />}
           {tripCount}<span className="sr-only"> in this trip</span>
         </span>
         <span data-testid="hud-shortlist-pill" className="inline-flex items-center gap-1">

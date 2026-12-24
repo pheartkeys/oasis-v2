@@ -37,9 +37,9 @@ export const TripPanel = React.memo(function TripPanel() {
 
   return (
     <>
-      <div className="oasis-scroll min-h-0 flex-1 space-y-4 overflow-y-auto p-4">
+      <div className="oasis-scroll min-h-0 flex-1 space-y-3 overflow-y-auto p-3">
         <div>
-          <h2 className="text-[18px] font-semibold leading-tight">{rt.title}</h2>
+          <h2 className="text-[15px] font-semibold leading-tight">{rt.title}</h2>
           <p className="text-[13px] text-ink-soft">{rt.destination} · {rt.dates}</p>
           {clientFrontstagePreview && (
             <p data-testid="tripdock-frontstage-brand" className="mt-1 text-[12px] font-semibold">
@@ -49,7 +49,7 @@ export const TripPanel = React.memo(function TripPanel() {
         </div>
 
         {visible.length === 0 ? (
-          <p className="rounded-2xl border border-line bg-surface p-4 text-[13px] text-ink-soft">
+          <p className="rounded-2xl border border-line bg-surface p-3 text-[13px] text-ink-soft">
             Nothing here yet. Choose "Add to trip" on any card, or drop a card here.
           </p>
         ) : (
@@ -86,7 +86,7 @@ export const TripPanel = React.memo(function TripPanel() {
                 type="button"
                 aria-pressed={br.branchId === activeBranch.branchId}
                 onClick={() => switchBranch(activeTripId, br.branchId)}
-                className={`min-h-8 rounded-full border px-3 text-[13px] cursor-pointer ${
+                className={`min-h-6 rounded-full border px-2.5 text-[12px] cursor-pointer ${
                   br.branchId === activeBranch.branchId ? 'border-transparent bg-on text-on-ink' : 'border-line-strong hover:bg-white/15'
                 }`}
               >
@@ -111,23 +111,23 @@ export const TripPanel = React.memo(function TripPanel() {
         </section>
       </div>
 
-      <div className="space-y-2.5 border-t border-line p-4">
+      <div className="space-y-2.5 border-t border-line p-3">
         <div className="flex items-baseline justify-between">
           <span className="text-[13px] text-ink-soft">Total after perks</span>
-          <span className="font-mono-tabular text-[20px] font-semibold">${total.toLocaleString()}</span>
+          <span className="font-mono-tabular text-[16px] font-semibold">${total.toLocaleString()}</span>
         </div>
         <div className="grid grid-cols-2 gap-2">
           <button
             type="button"
             onClick={() => useLayer5Store.getState().setCommsDrawerOpen(true)}
-            className="btn-glass inline-flex h-9 items-center justify-center gap-1.5 text-[13px] cursor-pointer"
+            className="btn-glass inline-flex h-7 items-center justify-center gap-1.5 text-[13px] cursor-pointer"
           >
             <PhoneCall className="h-3.5 w-3.5" /> Message
           </button>
           <button
             type="button"
             onClick={() => useLayer5Store.getState().setExportModalOpen(true)}
-            className="btn-glass inline-flex h-9 items-center justify-center gap-1.5 text-[13px] cursor-pointer"
+            className="btn-glass inline-flex h-7 items-center justify-center gap-1.5 text-[13px] cursor-pointer"
           >
             <Download className="h-3.5 w-3.5" /> Export
           </button>

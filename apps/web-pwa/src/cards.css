@@ -42,6 +42,11 @@
   color-scheme: dark;
 }
 
+/* On glass a tint sits on a dark sheet, not a photo, so it is thinner to keep its text at 4.5:1. */
+.smoke {
+  --color-emerald-100: rgb(16 185 129 / 0.2);
+}
+
 /* Pop-ups opened from a card cover other text, so they are solid. */
 .on-photo [role='dialog'] {
   --color-surface: #17222c;
@@ -119,7 +124,7 @@
 
 /* Small section heading inside a glass panel. */
 .cap {
-  font-size: 12px;
+  font-size: 11px;
   font-weight: 600;
   letter-spacing: 0.09em;
   text-transform: uppercase;
@@ -131,13 +136,19 @@
   display: flex;
   align-items: center;
   width: 100%;
-  min-height: 2.25rem;
+  min-height: 2rem;
   padding: 0 0.625rem;
   border: 1px solid var(--color-line);
   border-radius: 0.625rem;
   background: var(--color-surface);
   color: var(--color-ink);
   font-size: 13px;
+}
+
+@media (pointer: coarse) {
+  .photo-field {
+    min-height: 2.5rem;
+  }
 }
 
 .photo-field:hover,

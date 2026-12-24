@@ -8,6 +8,7 @@ import {
   resolveEffectiveXAxis,
   UNIFIED_AXIS_GROUPS,
 } from './axisRulerMath';
+import { AXIS_CHIP, AXIS_SELECT, TICK_CHIP } from './YAxisRuler';
 
 /** Bottom edge of the chart: what left-to-right means, with the value under each point. */
 export const XAxisRuler = React.memo(function XAxisRuler() {
@@ -35,17 +36,18 @@ export const XAxisRuler = React.memo(function XAxisRuler() {
   return (
     <div
       data-testid="x-axis-ruler"
-      className="smoke fixed inset-x-2 bottom-2 z-[26] flex h-9 items-center gap-1.5 rounded-full px-1"
+      className="on-photo pointer-events-none fixed inset-x-0 bottom-0 z-[26] flex h-12 items-end gap-1.5 bg-linear-to-t from-black/45 to-transparent px-2 pb-1 pointer-coarse:pb-2.5"
     >
-      <label className="relative flex h-7 items-center gap-1 rounded-full px-2 text-[13px] hover:bg-surface focus-within:bg-surface">
-        <ArrowRight className="h-3.5 w-3.5 text-muted" />
+      <label className={`${AXIS_CHIP} rounded-full`}>
+        <ArrowRight className="h-3 w-3 shrink-0 text-muted" />
+        <span aria-hidden="true" className="max-w-[150px] truncate">{AXIS_META[resolvedX].label}</span>
         <select
           data-testid="x-axis-ruler-select"
           aria-label="Left to right: what the cards are sorted by"
           title="Cards further right have more of this"
           value={resolvedX}
           onChange={(e) => applyUnifiedAxisSelection({ xAxis: e.target.value as AxisKey })}
-          className="max-w-[164px] bg-transparent font-semibold text-ink focus:outline-none cursor-pointer"
+          className={`${AXIS_SELECT} pointer-coarse:-inset-3`}
         >
           {UNIFIED_AXIS_GROUPS.map((group) => (
             <optgroup key={group.id} label={group.label}>
@@ -63,21 +65,22 @@ export const XAxisRuler = React.memo(function XAxisRuler() {
         aria-pressed={effectiveCostMode}
         onClick={() => applyUnifiedAxisSelection({ effectiveCostMode: !effectiveCostMode })}
         title="What you pay after points, credits and perks"
-        className={`h-7 whitespace-nowrap rounded-full px-2.5 text-[13px] font-medium cursor-pointer ${
-          effectiveCostMode ? 'bg-on text-on-ink' : 'btn-glass'
+        className={`tap pointer-events-auto h-5 whitespace-nowrap rounded-full border px-2 text-[11px] font-semibold cursor-pointer ${
+          effectiveCostMode ? 'border-transparent bg-on text-on-ink' : 'border-line bg-chip text-ink hover:border-line-strong'
         }`}
       >
         {effectiveCostMode ? 'Effective Cost: ON' : 'Effective Cost'}
       </button>
 
-      <div data-testid="x-axis-ticks" className="pointer-events-none hidden font-mono-tabular text-[12px] text-ink-soft lg:block">
+      <div data-testid="x-axis-ticks" className="hidden lg:block">
         {ticks.map((tick) => (
           <span
             key={`x-tick-${tick.index}`}
-            style={{ left: `calc(${tick.fraction * viewportWidth}px - 0.5rem - 1px)` }}
-            className="absolute top-0 -translate-x-1/2 whitespace-nowrap border-t-[3px] border-ink/50 pt-1.5"
+            style={{ left: `${tick.fraction * viewportWidth}px` }}
+            className="absolute bottom-0 flex -translate-x-1/2 flex-col items-center gap-px"
           >
-            {tick.label}
+            <span className={TICK_CHIP}>{tick.label}</span>
+            <i className="h-1.5 w-px bg-white/70" />
           </span>
         ))}
       </div>

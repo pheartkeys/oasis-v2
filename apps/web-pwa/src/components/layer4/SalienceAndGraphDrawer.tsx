@@ -86,10 +86,10 @@ export const SalienceAndGraphDrawer = React.memo(function SalienceAndGraphDrawer
 
   return (
     <aside role="dialog" aria-label="Salience Mix, Trip Graph, and FX IOU Inspector" data-testid="salience-graph-drawer" data-scroll-isolated="true"
-      className="fixed top-(--hud-top) right-2 bottom-13 z-40 w-full max-w-[430px] flex flex-col overflow-hidden rounded-3xl smoke text-[13px]"
+      className="fixed top-(--hud-top) right-2 bottom-(--hud-bottom) z-40 w-full max-w-[430px] flex flex-col overflow-hidden rounded-3xl smoke text-[13px]"
     >
-      <div className="flex items-center justify-between border-b border-line px-4 py-3">
-        <span className="font-bold text-ink text-[14px] flex items-center gap-1.5">
+      <div className="flex items-center justify-between border-b border-line px-3 py-2">
+        <span className="font-bold text-ink text-[13px] flex items-center gap-1.5">
           <Sliders className="h-4 w-4 text-ink-soft" /> Salience, Trip Graph &amp; FX Ledger
         </span>
         <button type="button" aria-label="Close salience drawer" onClick={() => setSalienceDrawerOpen(false)} className="rounded-full bg-ink/[0.06] p-1 text-ink-soft hover:text-ink cursor-pointer">
@@ -97,8 +97,8 @@ export const SalienceAndGraphDrawer = React.memo(function SalienceAndGraphDrawer
         </button>
       </div>
 
-      <div className="flex-1 overflow-y-auto oasis-scroll p-4 space-y-4">
-        <section className="space-y-2 rounded-2xl bg-surface border border-line p-3">
+      <div className="flex-1 overflow-y-auto oasis-scroll p-3 space-y-3">
+        <section className="space-y-2 rounded-2xl bg-surface border border-line p-2.5">
           <div className="flex items-center justify-between">
             <span className="font-semibold text-ink">1. Salience &amp; MMR Mix ({meta?.temporalRunwayBand ?? 'cliff_30_90d'})</span>
             <button type="button" onClick={() => resetLearnedTendencies(activeTripId)} className="inline-flex items-center gap-1 rounded-full bg-ink/[0.06] hover:bg-ink/10 px-2.5 py-0.5 text-[11px] font-semibold text-ink cursor-pointer">
@@ -137,7 +137,7 @@ export const SalienceAndGraphDrawer = React.memo(function SalienceAndGraphDrawer
           </div>
         </section>
 
-        <section className="space-y-2 rounded-2xl bg-surface border border-line p-3">
+        <section className="space-y-2 rounded-2xl bg-surface border border-line p-2.5">
           <div className="flex items-center justify-between">
             <span className="font-semibold text-sky-800 flex items-center gap-1.5">
               <GitBranch className="h-3.5 w-3.5 text-sky-700" /> 2. Directed Trip Graph ({graphAnalysis.validation.checkedSegments} segs)
@@ -157,7 +157,7 @@ export const SalienceAndGraphDrawer = React.memo(function SalienceAndGraphDrawer
           </div>
         </section>
 
-        <section className="space-y-2 rounded-2xl bg-surface border border-line p-3">
+        <section className="space-y-2 rounded-2xl bg-surface border border-line p-2.5">
           <div className="flex items-center justify-between">
             <span className="font-semibold text-emerald-800 flex items-center gap-1.5">
               <Coins className="h-3.5 w-3.5 text-emerald-700" /> 3. Multi-Currency FX &amp; IOU Ledger
