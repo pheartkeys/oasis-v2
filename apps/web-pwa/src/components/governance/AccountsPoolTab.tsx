@@ -1,7 +1,10 @@
 import React, { useState } from 'react';
 import { KeyRound, Plus, ShieldAlert, ShieldCheck, Trash2 } from 'lucide-react';
-import type { ByosProviderId, PoolAccountRecord, PoolStrategy } from '@oasis/shared';
+import { createDefaultByosAccounts, type ByosProviderId, type PoolAccountRecord, type PoolStrategy } from '@oasis/shared';
 import { useGovernanceUiStore } from '../../state/useGovernanceUiStore';
+
+/** The accounts Oasis ships with are samples. They must never read as the person's own subscriptions. */
+const EXAMPLE_IDS = new Set(createDefaultByosAccounts().map((a) => a.accountId));
 
 const PROVIDERS: readonly ByosProviderId[] = ['claude', 'codex', 'antigravity', 'grok', 'local_http'];
 
@@ -106,11 +109,9 @@ export const AccountsPoolTab = React.memo(function AccountsPoolTab() {
 
       {/* Multi-Account BYOS Pool Table */}
       <div className="rounded-xl bg-surface border border-line overflow-hidden">
-        <div className="px-3.5 py-2.5 border-b border-line flex items-center justify-between text-[12px]">
-          <span className="font-semibold text-ink">
-            Isolated 0700 Provider Accounts ({accounts.length} active · up to 100/provider)
-          </span>
-          <span className="font-mono-tabular text-muted">~/.oasis/provider-accounts/&lt;16-hex&gt;</span>
+        <div className="px-3.5 py-2.5 border-b border-line flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5 text-[12px]">
+          <span className="font-semibold text-ink">Accounts ({accounts.length})</span>
+          <span className="text-ink-soft">Rows marked Example are made-up data, not your subscriptions. Yours are at the top of this screen.</span>
         </div>
         <div className="divide-y divide-line max-h-[230px] overflow-y-auto oasis-scroll">
           {accounts.map((acc) => (
@@ -121,6 +122,7 @@ export const AccountsPoolTab = React.memo(function AccountsPoolTab() {
                     {acc.provider}
                   </span>
                   <span className="font-semibold text-ink">{acc.label}</span>
+                  {EXAMPLE_IDS.has(acc.accountId) && <span data-testid="pool-example-chip" className="rounded-full border border-line-strong px-2 py-0.5 text-[11px] font-semibold text-ink">Example</span>}
                   <span className="rounded-full bg-ink/[0.06] px-2 py-0.5 text-[11px] text-ink-soft">{acc.authMode}</span>
                 </div>
                 <div className="text-[11px] font-mono-tabular text-muted truncate mt-0.5">{acc.homeDir}</div>
@@ -171,7 +173,7 @@ export const AccountsPoolTab = React.memo(function AccountsPoolTab() {
       <form onSubmit={handleAddAccount} className="rounded-xl bg-surface border border-line p-3.5 space-y-2.5">
         <div className="text-[12px] font-semibold text-ink flex items-center gap-1.5">
           <KeyRound className="h-3.5 w-3.5 text-ink-soft" />
-          Add Isolated BYOS Account or Seal API Key in obk1 SafeStorage Vault
+          Add an account or save an API key
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-4 gap-2">
           <select
