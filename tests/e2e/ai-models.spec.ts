@@ -79,7 +79,7 @@ test.describe('AI models screen', () => {
 
     // The message box's + menu opens the same screen.
     await page.getByTestId('composer-plus-btn').click();
-    await page.getByRole('button', { name: 'AI models and keys' }).click();
+    await page.getByRole('button', { name: 'AI models' }).click();
     await expect(dialog).toBeVisible();
     expect(errors).toEqual([]);
   });

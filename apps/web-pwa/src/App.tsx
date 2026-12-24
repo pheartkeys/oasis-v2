@@ -28,6 +28,7 @@ import { SidePanel } from './components/hud/SidePanel';
 import { SpatialMinimap } from './components/hud/SpatialMinimap';
 import { ZoomControls } from './components/hud/ZoomControls';
 import { useSpatialShortcuts } from './components/hud/useSpatialShortcuts';
+import { setFlightCamera } from './flight/runFlight';
 import { EliminationToast } from './components/layer4/EliminationToast';
 import { LoyaltyWalletModal } from './components/layer4/LoyaltyWalletModal';
 import { SalienceAndGraphDrawer } from './components/layer4/SalienceAndGraphDrawer';
@@ -84,6 +85,8 @@ export default function App() {
   const missionControl = useLayer6Store((s) => s.advisorSubMode === 'mission_control');
   // Rulers, zoom and overview describe the Mosaic, so they leave with it.
   const mosaicCovered = routeMapMode || viewMode === 'memories' || (viewMode === 'advisor_pro' && missionControl);
+
+  useEffect(() => setFlightCamera(physics), [physics.stepZoom, physics.resetCamera, physics.glideTo]);
 
   useSpatialShortcuts({
     searchInputRef,
@@ -242,7 +245,7 @@ export default function App() {
       {lastToast && (
         <div
           role="status"
-          className="dock-center fixed bottom-[max(7rem,calc(var(--zoom-y)+3rem))] z-[46] flex w-max max-w-[92vw] items-center gap-3 rounded-full smoke px-4 py-2 text-[14px] font-medium"
+          className="dock-center fixed bottom-[calc(max(7rem,var(--zoom-y)+3rem)+var(--reply))] z-[46] flex w-max max-w-[92vw] items-center gap-3 rounded-full smoke px-4 py-2 text-[14px] font-medium"
         >
           <span>{lastToast}</span>
           {deletedTripUndo && (

@@ -1,12 +1,24 @@
-import React, { useEffect, useState } from 'react';
-import { ArrowUp, Mic, X } from 'lucide-react';
-import { commandBus, matchReflexVoiceCommand, resolveNumberedVoiceCommand, type AgentExecutionMode } from '@oasis/shared';
+import React, { useEffect, useRef, useState } from 'react';
+import { ArrowUp, Mic, Volume2, VolumeX, X } from 'lucide-react';
+import {
+  commandBus,
+  matchReflexVoiceCommand,
+  resolveNumberedVoiceCommand,
+  type AgentExecutionMode,
+  type ReflexActionKind,
+} from '@oasis/shared';
+import { quietOasis } from '../../flight/askOasis';
+import { readPartial, runInstant } from '../../flight/instant';
+import { onStopListening, setMuted, stopSpeaking, useSpeechStore } from '../../flight/speech';
+import { useReplyStore } from '../../flight/useReplyStore';
 import { useTripRegistryStore } from '../../runtime/tripRegistry';
+import { getChoice, getSubscriptionsBridge } from '../../state/useCommandModelsStore';
 import { useGovernanceUiStore } from '../../state/useGovernanceUiStore';
 import { useLayer5Store } from '../../state/useLayer5Store';
 import { useLayer9Store } from '../../state/useLayer9Store';
 import { useSpatialStore } from '../../state/useSpatialStore';
 import { submitOmniComposerInput } from '../composer/composerIntentRouter';
+import { ReplyArea } from '../composer/ReplyDock';
 import { useListening } from './useListening';
 
 /** What people see, and the command it runs. */
@@ -18,11 +30,30 @@ const COMMANDS = [
   ['Use backup plan A', 'apply audible a'],
 ] as const;
 
+/** The spoken commands `executeReflexUtterance` carries out. Anything else it matches is a question for Oasis. */
+const REFLEX_ACTIONS: ReadonlySet<ReflexActionKind> = new Set<ReflexActionKind>([
+  'set_view_mode', 'toggle_vector_map', 'set_now_locked', 'open_mediator', 'open_comms', 'open_export', 'open_chat',
+  'dm_oasis', 'undo', 'redo', 'apply_audible', 'compare_audibles', 'trigger_scout',
+]);
+
+/** A pause this long after a whole phrase means the person is done with it. A breath is about 0.6 s. */
+const PAUSE_MS = 900;
+
+const wordCount = (s: string) => s.trim().split(/[\s-]+/).length;
+
 const TRACKED_PEERS = [
   { id: 'peer-sarah', label: 'Sarah' },
   { id: 'peer-marcus', label: 'Marcus' },
   { id: '@oasis', label: 'Oasis' },
 ] as const;
+
+function whereSoundGoes(onDevice: boolean): string {
+  if (onDevice) return 'The sound of your voice stays on this Mac.';
+  const inMacApp = Boolean((window as unknown as { oasisDesktop?: { speech?: unknown } }).oasisDesktop?.speech);
+  return inMacApp
+    ? 'Your Mac turns speech into text. It may send the sound to Apple to do it.'
+    : 'Your browser turns speech into text. Chrome sends the sound to Google to do it.';
+}
 
 export const VoiceHuddleBar = React.memo(function VoiceHuddleBar() {
   const open = useLayer5Store((s) => s.voiceBarOpen);
@@ -39,8 +70,34 @@ export const VoiceHuddleBar = React.memo(function VoiceHuddleBar() {
   const ctx = useLayer5Store((s) => s.contexts[activeTripId]) ?? getContext(activeTripId);
 
   const [utterance, setUtterance] = useState('');
-  const [reply, setReply] = useState<string | null>(null);
-  const voice = useListening((phrase) => runReflex(phrase));
+  const muted = useSpeechStore((s) => s.muted);
+  const pause = useRef<number | undefined>(undefined);
+  const voice = useListening(
+    (phrase) => {
+      window.clearTimeout(pause.current);
+      runReflex(phrase, 'voice');
+    },
+    {
+      onPartial: (words) => {
+        stopSpeaking();
+        window.clearTimeout(pause.current);
+        const when = readPartial(words);
+        if (when === 'stop') quietOasis();
+        // While the numbers on buttons are showing, "open three" means one of those.
+        if (when === 'stop' || (when && !useLayer9Store.getState().numberedOverlayOpen)) {
+          pause.current = window.setTimeout(() => {
+            voice.stop();
+            runInstant(words);
+          }, PAUSE_MS);
+        }
+        return false;
+      },
+    },
+  );
+  const listen = () => {
+    stopSpeaking();
+    voice.start();
+  };
 
   useEffect(() => {
     if (open) recomputeVoiceDucking();
@@ -49,9 +106,21 @@ export const VoiceHuddleBar = React.memo(function VoiceHuddleBar() {
   // The button that opens this says "talk", so start listening straight away.
   useEffect(() => {
     if (!open) return;
-    setReply(null);
-    voice.start();
-    return voice.stop;
+    const choice = getChoice('voice');
+    if (choice) void getSubscriptionsBridge()?.prewarm(choice).catch(() => {});
+    if (useReplyStore.getState().status === 'done') useReplyStore.getState().dismiss();
+    listen();
+    const deaf = () => {
+      window.clearTimeout(pause.current);
+      voice.stop();
+    };
+    // Stopping Oasis stops it listening too.
+    onStopListening(deaf);
+    return () => {
+      onStopListening(() => {});
+      deaf();
+      stopSpeaking();
+    };
   }, [open]);
 
   const handleToggleJoin = () => {
@@ -70,10 +139,16 @@ export const VoiceHuddleBar = React.memo(function VoiceHuddleBar() {
     setToast('Go ahead, Oasis is listening');
   };
 
-  const runReflex = (phrase: string) => {
+  const runReflex = (phrase: string, commandSource: 'voice' | 'text' = 'text') => {
     const trimmed = phrase.trim();
     if (!trimmed) return;
-    const match = matchReflexVoiceCommand(trimmed);
+    setUtterance('');
+    const numbered = resolveNumberedVoiceCommand(trimmed);
+    if (numbered && useLayer9Store.getState().numberedOverlayOpen && useLayer9Store.getState().runNumberedVoiceUtterance(trimmed)) return;
+    if (runInstant(trimmed)) return;
+    const found = matchReflexVoiceCommand(trimmed);
+    // "Switch to map please" is a command. "How do I switch to map view" is a question.
+    const match = found && wordCount(trimmed) - wordCount(found.matchedPhrase) <= 2 ? found : null;
     if (match) {
       const l9 = useLayer9Store.getState();
       const handledLayer9 =
@@ -102,24 +177,13 @@ export const VoiceHuddleBar = React.memo(function VoiceHuddleBar() {
       if (handledLayer9) {
         setHuddleState({ lastReflexCommand: match });
         setToast(`Heard: ${match.matchedPhrase}`);
-        setReply(null);
-        setUtterance('');
         return;
       }
     }
-    const numbered = resolveNumberedVoiceCommand(trimmed);
-    if (numbered && useLayer9Store.getState().runNumberedVoiceUtterance(trimmed)) {
-      setReply(null);
-      setUtterance('');
-      return;
-    }
-    setUtterance('');
-    if (executeReflexUtterance(trimmed)) {
-      setReply(null);
-      return;
-    }
+    if (numbered && useLayer9Store.getState().runNumberedVoiceUtterance(trimmed)) return;
+    if (match && REFLEX_ACTIONS.has(match.action) && executeReflexUtterance(trimmed)) return;
     // Not a command, so it's a question for Oasis.
-    void submitOmniComposerInput({ text: trimmed, target: 'grid:@oasis' }).then((res) => setReply(res.replyText));
+    void submitOmniComposerInput({ text: trimmed, target: 'grid:@oasis', commandSource });
   };
 
   if (!open) return null;
@@ -131,14 +195,14 @@ export const VoiceHuddleBar = React.memo(function VoiceHuddleBar() {
     <section
       aria-label="Talk to Oasis"
       data-testid="voice-huddle-bar"
-      className="smoke dock-center fixed bottom-(--hud-above) z-[45] w-[min(calc(100vw-1rem),400px)] space-y-3 rounded-3xl p-3 text-[13px]"
+      className="smoke dock-center fixed bottom-(--hud-above) z-[45] flex max-h-[calc(100dvh-var(--hud-above)-0.5rem)] w-[min(calc(100vw-1rem),400px)] flex-col gap-3 rounded-3xl p-3 text-[13px]"
     >
       <div className="flex items-start gap-3">
         <button
           type="button"
           aria-pressed={voice.listening}
           aria-label={voice.listening ? 'Stop listening' : 'Start listening'}
-          onClick={voice.listening ? voice.stop : voice.start}
+          onClick={voice.listening ? voice.stop : listen}
           className={`flex h-9 w-9 shrink-0 items-center justify-center cursor-pointer ${voice.listening ? 'btn-primary animate-pulse' : 'btn-glass'}`}
         >
           <Mic className="h-4 w-4" />
@@ -149,6 +213,16 @@ export const VoiceHuddleBar = React.memo(function VoiceHuddleBar() {
         </div>
         <button
           type="button"
+          aria-label="Read answers aloud"
+          aria-pressed={!muted}
+          title={muted ? 'Answers are silent' : 'Answers are read aloud'}
+          onClick={() => setMuted(!muted)}
+          className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-ink-soft hover:bg-white/15 hover:text-ink cursor-pointer"
+        >
+          {muted ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
+        </button>
+        <button
+          type="button"
           aria-label="Close voice"
           onClick={() => setVoiceBarOpen(false)}
           className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-ink-soft hover:bg-white/15 hover:text-ink cursor-pointer"
@@ -157,16 +231,22 @@ export const VoiceHuddleBar = React.memo(function VoiceHuddleBar() {
         </button>
       </div>
 
-      {reply && <p className="rounded-xl border border-line bg-surface p-2.5">{reply}</p>}
+      {/* On a short screen this part scrolls. The microphone and Close stay in view above it. */}
+      <div className="quiet-scroll -m-1 min-h-0 space-y-3 overflow-y-auto p-1">
+      <ReplyArea showSuggested={false} className="rounded-xl border border-line bg-surface py-1.5 pl-3 pr-1.5" />
 
       <form
         onSubmit={(e) => { e.preventDefault(); runReflex(utterance); }}
         className="flex items-center rounded-full border border-line-strong bg-surface p-0.5 pl-3 focus-within:border-ink"
       >
         <input
+          id="voice-text"
           type="text"
           value={utterance}
-          onChange={(e) => setUtterance(e.target.value)}
+          onChange={(e) => {
+            stopSpeaking();
+            setUtterance(e.target.value);
+          }}
           placeholder="Or type it"
           aria-label="Type a command or question"
           className="h-7 min-w-0 flex-1 bg-transparent text-[13px] outline-none placeholder:text-muted pointer-coarse:-my-1.5 pointer-coarse:h-10 pointer-coarse:text-[16px]"
@@ -184,7 +264,7 @@ export const VoiceHuddleBar = React.memo(function VoiceHuddleBar() {
         ))}
       </div>
 
-      <p className="text-[12px] text-ink-soft">Your browser turns speech into text. Chrome sends the audio to Google to do it.</p>
+      <p className="text-[12px] text-ink-soft">{whereSoundGoes(voice.onDevice)}</p>
 
       <details className="border-t border-line pt-2.5">
         <summary className="cursor-pointer font-medium">
@@ -219,6 +299,7 @@ export const VoiceHuddleBar = React.memo(function VoiceHuddleBar() {
           </ul>
         </div>
       </details>
+      </div>
     </section>
   );
 });

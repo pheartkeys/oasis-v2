@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import {
+  createSubscriptionExecutor,
   ModelGovernanceEngine,
   type AgentExecutionMode,
   type ByosProviderId,
@@ -8,9 +9,11 @@ import {
   type PoolAccountRecord,
   type PoolStrategy,
   type Stage4DelegationTrace,
+  type SubscriptionsBridge,
 } from '@oasis/shared';
 import { webSkillFileLoader } from '../ai/webSkillLoader';
 import { telemetryQueue } from '../runtime/telemetryQueue';
+import { getChoice, getSubscriptionsBridge } from './useCommandModelsStore';
 
 export interface PendingTier3Approval {
   id: string;
@@ -60,9 +63,18 @@ export interface GovernanceUiStoreState {
   bumpThreadRevision: () => void;
 }
 
-function createEngineInstance(): ModelGovernanceEngine {
+const askBridge: SubscriptionsBridge['prompt'] = async (req) => {
+  const bridge = getSubscriptionsBridge();
+  if (!bridge) throw new Error('No Mac app');
+  return bridge.prompt(req);
+};
+
+/** Asks the model the person chose for each kind of command. With none chosen, Oasis answers by itself. */
+export function createEngine(prompt = askBridge, pool?: ModelGovernanceEngine['pool']): ModelGovernanceEngine {
   return new ModelGovernanceEngine({
     skillLoader: webSkillFileLoader,
+    pool,
+    executor: createSubscriptionExecutor({ getChoice, prompt }),
     emitTelemetry: (type, payload) => {
       telemetryQueue.record(type, payload);
     },
@@ -78,7 +90,7 @@ function make16HexId(): string {
 }
 
 export const useGovernanceUiStore = create<GovernanceUiStoreState>((set, get) => ({
-  engine: createEngineInstance(),
+  engine: createEngine(),
   agentExecutionMode: 'guide',
   guideHighlightedIds: [],
   guideRationale: null,
