@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   COMMAND_KINDS,
   type CommandKind,
@@ -31,6 +31,9 @@ function KindRow({ kind, resolved, ready }: { kind: CommandKind; resolved: Resol
   const setChoice = useCommandModelsStore((s) => s.setChoice);
   const [efforts, setEfforts] = useState<SubscriptionEffort[]>([]);
   const [tried, setTried] = useState<TryResult | null>(null);
+  /** The test that is running now. A reply to any other request is for a model no longer shown here. */
+  const requestRef = useRef<string | null>(null);
+  const rowRef = useRef<HTMLLIElement>(null);
   const subscription = choice?.subscription;
   const modelId = choice?.modelId;
 
@@ -41,21 +44,28 @@ function KindRow({ kind, resolved, ready }: { kind: CommandKind; resolved: Resol
     if (!bridge || !subscription || !modelId) return;
     let current = true;
     bridge.efforts(subscription, modelId).then(
-      (list) => current && setEfforts(Array.isArray(list) ? list : []),
+      (list) => current && setEfforts(Array.isArray(list) ? list.filter((e) => e && typeof e.id === 'string' && typeof e.name === 'string') : []),
       () => {}, // no effort picker is the right result when a provider can't say
     );
+    // The model changed, its subscription went away or the screen closed: stop a test that is still running.
     return () => {
       current = false;
+      const running = requestRef.current;
+      requestRef.current = null;
+      if (running) void bridge.cancel(running).catch(() => {});
     };
   }, [subscription, modelId]);
 
   const tryIt = async (c: CommandModelChoice) => {
     const bridge = getSubscriptionsBridge();
-    if (!bridge) return;
+    if (!bridge || requestRef.current) return;
+    const requestId = crypto.randomUUID();
+    requestRef.current = requestId;
+    const mine = () => requestRef.current === requestId;
     setTried({ state: 'running' });
     try {
       const res = await bridge.prompt({
-        requestId: crypto.randomUUID(),
+        requestId,
         choice: c,
         system: 'This is a quick connection test. Reply with one short, friendly sentence.',
         text: 'Say hello.',
@@ -66,15 +76,18 @@ function KindRow({ kind, resolved, ready }: { kind: CommandKind; resolved: Resol
         typeof res.firstTokenMs === 'number' ? `First word in ${seconds(res.firstTokenMs)}`
         : typeof res.totalMs === 'number' ? `Answered in ${seconds(res.totalMs)}`
         : null;
-      if (!res.ok || !res.text.trim()) setTried({ state: 'failed' });
+      if (!mine()) return;
+      if (!res.ok || typeof res.text !== 'string' || !res.text.trim()) setTried({ state: 'failed' });
       else setTried({ state: 'done', text: res.text.trim().slice(0, 280), timing });
     } catch {
-      setTried({ state: 'failed' });
+      if (mine()) setTried({ state: 'failed' });
+    } finally {
+      if (mine()) requestRef.current = null;
     }
   };
 
   return (
-    <li data-testid={`command-model-${kind}`} className="px-3 py-2">
+    <li ref={rowRef} data-testid={`command-model-${kind}`} className="px-3 py-2">
       <div className="grid items-start gap-x-3 gap-y-1.5 sm:grid-cols-[minmax(0,14rem)_minmax(0,1fr)]">
         <div className="min-w-0">
           <div className="flex items-center gap-1.5">
@@ -113,9 +126,9 @@ function KindRow({ kind, resolved, ready }: { kind: CommandKind; resolved: Resol
               type="button"
               data-testid={`command-model-${kind}-try`}
               aria-label={`Try the ${name.toLowerCase()} model`}
-              disabled={tried?.state === 'running'}
+              aria-disabled={tried?.state === 'running'}
               onClick={() => void tryIt(choice)}
-              className={`btn-glass ${SMALL}`}
+              className={`btn-glass aria-disabled:opacity-45 ${SMALL}`}
             >
               {tried?.state === 'running' ? 'Asking…' : 'Try it'}
             </button>
@@ -125,13 +138,25 @@ function KindRow({ kind, resolved, ready }: { kind: CommandKind; resolved: Resol
         )}
       </div>
 
+      {!choice && source === 'unavailable' && (
+        <p data-testid={`command-model-${kind}-note`} className="mt-1 text-[12px] text-ink-soft">
+          The model you picked needs a subscription that isn't connected right now, so Oasis is using its built-in answers. Your pick comes back when it does.
+        </p>
+      )}
+
       {choice && source === 'unavailable' && (
         <p className="mt-1 text-[12px] text-ink-soft">
           The model you picked isn't available right now, so Oasis is using this one. Your pick comes back when it does.
         </p>
       )}
       {choice && source === 'chosen' && (
-        <button type="button" onClick={() => setChoice(kind, null)} className="mt-1 cursor-pointer text-[11px] text-ink-soft underline underline-offset-2 hover:text-ink pointer-coarse:min-h-10">
+        <button
+          type="button"
+          onClick={() => {
+            setChoice(kind, null);
+            rowRef.current?.querySelector('button')?.focus(); // this link is about to go, so hand focus to the picker
+          }}
+          className="mt-1 cursor-pointer text-[11px] text-ink-soft underline underline-offset-2 hover:text-ink pointer-coarse:min-h-10">
           Use the suggestion instead
         </button>
       )}

@@ -50,9 +50,28 @@ test.describe('AI models screen', () => {
       await expect(dialog.getByRole('button', { name: tab, exact: true })).toBeVisible();
     }
     await expect(dialog.getByTestId('pool-example-chip')).toHaveCount(6);
-    await dialog.getByRole('button', { name: 'Diagnostics', exact: true }).click();
-    await dialog.getByRole('button', { name: 'Routing steps', exact: true }).click();
-    await dialog.getByRole('button', { name: 'Priorities', exact: true }).click();
+    await expect(dialog.getByText('Made-up usage, not real numbers')).toHaveCount(6);
+
+    // An account added here is marked too, and a key is only called saved when it was. A browser can't save one.
+    await dialog.getByPlaceholder('API key (optional)').fill('not-a-real-key');
+    await dialog.getByRole('button', { name: 'Add Account' }).click();
+    await expect(dialog.getByText('the key was not saved')).toBeVisible();
+    await expect(dialog.getByTestId('pool-example-chip').filter({ hasText: 'Added here' })).toHaveCount(1);
+    await expect(dialog.getByText('Made-up usage, not real numbers')).toHaveCount(7);
+
+    // Plain words in every tab: none of the shorthand the app uses inside.
+    // (The tier chips on a routed request are another task's to rename, so they are left out here.)
+    const shorthand = /DAG|_dag|LOD|ACP|BYOS|0700|obk1|fillFirst|—/;
+    for (const tab of ['Example accounts', 'Priorities', 'Routing steps', 'Diagnostics']) {
+      await dialog.getByRole('button', { name: tab, exact: true }).click();
+      if (tab === 'Routing steps') {
+        await dialog.getByRole('button', { name: 'Run a sample request' }).click();
+        await expect(dialog.getByText('Recent requests, step by step (1)')).toBeVisible();
+      }
+      const text = await dialog.getByTestId('ai-models-advanced').innerText();
+      expect(text, tab).not.toMatch(shorthand);
+      if (tab !== 'Routing steps') expect(text, tab).not.toMatch(/Tier [0-9XYZ]/);
+    }
 
     await page.keyboard.press('Escape');
     await expect(dialog).toBeHidden();
@@ -75,7 +94,7 @@ test.describe('AI models screen', () => {
         fakeInfo('grok', 'not_installed'),
         fakeInfo('cursor', 'ready', CURSOR),
       ],
-      { catalog: { chatgpt: CHATGPT.map((id) => ({ id, name: id })) }, failing: ['gemini'] },
+      { catalog: { chatgpt: CHATGPT.map((id) => ({ id, name: id })) }, failing: ['gemini', 'claude'] },
     );
     const dialog = await openAiModels(page);
     const row = (id: string) => dialog.getByTestId(`subscription-row-${id}`);
@@ -83,7 +102,12 @@ test.describe('AI models screen', () => {
     await expect(row('cursor')).toContainText('Ready · 60 models');
     await expect(row('grok')).toContainText("Grok isn't on this Mac");
     await expect(row('claude')).toContainText('downloads @agentclientprotocol/claude-agent-acp 0.119.2 from npm (registry.npmjs.org)');
-    await expect(row('claude').getByRole('button', { name: 'Add connector Claude' })).toBeVisible();
+    await expect(row('claude')).not.toContainText('Nothing else');
+    // The download notice stays when the Mac app has its own detail, and after a download that failed.
+    await expect(row('claude')).toContainText('It needs a small connector before Oasis can use it.');
+    await row('claude').getByRole('button', { name: 'Add connector Claude' }).click();
+    await expect(row('claude').getByRole('alert')).toContainText("Couldn't add the connector");
+    await expect(dialog.getByTestId('subscription-note-claude')).toContainText('from npm (registry.npmjs.org)');
     expect(await dialog.locator('.btn-primary').count()).toBeLessThanOrEqual(1);
 
     // A failure is said in plain words, without the provider's own error text.
@@ -119,10 +143,10 @@ test.describe('AI models screen', () => {
 
     await dialog.getByTestId('command-model-utility-effort').selectOption('high');
     await dialog.getByTestId('command-model-utility-try').click();
-    await expect(dialog.getByTestId('command-model-utility-result')).toContainText('Hello! Ready when you are.');
+    await expect(dialog.getByTestId('command-model-utility-result')).toContainText('Hello from claude-opus-5-5.');
     await expect(dialog.getByTestId('command-model-utility-result')).toContainText('First word in 0.4 s');
     expect(await page.evaluate(() => (window as unknown as { __fakeSubscriptionCalls: string[] }).__fakeSubscriptionCalls)).toEqual([
-      'prompt:claude-opus-5-5[context=300k,effort=medium,fast=false]:high',
+      'prompt:claude-opus-5-5:high',
     ]);
 
     // Escape closes the list first, then the screen.
@@ -135,6 +159,81 @@ test.describe('AI models screen', () => {
     const reopened = await openAiModels(page);
     await expect(reopened.getByTestId('command-model-utility-picker')).toContainText('claude-opus-5-5');
     await expect(reopened.getByTestId('command-model-utility-effort')).toHaveValue('high');
+    expect(errors).toEqual([]);
+  });
+
+  test('a reply to "Try it" never shows under a different model', async ({ page }) => {
+    await installFakeSubscriptions(page, [fakeInfo('cursor', 'ready', CURSOR)], { promptMs: 700 });
+    const dialog = await openAiModels(page);
+    const result = dialog.getByTestId('command-model-utility-result');
+
+    await dialog.getByTestId('command-model-utility-try').click(); // asks gemini-4-neon
+    await dialog.getByTestId('command-model-utility-picker').click();
+    await dialog.getByRole('combobox', { name: 'Search everyday models' }).fill('opus-5-6');
+    await page.keyboard.press('Enter');
+    await expect(dialog.getByTestId('command-model-utility-picker')).toContainText('claude-opus-5-6');
+    await page.waitForTimeout(1000); // the first reply has come back by now
+    await expect(result).not.toContainText('Hello');
+    const calls = () => page.evaluate(() => (window as unknown as { __fakeSubscriptionCalls: string[] }).__fakeSubscriptionCalls);
+    expect(await calls()).toEqual(['prompt:gemini-4-neon:', 'cancel:one']);
+
+    await dialog.getByTestId('command-model-utility-try').click();
+    await expect(result).toContainText('Hello from claude-opus-5-6.');
+
+    // Closing the screen stops a test that is still running.
+    await dialog.getByTestId('command-model-voice-try').click();
+    await page.keyboard.press('Escape');
+    await expect(dialog).toBeHidden();
+    expect((await calls()).filter((c) => c.startsWith('cancel'))).toHaveLength(2);
+  });
+
+  test('the keyboard never gets lost: Tab stays inside, Escape always works, focus goes back', async ({ page }) => {
+    await installFakeSubscriptions(
+      page,
+      [fakeInfo('claude', 'available'), fakeInfo('cursor', 'ready', CURSOR)],
+      { slow: { claude: 1500 }, catalog: { claude: [{ id: 'claude-sonnet-5-6', name: 'claude-sonnet-5-6' }] } },
+    );
+    const dialog = await openAiModels(page);
+    const focusInside = () => page.evaluate(() => !!document.activeElement?.closest('[data-testid="ai-models-dialog"]'));
+
+    for (let i = 0; i < 30; i += 1) await page.keyboard.press('Tab');
+    expect(await focusInside()).toBe(true);
+
+    // With the list open, Escape from anywhere in the picker closes the list only.
+    await dialog.getByTestId('command-model-voice-picker').click();
+    await page.keyboard.press('Shift+Tab');
+    await expect(dialog.getByTestId('command-model-voice-picker')).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(dialog.getByRole('listbox')).toBeHidden();
+    await expect(dialog).toBeVisible();
+
+    // A button that turns busy keeps focus, so Escape still closes the screen.
+    const connect = dialog.getByRole('button', { name: 'Connect Claude' });
+    await connect.click();
+    await expect(dialog.getByTestId('subscription-row-claude')).toContainText('Working…');
+    await expect(connect).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(dialog).toBeHidden();
+    // The tools menu closed when it opened this screen, so focus lands on the header button that leads back to it.
+    await expect(page.getByTestId('hud-trip-btn')).toBeFocused();
+  });
+
+  test('a model without a name is left out and nothing breaks', async ({ page }) => {
+    const errors = watchErrors(page);
+    const odd = fakeInfo('chatgpt', 'ready', CHATGPT);
+    odd.models.push({ id: 'nameless' } as never, null as never);
+    await installFakeSubscriptions(page, [odd]);
+    await page.addInitScript(() => localStorage.setItem('oasis-command-models', JSON.stringify({ voice: { subscription: 'claude', modelId: 'claude-haiku-5-5' } })));
+    const dialog = await openAiModels(page);
+    await expect(dialog.getByTestId('subscription-row-chatgpt')).toContainText('Ready · 3 models');
+    await dialog.getByTestId('command-model-reasoning-picker').click();
+    await expect(dialog.getByRole('listbox').getByRole('option')).toHaveCount(3);
+    await page.keyboard.press('Escape');
+    await expect(dialog.getByTestId('command-model-voice')).toContainText("isn't available right now");
+
+    // With nothing connected, a saved pick says why it isn't used.
+    await dialog.getByRole('button', { name: 'Disconnect ChatGPT' }).click();
+    await expect(dialog.getByTestId('command-model-voice-note')).toContainText("isn't connected right now");
     expect(errors).toEqual([]);
   });
 });

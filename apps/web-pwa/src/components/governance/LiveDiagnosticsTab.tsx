@@ -17,30 +17,30 @@ function buildFallbackWebReport(): DesktopHealthReport {
   return {
     mode: 'web-pwa',
     clis: [
-      { provider: 'claude', binary: 'claude', available: false, detail: 'Web/PWA sandbox — uses deterministic / relay pool' },
-      { provider: 'codex', binary: 'codex', available: false, detail: 'Web/PWA sandbox — uses deterministic / relay pool' },
-      { provider: 'antigravity', binary: 'agy', available: false, detail: 'Web/PWA sandbox — uses deterministic / relay pool' },
-      { provider: 'grok', binary: 'grok', available: false, detail: 'Web/PWA sandbox — uses deterministic / relay pool' },
+      { provider: 'claude', binary: 'claude', available: false, detail: 'Not available in a browser, so Oasis uses its built-in answers' },
+      { provider: 'codex', binary: 'codex', available: false, detail: 'Not available in a browser, so Oasis uses its built-in answers' },
+      { provider: 'antigravity', binary: 'agy', available: false, detail: 'Not available in a browser, so Oasis uses its built-in answers' },
+      { provider: 'grok', binary: 'grok', available: false, detail: 'Not available in a browser, so Oasis uses its built-in answers' },
     ],
     ollama: {
       endpoint: 'http://127.0.0.1:11434/v1',
       reachable: false,
-      detail: 'Desktop IPC bridge inactive (PWA browser mode)',
+      detail: 'Only checked in the Oasis Mac app',
     },
     vault: {
-      scheme: 'obk1 (safeStorage envelope)',
+      scheme: 'Nothing is saved in a browser',
       encrypted: false,
-      isolatedPerm: '0700 ~/.oasis/provider-accounts/<16-hex> (ephemeral in browser)',
+      isolatedPerm: 'The Oasis Mac app keeps keys encrypted',
     },
     mcp: {
       toolCount: MCP_TOOL_CATALOG.length,
       windowBridgeMounted: winMcp,
-      loopbackEndpoint: 'window.__OASIS_MCP__ (100% 31-tool parity)',
+      loopbackEndpoint: 'Available in this window',
     },
     duffel: {
       configured: false,
       ok: false,
-      detail: 'LOD 3+ Live Offer Sandbox active (set DUFFEL_ACCESS_TOKEN in Desktop Vault for live GET /air/airlines?limit=1)',
+      detail: 'Showing sample offers. Add a Duffel key in the Oasis Mac app for live ones.',
     },
   };
 }
@@ -74,7 +74,7 @@ export const LiveDiagnosticsTab = React.memo(function LiveDiagnosticsTab() {
               provider: String(c.provider ?? c.id ?? 'cli'),
               binary: String(c.binary ?? c.provider ?? 'cli'),
               available: Boolean(c.available ?? c.installed ?? c.ok),
-              detail: String(c.detail ?? c.version ?? 'Probed via Electron main process'),
+              detail: String(c.detail ?? c.version ?? 'Checked'),
             }))
           : ['claude', 'codex', 'antigravity', 'grok'].map((p) => {
               const entry = (rawClis as Record<string, Record<string, unknown>> | undefined)?.[p];
@@ -82,7 +82,7 @@ export const LiveDiagnosticsTab = React.memo(function LiveDiagnosticsTab() {
                 provider: p,
                 binary: p === 'antigravity' ? 'agy' : p,
                 available: Boolean(entry?.available ?? entry?.installed ?? entry?.ok),
-                detail: String(entry?.detail ?? entry?.version ?? 'Desktop CLI handshake checked'),
+                detail: String(entry?.detail ?? entry?.version ?? 'Checked'),
               };
             });
 
@@ -97,24 +97,24 @@ export const LiveDiagnosticsTab = React.memo(function LiveDiagnosticsTab() {
           ollama: {
             endpoint: String(ollamaObj.endpoint ?? 'http://127.0.0.1:11434/v1'),
             reachable: Boolean(ollamaObj.reachable ?? ollamaObj.healthy ?? ollamaObj.ok),
-            detail: String(ollamaObj.detail ?? 'Local enclave probed'),
+            detail: String(ollamaObj.detail ?? 'Checked'),
           },
           vault: {
-            scheme: String(vaultObj.scheme ?? 'obk1 safeStorage envelope'),
+            scheme: String(vaultObj.scheme ?? 'Encrypted by macOS'),
             encrypted: Boolean(vaultObj.encrypted ?? vaultObj.available ?? true),
-            isolatedPerm: String(vaultObj.isolatedPerm ?? '0700 ~/.oasis/provider-accounts/<16-hex>'),
+            isolatedPerm: String(vaultObj.isolatedPerm ?? 'A private folder for each account'),
           },
           mcp: {
             toolCount: Number(mcpObj.toolCount ?? MCP_TOOL_CATALOG.length),
             windowBridgeMounted: Boolean((window as { __OASIS_MCP__?: unknown }).__OASIS_MCP__),
-            loopbackEndpoint: String(mcpObj.loopbackEndpoint ?? '127.0.0.1 loopback + --mcp-stdio'),
+            loopbackEndpoint: String(mcpObj.loopbackEndpoint ?? 'Available on this Mac only'),
           },
           duffel: {
             configured: Boolean(duffelRaw?.configured),
             ok: Boolean(duffelRaw?.ok),
             detail: duffelRaw?.ok
-              ? `Live Duffel v2 OK (${String(duffelRaw.airlineName ?? duffelRaw.iataCode ?? 'verified')} · ${Number(duffelRaw.latencyMs ?? 0)}ms)`
-              : String(duffelRaw?.error ?? 'DUFFEL_ACCESS_TOKEN not configured (Sandbox Live Offers active)'),
+              ? `Live offers are working (${String(duffelRaw.airlineName ?? duffelRaw.iataCode ?? 'checked')} · ${Number(duffelRaw.latencyMs ?? 0)} ms)`
+              : String(duffelRaw?.error ?? 'No Duffel key yet, so sample offers are shown'),
           },
         });
       } else {
@@ -136,10 +136,10 @@ export const LiveDiagnosticsTab = React.memo(function LiveDiagnosticsTab() {
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
           <span className="rounded-full bg-ink/[0.07] border border-line-strong px-2.5 py-0.5 text-[12px] font-mono-tabular text-ink">
-            Runtime: {report.mode}
+            Running in {report.mode === 'web-pwa' ? 'a browser' : 'the Mac app'}
           </span>
           <span className="text-[12px] text-muted">
-            Skills: {WEB_SKILL_FILE_COUNT} files · MCP: {report.mcp.toolCount} tools
+            {WEB_SKILL_FILE_COUNT} guide files · {report.mcp.toolCount} tools
           </span>
         </div>
         <button
@@ -148,15 +148,15 @@ export const LiveDiagnosticsTab = React.memo(function LiveDiagnosticsTab() {
           className="inline-flex items-center gap-1.5 rounded-full bg-ink/[0.06] hover:bg-ink/10 border border-line-strong px-3 py-1.5 text-[12px] font-semibold text-ink cursor-pointer"
         >
           <RefreshCw className={`h-3.5 w-3.5 ${probing ? 'animate-spin' : ''}`} />
-          Re-Probe Health
+          Check again
         </button>
       </div>
 
-      {/* CLI Handshake Status */}
+      {/* Provider apps on this computer */}
       <div className="rounded-xl bg-surface border border-line p-3.5 space-y-2">
         <div className="text-[12px] font-semibold text-ink flex items-center gap-1.5">
           <Terminal className="h-3.5 w-3.5 text-ink-soft" />
-          BYOS CLI Handshake &amp; 0700 Account Isolation
+          Provider apps on this computer
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
           {report.clis.map((cli) => (
@@ -172,30 +172,30 @@ export const LiveDiagnosticsTab = React.memo(function LiveDiagnosticsTab() {
                   cli.available ? 'bg-emerald-100 text-emerald-800' : 'bg-sunk text-ink-soft'
                 }`}
               >
-                {cli.available ? 'Ready' : 'Fallback'}
+                {cli.available ? 'Ready' : 'Not used'}
               </span>
             </div>
           ))}
         </div>
       </div>
 
-      {/* Ollama, obk1 Vault, and MCP Parity */}
+      {/* Local model, saved keys and tools */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
         <div className="rounded-xl bg-surface border border-line p-3 space-y-1">
           <div className="text-[12px] font-semibold text-ink flex items-center gap-1.5">
             <Server className="h-3.5 w-3.5 text-sky-700" />
-            Ollama Local Enclave
+            A model on this Mac (Ollama)
           </div>
           <div className="font-mono-tabular text-[12px] text-sky-800">{report.ollama.endpoint}</div>
           <div className="text-[12px] text-muted">
-            {report.ollama.reachable ? 'Connected (Local PII Enclave ready)' : report.ollama.detail}
+            {report.ollama.reachable ? 'Connected. Private details can stay on this Mac.' : report.ollama.detail}
           </div>
         </div>
 
         <div className="rounded-xl bg-surface border border-line p-3 space-y-1">
           <div className="text-[12px] font-semibold text-ink flex items-center gap-1.5">
             <Lock className="h-3.5 w-3.5 text-ink-soft" />
-            obk1 Secret Vault
+            Saved keys
           </div>
           <div className="font-mono-tabular text-[12px] text-ink">{report.vault.scheme}</div>
           <div className="text-[12px] text-muted">{report.vault.isolatedPerm}</div>
@@ -204,22 +204,22 @@ export const LiveDiagnosticsTab = React.memo(function LiveDiagnosticsTab() {
         <div className="rounded-xl bg-surface border border-line p-3 space-y-1">
           <div className="text-[12px] font-semibold text-ink flex items-center gap-1.5">
             <CheckCircle2 className="h-3.5 w-3.5 text-emerald-700" />
-            MCP 31-Tool Parity
+            Tools other AI apps can use
           </div>
           <div className="font-mono-tabular text-[12px] text-emerald-800">
-            {report.mcp.toolCount} Canonical Tools
+            {report.mcp.toolCount} tools
           </div>
           <div className="text-[12px] text-muted truncate">
-            {report.mcp.loopbackEndpoint} · {report.mcp.windowBridgeMounted ? 'Mounted' : 'Ready'}
+            {report.mcp.loopbackEndpoint} · {report.mcp.windowBridgeMounted ? 'On' : 'Ready'}
           </div>
         </div>
       </div>
 
-      {/* Live Supplier Gateway (Duffel API v2 Smoke Probe) */}
+      {/* Live flight offers */}
       <div className="rounded-xl bg-surface border border-line px-3.5 py-2.5 flex items-center justify-between gap-2">
         <div className="min-w-0">
           <div className="text-[12px] font-semibold text-ink">
-            Duffel API v2 Live Supplier Smoke Probe <span className="font-mono-tabular text-muted">(GET /air/airlines?limit=1 · LOD 3+ only)</span>
+            Live flight offers (Duffel) <span className="text-muted">(only asked for at the closest zoom)</span>
           </div>
           <div className="text-[12px] text-muted truncate">{report.duffel.detail}</div>
         </div>
@@ -232,7 +232,7 @@ export const LiveDiagnosticsTab = React.memo(function LiveDiagnosticsTab() {
                 : 'bg-ink/[0.07] text-ink'
           }`}
         >
-          {report.duffel.ok ? 'Duffel Live' : report.duffel.configured ? 'Error' : 'Sandbox Ready'}
+          {report.duffel.ok ? 'Live' : report.duffel.configured ? 'Error' : 'Sample offers'}
         </span>
       </div>
     </div>

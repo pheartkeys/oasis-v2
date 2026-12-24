@@ -9,9 +9,11 @@ export const fakeInfo = (
 ): SubscriptionInfo => ({
   id,
   status,
+  connected: status === 'ready',
   models: models.map((m) => ({ id: m, name: m.replace(/\[.*$/, '') })),
   defaultModelId: models[0] ?? null,
-  detail: null,
+  // The Mac app always has something to say about a missing connector.
+  detail: status === 'needs_connector' ? 'It needs a small connector before Oasis can use it.' : null,
   checkedAt: 0,
   ...over,
 });
@@ -21,16 +23,20 @@ export interface FakeSubscriptionsOptions {
   catalog?: Partial<Record<SubscriptionId, SubscriptionModel[]>>;
   /** Subscriptions whose connect, disconnect and connector download fail. */
   failing?: SubscriptionId[];
+  /** How long a subscription takes to answer, in ms (default 250). */
+  slow?: Partial<Record<SubscriptionId, number>>;
+  /** How long a test prompt takes, in ms (default 250). */
+  promptMs?: number;
 }
 
 /** Stands in for the Mac app: puts a pretend `window.oasisDesktop.subscriptions` on the page before it loads. */
 export async function installFakeSubscriptions(page: Page, infos: SubscriptionInfo[], options: FakeSubscriptionsOptions = {}): Promise<void> {
   await page.addInitScript(
-    ({ infos, catalog, failing }) => {
+    ({ infos, catalog, failing, slow, promptMs }) => {
       const state = new Map(infos.map((i) => [i.id, i]));
       const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
       const change = (patch: (id: SubscriptionId) => Partial<SubscriptionInfo>) => async (id: SubscriptionId) => {
-        await wait(250);
+        await wait(slow[id] ?? 250);
         if (failing.includes(id)) throw new Error('pretend failure with /Users/someone/secret-path');
         const next = { ...state.get(id)!, ...patch(id), checkedAt: Date.now() };
         state.set(id, next);
@@ -42,26 +48,31 @@ export async function installFakeSubscriptions(page: Page, infos: SubscriptionIn
         oasisDesktop: {
           subscriptions: {
             list: async () => [...state.values()],
+            refresh: async (id: SubscriptionId) => {
+              await wait(slow[id] ?? 250);
+              return state.get(id)!;
+            },
             connect: change((id) => {
               const models = catalog[id] ?? state.get(id)!.models;
-              return { status: 'ready', models, defaultModelId: models[0]?.id ?? null, detail: null };
+              return { status: 'ready', connected: true, models, defaultModelId: models[0]?.id ?? null, detail: null };
             }),
-            disconnect: change(() => ({ status: 'available', models: [], defaultModelId: null })),
-            installConnector: change(() => ({ status: 'available', connector: undefined })),
+            disconnect: change(() => ({ status: 'available', connected: false, models: [], defaultModelId: null })),
+            installConnector: change(() => ({ status: 'available', connector: undefined, detail: null })),
             efforts: async (_id: SubscriptionId, modelId: string) =>
               /flash|luna|haiku/.test(modelId) ? [] : ['Low', 'Medium', 'High'].map((name) => ({ id: name.toLowerCase(), name })),
             prewarm: async () => {},
-            prompt: async (req: { choice: { modelId: string; effort?: string } }) => {
-              calls.push(`prompt:${req.choice.modelId}:${req.choice.effort ?? ''}`);
-              await wait(250);
-              return { ok: true, text: 'Hello! Ready when you are.', modelId: req.choice.modelId, stopReason: 'end_turn', firstTokenMs: 420, totalMs: 900 };
+            prompt: async (req: { requestId: string; choice: { modelId: string; effort?: string } }) => {
+              const model = req.choice.modelId.replace(/\[.*$/, '');
+              calls.push(`prompt:${model}:${req.choice.effort ?? ''}`);
+              await wait(promptMs);
+              return { ok: true, text: `Hello from ${model}.`, modelId: req.choice.modelId, stopReason: 'end_turn', firstTokenMs: 420, totalMs: 900 };
             },
-            cancel: async () => {},
+            cancel: async (requestId?: string) => void calls.push(`cancel:${requestId ? 'one' : 'all'}`),
             onChunk: () => () => {},
           },
         },
       });
     },
-    { infos, catalog: options.catalog ?? {}, failing: options.failing ?? [] },
+    { infos, catalog: options.catalog ?? {}, failing: options.failing ?? [], slow: options.slow ?? {}, promptMs: options.promptMs ?? 250 },
   );
 }

@@ -14,7 +14,8 @@ import { getSubscriptionsBridge } from '../ai/subscriptionsBridge';
 export { getSubscriptionsBridge };
 
 const STORAGE_KEY = 'oasis-command-models';
-const MAX_ID_LENGTH = 200;
+/** Cursor's model ids carry their settings in brackets, so they run long. */
+const MAX_ID_LENGTH = 300;
 const NEEDS_MAC_APP = 'Connecting needs the Oasis Mac app.';
 
 const isSubscriptionId = (v: unknown): v is SubscriptionId => SUBSCRIPTION_IDS.includes(v as SubscriptionId);
@@ -42,10 +43,18 @@ export function parseSavedChoices(raw: string | null): CommandModelAssignments {
 /** The bridge is our own Mac app, but its lists come from other programs: keep only well-formed entries. */
 function cleanInfos(raw: unknown): SubscriptionInfo[] {
   if (!Array.isArray(raw)) return [];
-  return raw.filter(
-    (info): info is SubscriptionInfo =>
-      !!info && typeof info === 'object' && isSubscriptionId(info.id) && typeof info.status === 'string' && Array.isArray(info.models),
-  );
+  return raw
+    .filter(
+      (info): info is SubscriptionInfo =>
+        !!info && typeof info === 'object' && isSubscriptionId(info.id) && typeof info.status === 'string' && Array.isArray(info.models),
+    )
+    .map((info) => ({
+      ...info,
+      connected: info.connected === true,
+      detail: typeof info.detail === 'string' ? info.detail : null,
+      // One model without a name must not take the screen down with it.
+      models: info.models.filter((m) => !!m && isShortText(m.id) && typeof m.name === 'string' && m.name.length > 0),
+    }));
 }
 
 export type ChoiceSource = 'chosen' | 'suggested' | 'unavailable';
@@ -89,8 +98,13 @@ export interface CommandModelsState {
   /** What the person picked. `null` means "use the suggestion". */
   saved: CommandModelAssignments;
   busy: Partial<Record<SubscriptionId, boolean>>;
+  /** Being looked at again. Its button still works: acting on it wins over the recheck. */
+  checking: Partial<Record<SubscriptionId, boolean>>;
   errors: Partial<Record<SubscriptionId, string>>;
-  refresh: (force?: boolean) => Promise<void>;
+  /** Fills every row with what is known now, then loads each connected subscription on its own. */
+  refresh: () => Promise<void>;
+  /** Looks at one subscription again. */
+  recheck: (id: SubscriptionId) => Promise<void>;
   connect: (id: SubscriptionId) => Promise<void>;
   disconnect: (id: SubscriptionId) => Promise<void>;
   installConnector: (id: SubscriptionId) => Promise<void>;
@@ -98,6 +112,21 @@ export interface CommandModelsState {
 }
 
 export const useCommandModelsStore = create<CommandModelsState>((set, get) => {
+  /**
+   * Answers can arrive in any order. Each subscription has a turn number that moves whenever something starts or
+   * finishes on it, and an answer is only used if the number hasn't moved since its request began.
+   */
+  const turn: Partial<Record<SubscriptionId, number>> = {};
+  const turnOf = (id: SubscriptionId) => turn[id] ?? 0;
+  const nextTurn = (id: SubscriptionId) => (turn[id] = turnOf(id) + 1);
+
+  const put = (info: SubscriptionInfo) =>
+    set((s) => ({
+      subscriptions: s.subscriptions.some((x) => x.id === info.id)
+        ? s.subscriptions.map((x) => (x.id === info.id ? info : x))
+        : [...s.subscriptions, info],
+    }));
+
   /** One subscription at a time: busy while it runs, its fresh state on success, plain words on failure. */
   const act = async (id: SubscriptionId, method: 'connect' | 'disconnect' | 'installConnector', failed: string) => {
     const bridge = getSubscriptionsBridge();
@@ -106,20 +135,37 @@ export const useCommandModelsStore = create<CommandModelsState>((set, get) => {
       return;
     }
     if (get().busy[id]) return;
-    set((s) => ({ busy: { ...s.busy, [id]: true }, errors: { ...s.errors, [id]: undefined } }));
+    nextTurn(id);
+    set((s) => ({ busy: { ...s.busy, [id]: true }, checking: { ...s.checking, [id]: false }, errors: { ...s.errors, [id]: undefined } }));
     try {
       const [info] = cleanInfos([await bridge[method](id)]);
       if (!info) throw new Error('bad answer');
-      set((s) => ({
-        subscriptions: s.subscriptions.some((x) => x.id === id)
-          ? s.subscriptions.map((x) => (x.id === id ? info : x))
-          : [...s.subscriptions, info],
-      }));
+      put(info);
     } catch {
       // The provider's own error text can hold paths and account details, so it is never shown or logged.
       set((s) => ({ errors: { ...s.errors, [id]: failed } }));
     } finally {
+      nextTurn(id);
       set((s) => ({ busy: { ...s.busy, [id]: false } }));
+    }
+  };
+
+  const recheck = async (id: SubscriptionId) => {
+    const bridge = getSubscriptionsBridge();
+    if (!bridge || get().busy[id]) return;
+    const mine = nextTurn(id);
+    set((s) => ({ checking: { ...s.checking, [id]: true } }));
+    try {
+      const [info] = cleanInfos([await bridge.refresh(id)]);
+      if (info && turnOf(id) === mine) put(info);
+    } catch {
+      /* the row keeps what it showed; its own button is the way to try again */
+    } finally {
+      // If something newer started on this subscription, the mark is its to clear.
+      if (turnOf(id) === mine) {
+        nextTurn(id);
+        set((s) => ({ checking: { ...s.checking, [id]: false } }));
+      }
     }
   };
 
@@ -129,18 +175,37 @@ export const useCommandModelsStore = create<CommandModelsState>((set, get) => {
     listError: null,
     saved: readSaved(),
     busy: {},
+    checking: {},
     errors: {},
 
-    refresh: async (force) => {
+    refresh: async () => {
       const bridge = getSubscriptionsBridge();
       if (!bridge) return;
+      const asked = { ...turn };
+      let listed: SubscriptionInfo[];
       try {
-        const subscriptions = cleanInfos(await bridge.list(force));
-        set({ subscriptions, loaded: true, listError: null });
+        listed = cleanInfos(await bridge.list());
       } catch {
         set({ listError: "Couldn't check your subscriptions. Try again in a moment." });
+        return;
       }
+      // Rows the person acted on while we waited keep their newer state.
+      const fresh = listed.filter((info) => (asked[info.id] ?? 0) === turnOf(info.id));
+      set((s) => ({
+        subscriptions: SUBSCRIPTION_IDS.flatMap((id) => {
+          const had = s.subscriptions.find((i) => i.id === id);
+          const now = fresh.find((i) => i.id === id);
+          // "Connected, still loading" must not blank a row whose models we already hold; its recheck follows.
+          const stillLoading = now?.connected && now.models.length === 0 && had?.status === 'ready';
+          return (stillLoading ? had : now) ?? had ?? [];
+        }),
+        loaded: true,
+        listError: null,
+      }));
+      await Promise.all(fresh.filter((info) => info.connected).map((info) => recheck(info.id)));
     },
+
+    recheck,
 
     connect: (id) => act(id, 'connect', "Couldn't connect. Check you're signed in to its app, then try again."),
     disconnect: (id) => act(id, 'disconnect', "Couldn't disconnect. Try again."),
@@ -164,5 +229,6 @@ export function getChoice(kind: CommandKind): CommandModelChoice | null {
   return resolveChoices(subscriptions, saved)[kind].choice;
 }
 
-// The list is a cheap check in the Mac app, so commands have their models before this screen is ever opened.
+// Asked once at start, so commands have their models before this screen is ever opened. Each connected
+// subscription loads on its own, and `getChoice` can use one as soon as that one has answered.
 if (getSubscriptionsBridge()) void useCommandModelsStore.getState().refresh();

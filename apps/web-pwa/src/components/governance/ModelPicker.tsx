@@ -62,10 +62,8 @@ export function ModelPicker({ label, subscriptions, value, onPick, testId }: Mod
     else if (e.key === 'Home') setActive(0);
     else if (e.key === 'End') setActive(last);
     else if (e.key === 'Enter' && flat[active]) pick(flat[active]);
-    else if (e.key === 'Escape') close(true);
     else return;
     e.preventDefault();
-    e.stopPropagation(); // Escape closes the list, not the whole screen.
   };
 
   let index = -1;
@@ -73,6 +71,13 @@ export function ModelPicker({ label, subscriptions, value, onPick, testId }: Mod
     // `contents`: the button sits in the caller's row and the open list takes a full line under it.
     <div
       className="contents"
+      // Wherever focus is in the picker, Escape closes the list and not the whole screen.
+      onKeyDown={(e) => {
+        if (e.key !== 'Escape' || !open) return;
+        e.preventDefault();
+        e.stopPropagation();
+        close(true);
+      }}
       onBlur={(e) => {
         if (!e.currentTarget.contains(e.relatedTarget)) setOpen(false);
       }}
