@@ -75,7 +75,7 @@ export const NowLockedBar = React.memo(function NowLockedBar() {
         swipeStartX.current = null;
         if (Math.abs(dx) > 42) stepNowLocked(dx < 0 ? 1 : -1, total);
       }}
-      className="fixed bottom-[5.75rem] left-1/2 -translate-x-1/2 z-35 w-[min(95vw,560px)] rounded-2xl bg-surface backdrop-blur-2xl border border-line-strong p-3 shadow-panel text-[13px]"
+      className="fixed bottom-[5.75rem] left-1/2 -translate-x-1/2 z-35 w-[min(95vw,560px)] rounded-2xl smoke p-3 text-[13px]"
     >
       <div className="flex items-center justify-between gap-2">
         <button type="button" aria-label="Previous segment" onClick={() => stepNowLocked(-1, total)}
@@ -102,10 +102,10 @@ export const NowLockedBar = React.memo(function NowLockedBar() {
 
       <div className="mt-2.5 flex items-center justify-between gap-2 border-t border-line pt-2">
         <button type="button" data-testid="now-locked-expand-pass" onClick={() => setExpanded((v) => !v)}
-          className="btn-primary flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl py-1.5 text-[12px] cursor-pointer"
+          className="btn-primary flex-1 inline-flex items-center justify-center gap-1.5 rounded-full py-1.5 text-[12px] cursor-pointer"
         ><QrCode className="h-3.5 w-3.5" /> {expanded ? 'Hide pass and cards' : 'Show pass, taxi and allergy cards'}</button>
         <button type="button" onClick={() => setNowLocked(false)}
-          className="inline-flex items-center gap-1 rounded-xl bg-ink/[0.06] hover:bg-ink/10 px-3 py-1.5 text-[12px] text-ink cursor-pointer"
+          className="inline-flex items-center gap-1 rounded-full bg-ink/[0.06] hover:bg-ink/10 px-3 py-1.5 text-[12px] text-ink cursor-pointer"
         ><Unlock className="h-3.5 w-3.5" /> Show everything</button>
       </div>
 

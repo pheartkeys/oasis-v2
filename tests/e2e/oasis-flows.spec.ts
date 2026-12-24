@@ -23,7 +23,7 @@ test.describe('Oasis v2.0 — Desktop Web, Mobile PWA Offline & Electron E2E Flo
     await expect(page.locator('[data-testid="spatial-world"] > [data-item-id]').first()).toBeVisible();
 
     // 1. Multi-trip switch (<16ms hot LRU via Cmd+2 -> Cmd+1)
-    const switcher = page.getByTestId('workspace-switcher-btn');
+    const switcher = page.getByTestId('hud-trip-btn');
     const initialTripLabel = await switcher.innerText();
     await page.keyboard.press('Meta+2');
     await page.waitForTimeout(120);

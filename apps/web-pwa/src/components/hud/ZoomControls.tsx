@@ -22,7 +22,7 @@ export const ZoomControls = React.memo(function ZoomControls({ onStepZoom, onRes
     <div
       role="group"
       aria-label="Zoom"
-      className="on-photo smoke dock-right fixed bottom-(--zoom-y) z-[28] flex items-center rounded-full p-0.5"
+      className="smoke dock-right fixed bottom-(--zoom-y) z-[28] flex items-center rounded-full p-0.5"
     >
       <button type="button" aria-label="Zoom out one LOD step" title="Zoom out ( [ )" onClick={() => onStepZoom(-1)} className={BUTTON}>
         <Minus className="h-4 w-4" />

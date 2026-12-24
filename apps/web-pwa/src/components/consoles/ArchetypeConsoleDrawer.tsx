@@ -40,7 +40,7 @@ export const ArchetypeConsoleDrawer = React.memo(function ArchetypeConsoleDrawer
       aria-label={config.consoleTitle}
       data-testid="archetype-console-drawer"
       data-scroll-isolated="true"
-      className="fixed top-(--hud-top) right-3 bottom-4 z-40 w-full max-w-[475px] flex flex-col overflow-hidden rounded-[22px] bg-surface backdrop-blur-2xl border border-line shadow-panel text-[13px] text-ink"
+      className="fixed top-(--hud-top) right-2 bottom-13 z-40 w-full max-w-[475px] flex flex-col overflow-hidden rounded-3xl smoke text-[13px] text-ink"
     >
       <div className="flex items-start justify-between gap-2 border-b border-line px-4 py-3">
         <div className="min-w-0">
@@ -84,13 +84,13 @@ export const ArchetypeConsoleDrawer = React.memo(function ArchetypeConsoleDrawer
               {portfolioClients.length} active client itineraries · {autopilotActions.length} Rule 4 Supervised Autopilot actions staged.
             </p>
             <div className="grid grid-cols-1 gap-2 pt-1">
-              <button type="button" onClick={() => openAdvisorView('closing_room')} className="btn-primary inline-flex items-center justify-center gap-1.5 rounded-xl py-2 text-[13px] cursor-pointer">
+              <button type="button" onClick={() => openAdvisorView('closing_room')} className="btn-primary inline-flex items-center justify-center gap-1.5 rounded-full py-2 text-[13px] cursor-pointer">
                 <Eye className="h-3.5 w-3.5" /> Open Advisor Closing Room
               </button>
-              <button type="button" onClick={() => openAdvisorView('mission_control')} className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-sky-100 hover:bg-sky-200 border border-sky-300 py-2 text-[13px] font-semibold text-sky-800 cursor-pointer">
+              <button type="button" onClick={() => openAdvisorView('mission_control')} className="inline-flex items-center justify-center gap-1.5 rounded-full bg-sky-100 hover:bg-sky-200 border border-sky-300 py-2 text-[13px] font-semibold text-sky-800 cursor-pointer">
                 <ShieldCheck className="h-3.5 w-3.5" /> Open Mission Control ({portfolioClients.length})
               </button>
-              <button type="button" onClick={() => { setAdvisorLedgerOpen(true); setRoleConsoleOpen(false); }} className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-emerald-100 hover:bg-emerald-200 border border-emerald-300 py-2 text-[13px] font-semibold text-emerald-800 cursor-pointer">
+              <button type="button" onClick={() => { setAdvisorLedgerOpen(true); setRoleConsoleOpen(false); }} className="inline-flex items-center justify-center gap-1.5 rounded-full bg-emerald-100 hover:bg-emerald-200 border border-emerald-300 py-2 text-[13px] font-semibold text-emerald-800 cursor-pointer">
                 <Receipt className="h-3.5 w-3.5" /> Open Commission &amp; Split Ledger
               </button>
             </div>

@@ -60,7 +60,7 @@ export const ThreadDropDock = React.memo(function ThreadDropDock() {
       aria-label="Thread Drop Dock"
       data-testid="thread-drop-dock"
       data-scroll-isolated="true"
-      className="on-photo smoke fixed bottom-24 left-1/2 -translate-x-1/2 z-45 w-[min(96vw,900px)] rounded-[22px] px-3.5 py-2.5 shadow-panel transition-all duration-150"
+      className="smoke fixed bottom-24 left-1/2 -translate-x-1/2 z-45 w-[min(96vw,900px)] rounded-3xl px-3.5 py-2.5 transition-all duration-150"
     >
       <div className="mb-2 flex items-center justify-between gap-2 text-[12px]">
         <span className="inline-flex items-center gap-1.5 font-semibold text-ink">

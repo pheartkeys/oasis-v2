@@ -111,7 +111,7 @@ export const AdvisorLedgerModal = React.memo(function AdvisorLedgerModal() {
       onClick={() => setAdvisorLedgerOpen(false)} className="fixed inset-0 z-50 flex items-center justify-center bg-ink/35 backdrop-blur-sm p-4"
     >
       <div data-scroll-isolated="true" onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-[940px] max-h-[88vh] flex flex-col overflow-hidden rounded-[22px] bg-surface backdrop-blur-2xl border border-line shadow-panel text-[13px] text-ink"
+        className="w-full max-w-[940px] max-h-[88vh] flex flex-col overflow-hidden rounded-3xl smoke text-[13px] text-ink"
       >
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-5 py-3.5">
           <div className="flex items-center gap-2">
@@ -125,7 +125,7 @@ export const AdvisorLedgerModal = React.memo(function AdvisorLedgerModal() {
             <div className="flex rounded-xl bg-surface border border-line p-0.5 text-[12px]">
               {([80, 90] as const).map((pct) => (
                 <button key={pct} type="button" data-testid={`split-${pct}-btn`} onClick={() => setHostSplitPercent(pct)}
-                  className={`rounded-lg px-2.5 py-1 font-mono-tabular font-semibold cursor-pointer ${hostSplitPercent === pct ? 'bg-on text-on-ink' : 'text-ink-soft hover:text-ink'}`}>
+                  className={`rounded-full px-2.5 py-1 font-mono-tabular font-semibold cursor-pointer ${hostSplitPercent === pct ? 'bg-on text-on-ink' : 'text-ink-soft hover:text-ink'}`}>
                   {pct}/{100 - pct} Split
                 </button>
               ))}
@@ -175,7 +175,7 @@ export const AdvisorLedgerModal = React.memo(function AdvisorLedgerModal() {
                     <td className="px-3 py-2 text-right font-mono-tabular text-ink">${li.advisorNetUsd.toLocaleString()}</td>
                     <td className="px-3 py-2 text-right">
                       <button type="button" onClick={() => toggleCommissionReceived(li.segmentId)}
-                        className={`rounded-lg px-2 py-0.5 text-[12px] font-semibold cursor-pointer ${li.status === 'received' ? 'bg-emerald-100 text-emerald-800 border border-emerald-300' : 'bg-ink/[0.06] hover:bg-ink/10 text-ink border border-line'}`}>
+                        className={`rounded-full px-2 py-0.5 text-[12px] font-semibold cursor-pointer ${li.status === 'received' ? 'bg-emerald-100 text-emerald-800 border border-emerald-300' : 'bg-ink/[0.06] hover:bg-ink/10 text-ink border border-line'}`}>
                         {li.status === 'received' ? 'Received' : 'Mark Received'}
                       </button>
                     </td>

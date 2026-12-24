@@ -131,7 +131,7 @@ export const VoiceHuddleBar = React.memo(function VoiceHuddleBar() {
     <section
       aria-label="Talk to Oasis"
       data-testid="voice-huddle-bar"
-      className="on-photo smoke dock-center fixed bottom-28 z-[45] w-[min(calc(100vw-1rem),400px)] space-y-3 rounded-[22px] p-4 text-[13px]"
+      className="smoke dock-center fixed bottom-28 z-[45] w-[min(calc(100vw-1rem),400px)] space-y-3 rounded-3xl p-4 text-[13px]"
     >
       <div className="flex items-start gap-3">
         <button

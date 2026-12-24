@@ -35,9 +35,9 @@ export const XAxisRuler = React.memo(function XAxisRuler() {
   return (
     <div
       data-testid="x-axis-ruler"
-      className="fixed inset-x-0 bottom-0 z-[26] flex h-9 items-center gap-2 border-t border-line bg-surface px-2"
+      className="smoke fixed inset-x-2 bottom-2 z-[26] flex h-9 items-center gap-1.5 rounded-full px-1"
     >
-      <label className="relative flex h-7 items-center gap-1 rounded-lg px-2 text-[13px] hover:bg-sunk focus-within:bg-sunk">
+      <label className="relative flex h-7 items-center gap-1 rounded-full px-2 text-[13px] hover:bg-surface focus-within:bg-surface">
         <ArrowRight className="h-3.5 w-3.5 text-muted" />
         <select
           data-testid="x-axis-ruler-select"
@@ -63,8 +63,8 @@ export const XAxisRuler = React.memo(function XAxisRuler() {
         aria-pressed={effectiveCostMode}
         onClick={() => applyUnifiedAxisSelection({ effectiveCostMode: !effectiveCostMode })}
         title="What you pay after points, credits and perks"
-        className={`h-7 whitespace-nowrap rounded-lg px-2.5 text-[13px] font-medium cursor-pointer ${
-          effectiveCostMode ? 'bg-emerald-100 text-emerald-900' : 'bg-sunk text-ink-soft hover:bg-line'
+        className={`h-7 whitespace-nowrap rounded-full px-2.5 text-[13px] font-medium cursor-pointer ${
+          effectiveCostMode ? 'bg-on text-on-ink' : 'btn-glass'
         }`}
       >
         {effectiveCostMode ? 'Effective Cost: ON' : 'Effective Cost'}
@@ -74,7 +74,7 @@ export const XAxisRuler = React.memo(function XAxisRuler() {
         {ticks.map((tick) => (
           <span
             key={`x-tick-${tick.index}`}
-            style={{ left: `${tick.fraction * 100}%` }}
+            style={{ left: `calc(${tick.fraction * viewportWidth}px - 0.5rem - 1px)` }}
             className="absolute top-0 -translate-x-1/2 whitespace-nowrap border-t-[3px] border-ink/50 pt-1.5"
           >
             {tick.label}

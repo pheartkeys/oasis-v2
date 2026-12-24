@@ -110,7 +110,7 @@ export const ConnectorsPluginsMcpTab = React.memo(function ConnectorsPluginsMcpT
         )}
 
         <button type="submit" data-testid="mcp-add-server-btn"
-          className="btn-primary inline-flex items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-[13px] cursor-pointer"
+          className="btn-primary inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[13px] cursor-pointer"
         >
           <Plus className="h-3.5 w-3.5" /> Register External MCP Server
         </button>
@@ -144,19 +144,19 @@ export const ConnectorsPluginsMcpTab = React.memo(function ConnectorsPluginsMcpT
               <div className="flex items-center gap-1.5 shrink-0">
                 <button type="button" data-testid={`mcp-probe-${srv.id}`} disabled={probingId === srv.id}
                   onClick={() => void handleProbe(srv.id)}
-                  className="inline-flex items-center gap-1 rounded-lg bg-sky-100 hover:bg-sky-200 border border-sky-300 px-2.5 py-1 text-[12px] font-semibold text-sky-800 cursor-pointer disabled:opacity-50"
+                  className="inline-flex items-center gap-1 rounded-full bg-sky-100 hover:bg-sky-200 border border-sky-300 px-2.5 py-1 text-[12px] font-semibold text-sky-800 cursor-pointer disabled:opacity-50"
                 >
                   <Activity className="h-3 w-3" /> {probingId === srv.id ? 'Probing...' : 'Health Probe'}
                 </button>
                 <button type="button" data-testid={`mcp-toggle-${srv.id}`} onClick={() => toggleMcpServer(srv.id)}
-                  className={`rounded-lg px-2.5 py-1 text-[12px] font-semibold cursor-pointer ${
+                  className={`rounded-full px-2.5 py-1 text-[12px] font-semibold cursor-pointer ${
                     srv.enabled ? 'bg-emerald-100 text-emerald-800 border border-emerald-300' : 'bg-ink/[0.06] text-ink-soft border border-line'
                   }`}
                 >
                   {srv.enabled ? 'Enabled' : 'Disabled'}
                 </button>
                 <button type="button" aria-label={`Remove ${srv.name}`} onClick={() => removeMcpServer(srv.id)}
-                  className="rounded-lg bg-sunk hover:bg-rose-100 p-1.5 text-muted hover:text-rose-800 cursor-pointer"
+                  className="rounded-full bg-sunk hover:bg-rose-100 p-1.5 text-muted hover:text-rose-800 cursor-pointer"
                 >
                   <Trash2 className="h-3.5 w-3.5" />
                 </button>

@@ -125,7 +125,7 @@ export const ExportTripModal = React.memo(function ExportTripModal() {
       onClick={() => setExportModalOpen(false)} className="fixed inset-0 z-50 flex items-center justify-center bg-ink/35 backdrop-blur-sm p-4"
     >
       <div data-scroll-isolated="true" onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-[880px] max-h-[86vh] flex flex-col overflow-hidden rounded-[22px] bg-surface backdrop-blur-2xl border border-line shadow-panel text-[13px] text-ink"
+        className="w-full max-w-[880px] max-h-[86vh] flex flex-col overflow-hidden rounded-3xl smoke text-[13px] text-ink"
       >
         <div className="flex items-center justify-between border-b border-line px-5 py-3.5">
           <span className="font-semibold text-[14px] flex items-center gap-2"><Share2 className="h-4 w-4 text-ink-soft" /> Outbound Artifact Publishers · {rt.title}</span>

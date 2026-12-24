@@ -96,7 +96,7 @@ export const CartridgeStudioPanel = React.memo(function CartridgeStudioPanel() {
           {allCartridges.map((c) => <option key={c.overlayId} value={c.overlayId}>{c.brandName} ({c.overlayId})</option>)}
         </select>
         <button type="button" data-testid="studio-clone-btn" onClick={handleClone}
-          className="inline-flex items-center gap-1 rounded-lg bg-ink/[0.06] hover:bg-ink/10 border border-line-strong px-2.5 py-1 text-[12px] font-semibold text-ink cursor-pointer"
+          className="inline-flex items-center gap-1 rounded-full bg-ink/[0.06] hover:bg-ink/10 border border-line-strong px-2.5 py-1 text-[12px] font-semibold text-ink cursor-pointer"
         ><Copy className="h-3 w-3 text-ink" /> Clone Draft</button>
       </div>
 
@@ -168,10 +168,10 @@ export const CartridgeStudioPanel = React.memo(function CartridgeStudioPanel() {
 
       <div className="flex flex-wrap items-center gap-2">
         <button type="button" data-testid="studio-save-btn" disabled={!validation.valid} onClick={handleSave}
-          className="btn-primary flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl py-1.5 text-[12px] font-bold cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
+          className="btn-primary flex-1 inline-flex items-center justify-center gap-1.5 rounded-full py-1.5 text-[12px] font-bold cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
         ><Save className="h-3.5 w-3.5" /> Save Custom Cartridge</button>
         <button type="button" onClick={() => { if (!showJson) setJsonText(JSON.stringify(draft, null, 2)); setShowJson((v) => !v); setFeedback(null); }}
-          className="inline-flex items-center gap-1 rounded-xl bg-ink/[0.06] hover:bg-ink/10 border border-line-strong px-3 py-1.5 text-[12px] font-semibold text-ink cursor-pointer"
+          className="inline-flex items-center gap-1 rounded-full bg-ink/[0.06] hover:bg-ink/10 border border-line-strong px-3 py-1.5 text-[12px] font-semibold text-ink cursor-pointer"
         ><Code2 className="h-3.5 w-3.5 text-sky-800" /> {showJson ? 'Hide JSON' : 'Export / Import JSON'}</button>
       </div>
 
@@ -180,7 +180,7 @@ export const CartridgeStudioPanel = React.memo(function CartridgeStudioPanel() {
           <textarea data-testid="studio-export-json" rows={7} value={jsonText} onChange={(e) => setJsonText(e.target.value)}
             className="w-full rounded-lg bg-surface border border-line-strong p-2 font-mono-tabular text-[11px] text-ink outline-none" />
           <button type="button" onClick={handleImportJson}
-            className="rounded-lg bg-sky-100 hover:bg-sky-200 border border-sky-300 px-2.5 py-1 text-[11px] font-semibold text-sky-800 cursor-pointer"
+            className="rounded-full bg-sky-100 hover:bg-sky-200 border border-sky-300 px-2.5 py-1 text-[11px] font-semibold text-sky-800 cursor-pointer"
           >Apply Imported JSON</button>
         </div>
       )}

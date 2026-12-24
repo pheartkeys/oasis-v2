@@ -164,7 +164,7 @@ export const ShareDropOverlay = React.memo(function ShareDropOverlay() {
       aria-label="Omnichannel Drop Target"
       className="pointer-events-none fixed inset-0 z-50 flex items-center justify-center bg-ink/35 backdrop-blur-sm p-6"
     >
-      <div className="oasis-glass rounded-[24px] border-2 border-dashed border-ink/50 px-10 py-8 text-center max-w-lg space-y-2.5">
+      <div className="smoke rounded-3xl border-2 border-dashed border-ink/50 px-10 py-8 text-center max-w-lg space-y-2.5">
         <FileDown className="h-9 w-9 text-ink-soft mx-auto" />
         <div className="text-[18px] font-bold text-ink">
           Drop Media, Link, PNR, or .ics into Oasis

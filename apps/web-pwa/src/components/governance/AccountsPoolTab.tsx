@@ -157,7 +157,7 @@ export const AccountsPoolTab = React.memo(function AccountsPoolTab() {
                   type="button"
                   aria-label={`Remove ${acc.label}`}
                   onClick={() => removePoolAccount(acc.accountId)}
-                  className="rounded-lg bg-ink/[0.06] hover:bg-rose-100 p-1.5 text-ink-soft hover:text-rose-800 cursor-pointer"
+                  className="rounded-full bg-ink/[0.06] hover:bg-rose-100 p-1.5 text-ink-soft hover:text-rose-800 cursor-pointer"
                 >
                   <Trash2 className="h-3.5 w-3.5" />
                 </button>
@@ -216,7 +216,7 @@ export const AccountsPoolTab = React.memo(function AccountsPoolTab() {
           <span className="text-[12px] text-emerald-800 truncate">{vaultSavedNotice ?? ''}</span>
           <button
             type="submit"
-            className="btn-primary inline-flex items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-[13px] cursor-pointer shrink-0"
+            className="btn-primary inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[13px] cursor-pointer shrink-0"
           >
             <Plus className="h-3.5 w-3.5" />
             Add Account

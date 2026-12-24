@@ -98,8 +98,8 @@ export const CardLod3Workbench = React.memo(function CardLod3Workbench({
     baseRate + (activeTier?.priceDelta ?? 0) + (refundable ? Math.round(baseRate * 0.06) : 0),
   );
 
-  const glass = 'photo-glass rounded-[18px] p-4';
-  const nav = 'on-photo smoke fixed top-1/2 z-50 hidden h-11 -translate-y-1/2 items-center gap-1.5 rounded-full px-3 text-[13px] text-ink hover:border-line-strong cursor-pointer xl:flex';
+  const glass = 'photo-glass rounded-3xl p-4';
+  const nav = 'smoke fixed top-1/2 z-50 hidden h-11 -translate-y-1/2 items-center gap-1.5 rounded-full px-3 text-[13px] text-ink hover:border-line-strong cursor-pointer xl:flex';
 
   return (
     <div
@@ -144,7 +144,7 @@ export const CardLod3Workbench = React.memo(function CardLod3Workbench({
         data-scroll-isolated="true"
         onClick={(e) => e.stopPropagation()}
         style={cardTint(item.vertical)}
-        className="on-photo photo-card relative isolate flex max-h-full w-full max-w-[max(1180px,62vw)] flex-col overflow-hidden rounded-[26px] lg:h-full lg:max-h-[max(52rem,78vh)]"
+        className="on-photo photo-card relative isolate flex max-h-full w-full max-w-[max(1180px,62vw)] flex-col overflow-hidden rounded-3xl lg:h-full lg:max-h-[max(52rem,78vh)]"
       >
         <DecodedGlassImage
           src={item.galleryUrls[photoIdx] ?? item.imageUrl}
@@ -221,7 +221,7 @@ export const CardLod3Workbench = React.memo(function CardLod3Workbench({
 
           {/* PANELS: separate sheets of glass inside the card's edge. The stack scrolls; total and actions stay put. */}
           <div className="flex min-h-0 flex-col gap-2.5 p-3 lg:pl-0">
-            <div className={`quiet-scroll flex flex-col gap-2.5 rounded-[18px] lg:min-h-0 lg:flex-1 lg:overflow-y-auto ${onTrip ? '*:order-2' : ''}`}>
+            <div className={`quiet-scroll flex flex-col gap-2.5 rounded-3xl lg:min-h-0 lg:flex-1 lg:overflow-y-auto ${onTrip ? '*:order-2' : ''}`}>
               <section aria-label="Your stay" className={`${glass} order-none! space-y-3`}>
                 <p className="flex flex-wrap items-baseline gap-x-2 text-[13px] text-muted">
                   From
@@ -315,7 +315,7 @@ export const CardLod3Workbench = React.memo(function CardLod3Workbench({
               <CardCommentsBridgePanel item={item} />
             </div>
 
-            <div className="photo-glass sticky z-10 shrink-0 space-y-2.5 rounded-[18px] p-3.5 max-lg:bottom-0 max-lg:-mx-3 max-lg:-mb-3 max-lg:rounded-b-none lg:static">
+            <div className="photo-glass sticky z-10 shrink-0 space-y-2.5 rounded-3xl p-3.5 max-lg:bottom-0 max-lg:-mx-3 max-lg:-mb-3 max-lg:rounded-b-none lg:static">
               <div className="flex items-baseline justify-between px-0.5">
                 <span className="text-[13px] text-muted">{effectiveCostMode ? 'Total after perks' : 'Total'}</span>
                 <span className="font-mono-tabular text-[22px] font-semibold leading-none text-ink">${computedTotal.toLocaleString()}</span>

@@ -140,7 +140,7 @@ export const VaultCardsTab = React.memo(function VaultCardsTab({ items }: VaultC
             type="submit"
             disabled={busy}
             data-testid="vault-card-add-btn"
-            className="inline-flex items-center gap-1 btn-primary rounded-xl px-3.5 py-1.5 text-[13px] font-semibold cursor-pointer disabled:opacity-50"
+            className="inline-flex items-center gap-1 btn-primary rounded-full px-3.5 py-1.5 text-[13px] font-semibold cursor-pointer disabled:opacity-50"
           >
             <Plus className="h-3.5 w-3.5" /> Tokenize &amp; Save
           </button>
@@ -195,7 +195,7 @@ export const VaultCardsTab = React.memo(function VaultCardsTab({ items }: VaultC
                 type="button"
                 aria-label={`Delete ${card.nickname}`}
                 onClick={() => deleteVaultItem(card.id)}
-                className="rounded-lg bg-sunk hover:bg-rose-100 p-1.5 text-muted hover:text-rose-800 cursor-pointer"
+                className="rounded-full bg-sunk hover:bg-rose-100 p-1.5 text-muted hover:text-rose-800 cursor-pointer"
               >
                 <Trash2 className="h-3.5 w-3.5" />
               </button>

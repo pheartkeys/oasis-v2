@@ -221,7 +221,7 @@ export const SpatialMinimap = React.memo(function SpatialMinimap({
       data-testid="spatial-minimap"
       data-trip-id={activeTripId}
       data-scroll-isolated="true"
-      className="on-photo smoke dock-right fixed bottom-[calc(var(--zoom-y)+3rem)] z-[28] space-y-1.5 rounded-2xl p-2"
+      className="smoke dock-right fixed bottom-[calc(var(--zoom-y)+3rem)] z-[28] space-y-1.5 rounded-2xl p-2"
     >
       <div className="flex items-center justify-between gap-2">
         <span className="text-[11px] font-semibold text-ink-soft">
@@ -231,7 +231,7 @@ export const SpatialMinimap = React.memo(function SpatialMinimap({
           type="button"
           aria-label="Close overview"
           onClick={() => setMinimapOpen(false)}
-          className="rounded-md p-0.5 text-muted hover:bg-ink/[0.06] hover:text-ink cursor-pointer"
+          className="rounded-full p-0.5 text-muted hover:bg-ink/[0.06] hover:text-ink cursor-pointer"
         >
           <X className="h-3 w-3" />
         </button>

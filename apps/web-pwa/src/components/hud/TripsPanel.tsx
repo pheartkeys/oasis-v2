@@ -69,7 +69,7 @@ export const TripsPanel = React.memo(function TripsPanel({ onOpenPairing }: { on
                     onKeyDown={(e) => { if (e.key === 'Enter') commitRename(); }}
                     className="h-10 min-w-0 flex-1 rounded-xl border border-ink/50 bg-surface px-3 text-[14px] outline-none"
                   />
-                  <button type="button" onClick={commitRename} className="btn-primary h-10 rounded-xl px-3 text-[13px] cursor-pointer">
+                  <button type="button" onClick={commitRename} className="btn-primary h-10 rounded-full px-3 text-[13px] cursor-pointer">
                     Save
                   </button>
                 </li>

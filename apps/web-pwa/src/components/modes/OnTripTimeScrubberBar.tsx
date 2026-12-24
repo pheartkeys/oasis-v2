@@ -94,7 +94,7 @@ export const OnTripTimeScrubberBar = React.memo(function OnTripTimeScrubberBar()
 
   return (
     <section aria-label="On-Trip Live Time Scrubber and Disruption Controls" data-testid="ontrip-time-scrubber"
-      className="fixed top-(--hud-top) left-2.5 right-2.5 z-28 pointer-events-auto rounded-2xl bg-surface backdrop-blur-2xl border border-line px-3.5 py-2 shadow-panel text-[13px]"
+      className="fixed top-(--hud-top) left-2.5 right-2.5 z-28 pointer-events-auto rounded-2xl smoke px-3.5 py-2 text-[13px]"
     >
       <div className="flex flex-wrap items-center justify-between gap-2.5">
         <div className="flex items-center gap-2 min-w-[240px] flex-1">
@@ -159,10 +159,10 @@ export const OnTripTimeScrubberBar = React.memo(function OnTripTimeScrubberBar()
                     </div>
                     <div className="flex items-center gap-1.5">
                       <button type="button" onClick={() => toggleCompareTrayItem(cand.item.id)}
-                        className={`inline-flex items-center gap-1 rounded-lg border px-2 py-1 text-[11px] font-semibold cursor-pointer ${compareTrayIds.includes(cand.item.id) ? 'bg-sky-400 text-ink border-sky-500' : 'bg-ink/[0.06] text-ink border-line'}`}
+                        className={`inline-flex items-center gap-1 rounded-full border px-2 py-1 text-[11px] font-semibold cursor-pointer ${compareTrayIds.includes(cand.item.id) ? 'border-transparent bg-on text-on-ink' : 'bg-ink/[0.06] text-ink border-line'}`}
                       ><ArrowLeftRight className="h-2.5 w-2.5" /> Compare</button>
                       <button type="button" onClick={() => handleSlotFiller(gap, cand.item.id)}
-                        className="btn-primary flex-1 inline-flex items-center justify-center gap-1 rounded-lg px-2 py-1 text-[11px] cursor-pointer"
+                        className="btn-primary flex-1 inline-flex items-center justify-center gap-1 rounded-full px-2 py-1 text-[11px] cursor-pointer"
                       ><Plus className="h-3 w-3" /> Add here</button>
                     </div>
                   </div>

@@ -73,7 +73,7 @@ export function Panorama360TabView({ item }: { item: MosaicItem }) {
 
       <div className="pointer-events-none absolute inset-x-0 bottom-0 flex flex-col items-stretch gap-3 p-4 *:pointer-events-auto md:flex-row md:items-end md:justify-between">
         {sceneIdx === 0 && activeHotspot ? (
-          <div className="photo-glass space-y-1.5 rounded-[18px] p-4 md:w-80" aria-live="polite">
+          <div className="photo-glass space-y-1.5 rounded-3xl p-4 md:w-80" aria-live="polite">
             <h3 className="text-[17px] font-medium text-ink">{activeHotspot.label}</h3>
             <p className="text-[13px] leading-relaxed text-ink-soft">{activeHotspot.detail}</p>
             <div className="flex items-start gap-1.5 border-t border-line pt-2 text-[12px] text-emerald-800">
@@ -82,7 +82,7 @@ export function Panorama360TabView({ item }: { item: MosaicItem }) {
             </div>
           </div>
         ) : <span />}
-        <div className="photo-glass quiet-scroll flex gap-1.5 overflow-x-auto rounded-[18px] p-1.5">
+        <div className="photo-glass quiet-scroll flex gap-1.5 overflow-x-auto rounded-3xl p-1.5">
           {scenes.map((url, idx) => (
             <button
               key={url}
@@ -112,7 +112,7 @@ export function FloorplanSvgTabView({ item }: { item: MosaicItem }) {
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-      <div className="photo-glass lg:col-span-8 rounded-[18px] p-4 space-y-3">
+      <div className="photo-glass lg:col-span-8 rounded-3xl p-4 space-y-3">
         <div className="flex items-center justify-between text-[13px]">
           <span className="cap inline-flex items-center gap-1.5">
             <Layers className="h-4 w-4" strokeWidth={1.5} />
@@ -197,7 +197,7 @@ export function FloorplanSvgTabView({ item }: { item: MosaicItem }) {
 
       <div className="lg:col-span-4 space-y-3">
         {activeZone && (
-          <div className="photo-glass rounded-[18px] p-4 space-y-2">
+          <div className="photo-glass rounded-3xl p-4 space-y-2">
             <div className="cap">This room</div>
             <h3 className="text-[17px] font-medium text-ink">{activeZone.label}</h3>
             <div className="grid grid-cols-2 gap-2 text-[12px] font-mono-tabular">
@@ -224,7 +224,7 @@ export function SpecPolicyDossierTabView({ item }: { item: MosaicItem }) {
   const tp = item.traitPhysics;
   return (
     <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-[13px]">
-      <div className="photo-glass rounded-[18px] p-4 space-y-3">
+      <div className="photo-glass rounded-3xl p-4 space-y-3">
         <h3 className="cap">Size, access and speed</h3>
         <div className="space-y-2 text-ink">
           <div className="flex justify-between py-1 border-b border-line">
@@ -246,7 +246,7 @@ export function SpecPolicyDossierTabView({ item }: { item: MosaicItem }) {
         </div>
       </div>
 
-      <div className="photo-glass rounded-[18px] p-4 space-y-3">
+      <div className="photo-glass rounded-3xl p-4 space-y-3">
         <h3 className="cap">Price and cancellation</h3>
         <div className="space-y-2 font-mono-tabular text-ink">
           <div className="flex justify-between py-1 border-b border-line">

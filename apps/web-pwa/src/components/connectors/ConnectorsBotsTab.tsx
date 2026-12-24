@@ -105,7 +105,7 @@ export const ConnectorsBotsTab = React.memo(function ConnectorsBotsTab() {
         <button
           type="submit"
           data-testid="bot-register-btn"
-          className="btn-primary inline-flex items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-[13px] cursor-pointer"
+          className="btn-primary inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[13px] cursor-pointer"
         >
           <Plus className="h-3.5 w-3.5" /> Register Custom Bot
         </button>
@@ -153,7 +153,7 @@ export const ConnectorsBotsTab = React.memo(function ConnectorsBotsTab() {
                 type="button"
                 data-testid={`bot-mute-${bot.id}`}
                 onClick={() => toggleBotMuted(bot.id)}
-                className="inline-flex items-center gap-1 rounded-lg bg-ink/[0.06] hover:bg-ink/10 border border-line px-2.5 py-1 text-[12px] font-semibold text-ink cursor-pointer"
+                className="inline-flex items-center gap-1 rounded-full bg-ink/[0.06] hover:bg-ink/10 border border-line px-2.5 py-1 text-[12px] font-semibold text-ink cursor-pointer"
               >
                 {bot.muted ? <Play className="h-3 w-3 text-emerald-800" /> : <Pause className="h-3 w-3 text-ink" />}
                 {bot.muted ? 'Resume' : 'Mute'}
@@ -164,7 +164,7 @@ export const ConnectorsBotsTab = React.memo(function ConnectorsBotsTab() {
                   data-testid={`bot-delete-${bot.id}`}
                   aria-label={`Delete ${bot.handle}`}
                   onClick={() => removeCustomBot(bot.id)}
-                  className="rounded-lg bg-sunk hover:bg-rose-100 p-1.5 text-muted hover:text-rose-800 cursor-pointer"
+                  className="rounded-full bg-sunk hover:bg-rose-100 p-1.5 text-muted hover:text-rose-800 cursor-pointer"
                 >
                   <Trash2 className="h-3.5 w-3.5" />
                 </button>

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { Palmtree } from 'lucide-react';
 import { commandBus, parseInviteTokenFromUrl } from '@oasis/shared';
 import { AuthModal } from './components/auth/AuthModal';
 import { InviteAcceptModal } from './components/auth/InviteAcceptModal';
@@ -22,7 +23,6 @@ import { AnalyticsInspectorModal } from './components/hud/AnalyticsInspectorModa
 import { AxisRulers } from './components/hud/AxisRulers';
 import { HudModePod } from './components/hud/HudModePod';
 import { HudToolsPod } from './components/hud/HudToolsPod';
-import { HudWorkspacePod } from './components/hud/HudWorkspacePod';
 import { MobilePairingModal } from './components/hud/MobilePairingModal';
 import { SidePanel } from './components/hud/SidePanel';
 import { SpatialMinimap } from './components/hud/SpatialMinimap';
@@ -144,7 +144,7 @@ export default function App() {
         {lastToast && (
           <div
             role="status"
-            className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 max-w-[92vw] rounded-xl bg-ink px-4 py-2 text-[14px] font-medium text-white shadow-panel"
+            className="smoke fixed bottom-6 left-1/2 z-50 max-w-[92vw] -translate-x-1/2 rounded-full px-4 py-2 text-[14px] font-medium"
           >
             {lastToast}
           </div>
@@ -155,8 +155,10 @@ export default function App() {
 
   return (
     <main className="relative h-screen w-screen overflow-hidden bg-ground text-ink">
-      <header className="hud-bar fixed inset-x-0 top-0 z-40 flex flex-wrap items-center gap-x-2 gap-y-1 border-b border-line bg-surface px-2 py-2 xl:flex-nowrap xl:gap-x-3">
-        <HudWorkspacePod />
+      <header className="hud-bar smoke fixed inset-x-2 top-2 z-40 flex flex-wrap items-center gap-x-2 gap-y-1 rounded-3xl p-2 xl:flex-nowrap xl:gap-x-3">
+        <span className="order-1 flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-line bg-surface text-coral">
+          <Palmtree role="img" aria-label="Oasis" className="h-5 w-5" />
+        </span>
         <HudModePod searchInputRef={searchInputRef} />
         <HudToolsPod />
       </header>
@@ -240,7 +242,7 @@ export default function App() {
       {lastToast && (
         <div
           role="status"
-          className="dock-center fixed bottom-[max(7rem,calc(var(--zoom-y)+3rem))] z-[46] flex max-w-[92vw] items-center gap-3 rounded-full on-photo smoke px-4 py-2 text-[14px] font-medium"
+          className="dock-center fixed bottom-[max(7rem,calc(var(--zoom-y)+3rem))] z-[46] flex w-max max-w-[92vw] items-center gap-3 rounded-full smoke px-4 py-2 text-[14px] font-medium"
         >
           <span>{lastToast}</span>
           {deletedTripUndo && (

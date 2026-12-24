@@ -3,7 +3,8 @@
  * else is smoked glass that takes its colour from the photo behind. `on-photo` flips the palette to white on
  * glass so the same widgets work on a photo and on a page. `--tint-edge` (cardTint) only colours the glow.
  */
-.on-photo {
+.on-photo,
+.smoke {
   --color-surface: rgb(255 255 255 / 0.08);
   --color-sunk: rgb(0 0 0 / 0.22);
   --color-chip: rgb(9 14 19 / 0.68);
@@ -16,20 +17,27 @@
   --color-on-ink: #14283a;
   --color-emerald-50: rgb(16 185 129 / 0.2);
   --color-emerald-100: rgb(16 185 129 / 0.26);
+  --color-emerald-200: rgb(16 185 129 / 0.4);
   --color-emerald-700: #6ee7a8;
-  --color-emerald-800: #a7f3c9;
-  --color-emerald-900: #a7f3c9;
+  --color-emerald-800: #b8f6d5;
+  --color-emerald-900: #b8f6d5;
   --color-sky-50: rgb(56 189 248 / 0.18);
   --color-sky-100: rgb(56 189 248 / 0.24);
+  --color-sky-200: rgb(56 189 248 / 0.36);
   --color-sky-700: #7dd3fc;
   --color-sky-800: #bae6fd;
   --color-sky-900: #bae6fd;
   --color-rose-50: rgb(190 18 60 / 0.42);
   --color-rose-100: rgb(190 18 60 / 0.55);
+  --color-rose-200: rgb(190 18 60 / 0.72);
   --color-rose-700: #fda4af;
   --color-rose-800: #ffe4e6;
   --color-fuchsia-100: rgb(192 38 211 / 0.4);
   --color-fuchsia-900: #fae8ff;
+  --color-violet-100: rgb(139 92 246 / 0.36);
+  --color-violet-800: #e4dcff;
+  --color-purple-100: rgb(168 85 247 / 0.34);
+  --color-purple-800: #efdfff;
   color: var(--color-ink);
   color-scheme: dark;
 }

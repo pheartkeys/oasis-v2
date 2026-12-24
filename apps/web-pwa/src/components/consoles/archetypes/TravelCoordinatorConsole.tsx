@@ -207,7 +207,7 @@ export const TravelCoordinatorConsole = React.memo(function TravelCoordinatorCon
           type="button"
           onClick={handleExportCsv}
           data-testid="coordinator-export-csv-btn"
-          className="btn-primary inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-[12px] cursor-pointer shrink-0"
+          className="btn-primary inline-flex items-center gap-1.5 rounded-full px-3 py-2 text-[12px] cursor-pointer shrink-0"
         >
           <Download className="h-3.5 w-3.5" /> Split-Folio CSV
         </button>

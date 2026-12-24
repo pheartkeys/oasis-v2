@@ -108,7 +108,7 @@ export const OnboardingWizard = React.memo(function OnboardingWizard() {
     >
       <div
         data-scroll-isolated="true"
-        className="oasis-glass w-full max-w-[780px] max-h-[88vh] flex flex-col rounded-[26px] border border-line-strong overflow-hidden"
+        className="smoke w-full max-w-[780px] max-h-[88vh] flex flex-col rounded-3xl overflow-hidden"
       >
         <div className="px-6 py-4 border-b border-line flex flex-wrap items-center justify-between gap-3">
           <div className="space-y-0.5">

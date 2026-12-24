@@ -45,7 +45,7 @@ export const CardCommentsBridgePanel = React.memo(function CardCommentsBridgePan
   };
 
   return (
-    <section className="photo-glass space-y-2.5 rounded-[18px] p-4 text-[13px]">
+    <section className="photo-glass space-y-2.5 rounded-3xl p-4 text-[13px]">
       <div className="flex items-center justify-between gap-2">
         <h3 className="cap inline-flex items-center gap-1.5">
           <MessageSquareShare className="h-3.5 w-3.5" />

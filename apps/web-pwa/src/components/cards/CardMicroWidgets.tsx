@@ -282,7 +282,7 @@ export function AboundVillaSchedulePanel({
   const villaSchedule = item.aboundVilla?.unitSchedules[villaLayout];
   if (!item.aboundVilla || !villaSchedule) return null;
   return (
-    <section className="photo-glass space-y-2.5 rounded-[18px] p-4">
+    <section className="photo-glass space-y-2.5 rounded-3xl p-4">
       <div className="flex flex-wrap items-baseline justify-between gap-x-2 text-[12px]">
         <h3 className="cap">Club points · {item.aboundVilla.homeResortBrand}</h3>
         <span className="font-mono-tabular text-muted">$0.8148/pt baseline</span>

@@ -75,10 +75,10 @@ export const SoloInGroupConsole = React.memo(function SoloInGroupConsole() {
 
         <div className="grid grid-cols-2 gap-1.5 rounded-xl bg-surface p-1 border border-line">
           <button type="button" data-testid="sig-toggle-my-view" onClick={() => handleToggleView('my_view')}
-            className={`rounded-lg py-1.5 text-[13px] font-semibold transition cursor-pointer ${soloInGroupView === 'my_view' ? 'btn-primary text-ink' : 'text-ink-soft hover:text-ink'}`}
+            className={`rounded-full py-1.5 text-[13px] font-semibold transition cursor-pointer ${soloInGroupView === 'my_view' ? 'btn-primary text-ink' : 'text-ink-soft hover:text-ink'}`}
           >My View (Personal)</button>
           <button type="button" data-testid="sig-toggle-group-view" onClick={() => handleToggleView('group_view')}
-            className={`rounded-lg py-1.5 text-[13px] font-semibold transition cursor-pointer ${soloInGroupView === 'group_view' ? 'btn-primary text-ink' : 'text-ink-soft hover:text-ink'}`}
+            className={`rounded-full py-1.5 text-[13px] font-semibold transition cursor-pointer ${soloInGroupView === 'group_view' ? 'btn-primary text-ink' : 'text-ink-soft hover:text-ink'}`}
           >Group View (Consensus)</button>
         </div>
 
@@ -139,7 +139,7 @@ export const SoloInGroupConsole = React.memo(function SoloInGroupConsole() {
               aria-label="Private comfort cap USD per night" className="w-full bg-transparent font-mono-tabular text-[13px] text-ink outline-none"
             />
           </label>
-          <button type="submit" data-testid="sig-whisper-submit" className="btn-primary rounded-xl px-3 py-1.5 text-[12px] cursor-pointer shrink-0">
+          <button type="submit" data-testid="sig-whisper-submit" className="btn-primary rounded-full px-3 py-1.5 text-[12px] cursor-pointer shrink-0">
             DM @oasis Cap
           </button>
         </form>

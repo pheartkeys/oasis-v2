@@ -45,7 +45,7 @@ export const ComputerFleetPanel = React.memo(function ComputerFleetPanel() {
     >
       <div
         data-scroll-isolated="true" onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-[820px] max-h-[88vh] flex flex-col overflow-hidden rounded-[22px] bg-surface backdrop-blur-2xl border border-line shadow-panel text-[13px]"
+        className="w-full max-w-[820px] max-h-[88vh] flex flex-col overflow-hidden rounded-3xl smoke text-[13px]"
       >
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-5 py-3.5">
           <div className="flex items-center gap-2.5">
@@ -77,7 +77,7 @@ export const ComputerFleetPanel = React.memo(function ComputerFleetPanel() {
               </button>
               <button type="button" data-testid="fleet-global-target-cloud" onClick={() => setGlobalTarget('cloud_computer')}
                 className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[12px] font-semibold cursor-pointer ${
-                  globalTarget === 'cloud_computer' ? 'bg-sky-400 text-ink' : 'bg-ink/[0.06] text-ink-soft hover:text-ink'
+                  globalTarget === 'cloud_computer' ? 'bg-on text-on-ink' : 'bg-ink/[0.06] text-ink-soft hover:text-ink'
                 }`}
               >
                 <Cloud className="h-3.5 w-3.5" /> Always-On Cloud Computer
@@ -143,7 +143,7 @@ export const ComputerFleetPanel = React.memo(function ComputerFleetPanel() {
                   <div className="flex items-center gap-2 pt-1 border-t border-line">
                     <button type="button" data-testid={`fleet-pause-resume-${node.target}`}
                       onClick={() => (isPaused ? resumeFleetNode(node.target) : pauseFleetNode(node.target))}
-                      className="inline-flex items-center gap-1 rounded-xl bg-ink/[0.06] hover:bg-ink/10 border border-line px-3 py-1.5 text-[12px] font-semibold text-ink cursor-pointer"
+                      className="inline-flex items-center gap-1 rounded-full bg-ink/[0.06] hover:bg-ink/10 border border-line px-3 py-1.5 text-[12px] font-semibold text-ink cursor-pointer"
                     >
                       {isPaused ? <Play className="h-3.5 w-3.5 text-emerald-800" /> : <Pause className="h-3.5 w-3.5 text-ink" />}
                       {isPaused ? 'Resume Node' : 'Pause Node'}
@@ -186,7 +186,7 @@ export const ComputerFleetPanel = React.memo(function ComputerFleetPanel() {
                 </span>
               </div>
               <button type="button" onClick={() => terminateFleetSession(latestPipFrame.sessionId)}
-                className="rounded-lg bg-rose-100 hover:bg-rose-200 border border-rose-300 px-2 py-0.5 text-[11px] font-semibold text-rose-800 cursor-pointer"
+                className="rounded-full bg-rose-100 hover:bg-rose-200 border border-rose-300 px-2 py-0.5 text-[11px] font-semibold text-rose-800 cursor-pointer"
               >
                 End Session
               </button>

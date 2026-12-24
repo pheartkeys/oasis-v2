@@ -89,7 +89,7 @@ export const ConciergeCommsDrawer = React.memo(function ConciergeCommsDrawer() {
       aria-label="Tier 1 to 3 Concierge Comms Drawer"
       data-testid="concierge-comms-drawer"
       data-scroll-isolated="true"
-      className="fixed top-(--hud-top) right-3 bottom-4 z-40 w-full max-w-[475px] flex flex-col overflow-hidden rounded-[22px] bg-surface backdrop-blur-2xl border border-line shadow-panel text-[13px] text-ink"
+      className="fixed top-(--hud-top) right-2 bottom-13 z-40 w-full max-w-[475px] flex flex-col overflow-hidden rounded-3xl smoke text-[13px] text-ink"
     >
       <div className="flex items-center justify-between border-b border-line px-4 py-3">
         <div className="flex items-center gap-2">
@@ -159,7 +159,7 @@ export const ConciergeCommsDrawer = React.memo(function ConciergeCommsDrawer() {
                 )}
                 {activeHold.status === 'human_agent_connected' && (
                   <button type="button" onClick={() => takeOverSandboxCall(activeHold.id)}
-                    className="inline-flex items-center gap-1 rounded-full bg-emerald-400 hover:bg-emerald-300 text-ink font-bold px-3.5 py-1 text-[12px] animate-pulse shadow-lift cursor-pointer"
+                    className="inline-flex items-center gap-1 btn-primary px-3.5 py-1 text-[12px] cursor-pointer"
                   >
                     <PhoneForwarded className="h-3.5 w-3.5" /> Take Over Call
                   </button>

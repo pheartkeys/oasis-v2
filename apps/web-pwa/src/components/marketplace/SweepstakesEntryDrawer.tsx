@@ -61,7 +61,7 @@ export const SweepstakesEntryDrawer = React.memo(function SweepstakesEntryDrawer
       onClick={closeSweepstakesDrawer} className="fixed inset-0 z-50 flex items-center justify-center bg-ink/35 backdrop-blur-sm p-4 pb-20"
     >
       <div data-scroll-isolated="true" onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-[540px] max-h-[80vh] flex flex-col overflow-hidden rounded-[22px] bg-surface backdrop-blur-2xl border border-line-strong shadow-panel text-[13px]"
+        className="w-full max-w-[540px] max-h-[80vh] flex flex-col overflow-hidden rounded-3xl smoke text-[13px]"
       >
         <div className="flex items-center justify-between border-b border-line px-5 py-3.5">
           <div className="flex items-center gap-2">

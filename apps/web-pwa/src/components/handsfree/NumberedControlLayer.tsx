@@ -121,7 +121,7 @@ export const NumberedControlLayer = React.memo(function NumberedControlLayer() {
     >
       {/* Floating Numbered Controls Voice Bar */}
       <div className="pointer-events-auto absolute top-(--hud-top) left-1/2 -translate-x-1/2 flex flex-col items-center gap-1.5 max-w-[min(94vw,620px)]">
-        <div className="oasis-glass rounded-2xl border border-line-strong px-3 py-1.5 flex flex-wrap items-center gap-2 text-[12px]">
+        <div className="smoke rounded-2xl px-3 py-1.5 flex flex-wrap items-center gap-2 text-[12px]">
           <span className="inline-flex items-center gap-1 font-semibold text-ink whitespace-nowrap">
             <Hash className="h-3.5 w-3.5" />
             Numbered Controls Active (Alt+N)
@@ -138,7 +138,7 @@ export const NumberedControlLayer = React.memo(function NumberedControlLayer() {
             />
             <button
               type="submit"
-              className="btn-glass rounded-lg px-2 py-1 text-[11px] cursor-pointer"
+              className="btn-glass rounded-full px-2 py-1 text-[11px] cursor-pointer"
             >
               Run
             </button>
@@ -175,7 +175,7 @@ export const NumberedControlLayer = React.memo(function NumberedControlLayer() {
             data-testid="overlay-safety-banner"
             role="alertdialog"
             aria-label="Overlay action safety confirmation"
-            className="rounded-2xl bg-surface backdrop-blur-2xl border border-ink/50 shadow-lift px-3.5 py-2 flex flex-wrap items-center gap-2.5 text-[13px]"
+            className="rounded-2xl smoke border border-ink/50 px-3.5 py-2 flex flex-wrap items-center gap-2.5 text-[13px]"
           >
             <ShieldAlert className="h-4 w-4 text-ink-soft shrink-0" />
             <span className="text-ink font-medium">{pendingSafetyConfirm.message}</span>
@@ -183,7 +183,7 @@ export const NumberedControlLayer = React.memo(function NumberedControlLayer() {
               type="button"
               data-testid="overlay-safety-allow"
               onClick={() => resolveSafetyConfirmation(true)}
-              className="rounded-xl bg-emerald-500 hover:bg-emerald-400 text-ink font-bold px-3 py-1 text-[12px] cursor-pointer"
+              className="btn-primary px-3 py-1 text-[12px] cursor-pointer"
             >
               Allow
             </button>
@@ -191,7 +191,7 @@ export const NumberedControlLayer = React.memo(function NumberedControlLayer() {
               type="button"
               data-testid="overlay-safety-cancel"
               onClick={() => resolveSafetyConfirmation(false)}
-              className="rounded-xl bg-ink/[0.06] hover:bg-ink/10 border border-line-strong text-ink font-semibold px-3 py-1 text-[12px] cursor-pointer"
+              className="rounded-full bg-ink/[0.06] hover:bg-ink/10 border border-line-strong text-ink font-semibold px-3 py-1 text-[12px] cursor-pointer"
             >
               Cancel
             </button>
@@ -208,7 +208,7 @@ export const NumberedControlLayer = React.memo(function NumberedControlLayer() {
           onClick={() => activateNumberedIndex(target.index, 'click')}
           style={{ left: `${target.rect.x}px`, top: `${target.rect.y}px` }}
           title={`#${target.index}: ${target.label}`}
-          className="pointer-events-auto absolute h-6 min-w-[24px] px-1.5 rounded-md bg-surface border-2 border-ink/50 text-ink font-mono-tabular text-[12px] font-bold shadow-lift hover:bg-line-strong hover:text-ink transition cursor-pointer flex items-center justify-center"
+          className="pointer-events-auto absolute h-6 min-w-[24px] px-1.5 rounded-full bg-surface border-2 border-ink/50 text-ink font-mono-tabular text-[12px] font-bold shadow-lift hover:bg-line-strong hover:text-ink transition cursor-pointer flex items-center justify-center"
         >
           {target.index}
         </button>

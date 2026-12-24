@@ -92,7 +92,7 @@ export const CollaboratorLayer = React.memo(function CollaboratorLayer({
             type="button"
             onClick={() => teleport(peer)}
             style={{ left: `${clampedX}px`, top: `${clampedY}px`, borderColor: peer.avatarColor }}
-            className="fixed z-25 -translate-x-1/2 -translate-y-1/2 oasis-glass rounded-full px-2.5 py-1 flex items-center gap-1.5 text-[12px] font-semibold text-ink cursor-pointer hover:scale-105 transition"
+            className="fixed z-25 -translate-x-1/2 -translate-y-1/2 smoke rounded-full px-2.5 py-1 flex items-center gap-1.5 text-[12px] font-semibold text-ink cursor-pointer hover:scale-105 transition"
           >
             <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: peer.avatarColor }} />
             <span>{peer.displayName}</span>
@@ -102,7 +102,7 @@ export const CollaboratorLayer = React.memo(function CollaboratorLayer({
       })}
 
       {/* Presenter Teleport / Follow Controls Bar */}
-      <div className="fixed top-[calc(var(--hud-top)+3.25rem)] left-1/2 -translate-x-1/2 z-25 oasis-glass-subtle max-w-[92vw] rounded-xl px-3 py-1 flex flex-wrap items-center gap-2 text-[12px]">
+      <div className="fixed top-[calc(var(--hud-top)+3.25rem)] left-1/2 -translate-x-1/2 z-25 smoke max-w-[92vw] rounded-xl px-3 py-1 flex flex-wrap items-center gap-2 text-[12px]">
         <span className="text-muted">Here now</span>
         {peers.map((peer) => {
           const following = followingPeerId === peer.peerId;

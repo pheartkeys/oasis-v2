@@ -61,7 +61,7 @@ export const AdvisorWorkspaceDrawer = React.memo(function AdvisorWorkspaceDrawer
       aria-label="Travel Advisor Pro Workspace"
       data-testid="advisor-workspace-drawer"
       data-scroll-isolated="true"
-      className="fixed top-(--hud-top) right-3 bottom-4 z-40 w-full max-w-[475px] flex flex-col overflow-hidden rounded-[22px] bg-surface backdrop-blur-2xl border border-line shadow-panel text-[13px] text-ink"
+      className="fixed top-(--hud-top) right-2 bottom-13 z-40 w-full max-w-[475px] flex flex-col overflow-hidden rounded-3xl smoke text-[13px] text-ink"
     >
       <div className="border-b border-line px-4 py-3 space-y-2.5">
         <div className="flex items-center justify-between gap-2">
@@ -71,7 +71,7 @@ export const AdvisorWorkspaceDrawer = React.memo(function AdvisorWorkspaceDrawer
           </div>
           <div className="flex items-center gap-1.5">
             <button type="button" data-testid="open-advisor-ledger-btn" onClick={() => setAdvisorLedgerOpen(true)}
-              className="inline-flex items-center gap-1 rounded-xl bg-ink/[0.07] hover:bg-ink/[0.14] border border-line-strong px-2.5 py-1 text-[12px] font-semibold text-ink cursor-pointer"
+              className="inline-flex items-center gap-1 rounded-full bg-ink/[0.07] hover:bg-ink/[0.14] border border-line-strong px-2.5 py-1 text-[12px] font-semibold text-ink cursor-pointer"
             >
               <Receipt className="h-3.5 w-3.5" /> Ledger
             </button>
@@ -86,15 +86,15 @@ export const AdvisorWorkspaceDrawer = React.memo(function AdvisorWorkspaceDrawer
         <div className="grid grid-cols-2 gap-1.5">
           <div className="flex rounded-xl bg-surface border border-line p-0.5">
             <button type="button" data-testid="surface-backstage-btn" onClick={() => setClientFrontstagePreview(false)}
-              className={`flex-1 inline-flex items-center justify-center gap-1 rounded-lg px-2 py-1 text-[12px] font-semibold cursor-pointer ${
+              className={`flex-1 inline-flex items-center justify-center gap-1 rounded-full px-2 py-1 text-[12px] font-semibold cursor-pointer ${
                 !clientFrontstagePreview ? 'bg-on text-on-ink' : 'text-ink-soft hover:text-ink'
               }`}
             >
               <Eye className="h-3 w-3" /> Backstage
             </button>
             <button type="button" data-testid="surface-frontstage-btn" onClick={() => setClientFrontstagePreview(true)}
-              className={`flex-1 inline-flex items-center justify-center gap-1 rounded-lg px-2 py-1 text-[12px] font-semibold cursor-pointer ${
-                clientFrontstagePreview ? 'bg-emerald-400 text-ink' : 'text-ink-soft hover:text-ink'
+              className={`flex-1 inline-flex items-center justify-center gap-1 rounded-full px-2 py-1 text-[12px] font-semibold cursor-pointer ${
+                clientFrontstagePreview ? 'bg-on text-on-ink' : 'text-ink-soft hover:text-ink'
               }`}
             >
               <EyeOff className="h-3 w-3" /> Client View
@@ -103,15 +103,15 @@ export const AdvisorWorkspaceDrawer = React.memo(function AdvisorWorkspaceDrawer
 
           <div className="flex rounded-xl bg-surface border border-line p-0.5">
             <button type="button" data-testid="submode-closing-room-btn" onClick={() => setAdvisorSubMode('closing_room')}
-              className={`flex-1 rounded-lg px-2 py-1 text-[12px] font-semibold cursor-pointer ${
-                advisorSubMode === 'closing_room' ? 'bg-ink/10 text-ink' : 'text-muted hover:text-ink'
+              className={`flex-1 rounded-full px-2 py-1 text-[12px] font-semibold cursor-pointer ${
+                advisorSubMode === 'closing_room' ? 'bg-on text-on-ink' : 'text-muted hover:text-ink'
               }`}
             >
               Closing Room
             </button>
             <button type="button" data-testid="submode-mission-control-btn" onClick={() => setAdvisorSubMode('mission_control')}
-              className={`flex-1 inline-flex items-center justify-center gap-1 rounded-lg px-2 py-1 text-[12px] font-semibold cursor-pointer ${
-                advisorSubMode === 'mission_control' ? 'bg-rose-600 text-white' : 'text-muted hover:text-ink'
+              className={`flex-1 inline-flex items-center justify-center gap-1 rounded-full px-2 py-1 text-[12px] font-semibold cursor-pointer ${
+                advisorSubMode === 'mission_control' ? 'bg-on text-on-ink' : 'text-muted hover:text-ink'
               }`}
             >
               <Radar className="h-3 w-3" /> MC ({portfolioCount})
@@ -124,7 +124,7 @@ export const AdvisorWorkspaceDrawer = React.memo(function AdvisorWorkspaceDrawer
         <section className="rounded-2xl bg-surface border border-line p-3 space-y-2">
           <div className="flex items-center justify-between">
             <span className="font-semibold text-ink">White-Label Agency Branding</span>
-            <span className="inline-flex h-6 w-6 items-center justify-center rounded-lg text-[11px] font-bold text-ink"
+            <span className="inline-flex h-6 w-6 items-center justify-center rounded-lg text-[11px] font-bold text-night"
               style={{ backgroundColor: branding.accentHex || '#FF7A62' }}
             >
               {branding.logoInitials.slice(0, 3) || 'OA'}
@@ -168,7 +168,7 @@ export const AdvisorWorkspaceDrawer = React.memo(function AdvisorWorkspaceDrawer
             <input data-testid="bookmark-name-input" value={bookmarkName} onChange={(e) => setBookmarkName(e.target.value)}
               placeholder="Bookmark title (e.g. Ring 1 Villa Pitch)" className={`flex-1 ${INPUT_CLS}`} />
             <button type="button" data-testid="save-bookmark-btn" onClick={handleSaveBookmark}
-              className="btn-primary rounded-lg px-2.5 py-1 text-[12px] cursor-pointer shrink-0"
+              className="btn-primary rounded-full px-2.5 py-1 text-[12px] cursor-pointer shrink-0"
             >
               Save Bookmark
             </button>
@@ -185,7 +185,7 @@ export const AdvisorWorkspaceDrawer = React.memo(function AdvisorWorkspaceDrawer
                   </div>
                 </div>
                 <button type="button" data-testid={`present-bookmark-${bm.id}`} onClick={() => presentClosingRoomBookmark(bm.id)}
-                  className="inline-flex items-center gap-1 rounded-lg bg-ink/[0.07] hover:bg-ink/[0.14] border border-line-strong px-2 py-1 text-[12px] font-semibold text-ink cursor-pointer shrink-0"
+                  className="inline-flex items-center gap-1 rounded-full bg-ink/[0.07] hover:bg-ink/[0.14] border border-line-strong px-2 py-1 text-[12px] font-semibold text-ink cursor-pointer shrink-0"
                 >
                   <Play className="h-3 w-3" /> Present Bookmark
                 </button>

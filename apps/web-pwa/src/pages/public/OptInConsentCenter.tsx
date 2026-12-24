@@ -127,7 +127,7 @@ export const OptInConsentCenter = React.memo(function OptInConsentCenter() {
       </header>
 
       <div className="mx-auto max-w-5xl px-5 py-8 space-y-6">
-        <div className="oasis-glass rounded-[24px] p-6 flex flex-wrap items-start justify-between gap-4">
+        <div className="oasis-glass rounded-3xl p-6 flex flex-wrap items-start justify-between gap-4">
           <div className="space-y-1.5 max-w-2xl">
             <div className="inline-flex items-center gap-1.5 rounded-full bg-emerald-100 border border-emerald-300 px-2.5 py-0.5 text-[12px] font-mono-tabular text-emerald-800">
               <ShieldCheck className="h-3.5 w-3.5" />
@@ -173,7 +173,7 @@ export const OptInConsentCenter = React.memo(function OptInConsentCenter() {
           </div>
         </div>
 
-        <section className="oasis-glass rounded-[24px] p-5 space-y-3">
+        <section className="oasis-glass rounded-3xl p-5 space-y-3">
           <h2 className="text-[15px] font-semibold text-ink flex items-center gap-2">
             <CheckCircle2 className="h-4 w-4 text-ink-soft" />
             Revocable Consent Categories (7)
@@ -181,7 +181,7 @@ export const OptInConsentCenter = React.memo(function OptInConsentCenter() {
           <OptInConsentToggles source="consent_center" />
         </section>
 
-        <section className="oasis-glass rounded-[24px] p-5 space-y-3">
+        <section className="oasis-glass rounded-3xl p-5 space-y-3">
           <div className="flex items-center justify-between">
             <h2 className="text-[15px] font-semibold text-ink flex items-center gap-2">
               <History className="h-4 w-4 text-sky-700" />

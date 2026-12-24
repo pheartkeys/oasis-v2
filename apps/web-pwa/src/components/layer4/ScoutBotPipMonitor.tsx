@@ -77,7 +77,7 @@ export const ScoutBotPipMonitor = React.memo(function ScoutBotPipMonitor() {
         width: isExpanded ? '480px' : '296px',
         height: isExpanded ? '400px' : latestPipFrame ? '218px' : '182px',
       }}
-      className="fixed bottom-40 right-4 z-40 xl:bottom-24 flex flex-col justify-between overflow-hidden rounded-2xl bg-surface backdrop-blur-2xl border border-line shadow-panel p-3 text-[12px] transition-[width,height] duration-200"
+      className="fixed bottom-40 right-4 z-40 xl:bottom-24 flex flex-col justify-between overflow-hidden rounded-2xl smoke p-3 text-[12px] transition-[width,height] duration-200"
     >
       {/* Header */}
       <div className="flex items-center justify-between gap-1.5">
@@ -116,7 +116,7 @@ export const ScoutBotPipMonitor = React.memo(function ScoutBotPipMonitor() {
             title="Interactive Human-Assist / Solve CAPTCHA"
             aria-label="Toggle Interactive Human-Assist"
             onClick={handleToggleHumanAssist}
-            className="rounded-lg bg-ink/[0.06] p-1 text-ink-soft hover:text-ink cursor-pointer"
+            className="rounded-full bg-ink/[0.06] p-1 text-ink-soft hover:text-ink cursor-pointer"
           >
             {isExpanded ? <Minimize2 className="h-3 w-3" /> : <Maximize2 className="h-3 w-3" />}
           </button>
@@ -124,7 +124,7 @@ export const ScoutBotPipMonitor = React.memo(function ScoutBotPipMonitor() {
             type="button"
             aria-label="Close Scout PIP"
             onClick={() => setScoutPipOpen(false)}
-            className="rounded-lg bg-ink/[0.06] p-1 text-ink-soft hover:text-ink cursor-pointer"
+            className="rounded-full bg-ink/[0.06] p-1 text-ink-soft hover:text-ink cursor-pointer"
           >
             <X className="h-3 w-3" />
           </button>
@@ -235,7 +235,7 @@ export const ScoutBotPipMonitor = React.memo(function ScoutBotPipMonitor() {
             await runFleetScoutAudit(targetItem);
             setBusy(false);
           }}
-          className="flex-1 rounded-lg bg-ink/[0.07] hover:bg-ink/[0.14] border border-line-strong px-2 py-1 text-[11px] font-semibold text-ink whitespace-nowrap cursor-pointer"
+          className="flex-1 rounded-full bg-ink/[0.07] hover:bg-ink/[0.14] border border-line-strong px-2 py-1 text-[11px] font-semibold text-ink whitespace-nowrap cursor-pointer"
         >
           Audit Card
         </button>
@@ -248,7 +248,7 @@ export const ScoutBotPipMonitor = React.memo(function ScoutBotPipMonitor() {
             await triggerScoutWafDemo(targetItem);
             setBusy(false);
           }}
-          className="inline-flex items-center gap-1 rounded-lg bg-ink/[0.06] hover:bg-ink/10 border border-line px-2 py-1 text-[11px] text-ink whitespace-nowrap cursor-pointer"
+          className="inline-flex items-center gap-1 rounded-full bg-ink/[0.06] hover:bg-ink/10 border border-line px-2 py-1 text-[11px] text-ink whitespace-nowrap cursor-pointer"
         >
           <AlertTriangle className="h-3 w-3 text-rose-700" />
           WAF Pause Sim

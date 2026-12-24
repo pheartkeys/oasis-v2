@@ -101,7 +101,7 @@ export const CardGestureCompass = React.memo(function CardGestureCompass({
             top: `${gesture.pointerY}px`,
             transform: 'translate(-50%, -50%) scale(0.94)',
           }}
-          className={`fixed max-w-[220px] rounded-xl bg-surface backdrop-blur-2xl px-3 py-2 shadow-panel border ${
+          className={`fixed max-w-[220px] rounded-xl smoke px-3 py-2 border ${
             gesture.readyToCommit ? 'border-ink/50' : 'border-line-strong'
           }`}
         >

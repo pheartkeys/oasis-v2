@@ -87,9 +87,9 @@ export const LandingPage = React.memo(function LandingPage({ onOpenPairing }: La
             <span className="text-[18px] font-bold tracking-tight">Oasis</span>
           </div>
           <nav className="flex items-center gap-1.5 text-[14px]">
-            <button type="button" data-testid="landing-cta-signin" onClick={handleSignIn} className="h-10 rounded-xl px-3 font-semibold hover:bg-sunk cursor-pointer">Sign in</button>
+            <button type="button" data-testid="landing-cta-signin" onClick={handleSignIn} className="h-10 rounded-full px-3 font-semibold hover:bg-sunk cursor-pointer">Sign in</button>
             <button type="button" data-testid="landing-enter-canvas-btn" onClick={() => navigateRoute('app')}
-              className="btn-primary inline-flex h-10 items-center gap-1.5 rounded-xl px-4 cursor-pointer">
+              className="btn-primary inline-flex h-10 items-center gap-1.5 rounded-full px-4 cursor-pointer">
               Open Oasis <ArrowRight className="h-4 w-4" />
             </button>
           </nav>
@@ -145,7 +145,7 @@ export const LandingPage = React.memo(function LandingPage({ onOpenPairing }: La
                 type="button"
                 onClick={() => { navigateRoute('app'); setFocusedItem(item.id, 3); }}
                 style={cardTint(item.vertical)}
-                className={`on-photo relative flex flex-col justify-end overflow-hidden rounded-[14px] border border-[color-mix(in_srgb,var(--tint-edge)_70%,transparent)] bg-night text-left shadow-lift transition-shadow hover:shadow-panel cursor-pointer ${TILE_SPANS[idx]}`}
+                className={`on-photo relative flex flex-col justify-end overflow-hidden rounded-2xl border border-[color-mix(in_srgb,var(--tint-edge)_70%,transparent)] bg-night text-left shadow-lift transition-shadow hover:shadow-panel cursor-pointer ${TILE_SPANS[idx]}`}
               >
                 <DecodedGlassImage src={item.imageUrl} alt="" fallbackGradient={item.fallbackGradient} widthPx={idx < 2 ? 640 : 400} />
                 <span className="photo-fade block w-full px-2.5 pb-2">
@@ -175,7 +175,7 @@ export const LandingPage = React.memo(function LandingPage({ onOpenPairing }: La
             <button type="button" data-testid="landing-link-privacy" onClick={() => navigateRoute('privacy')} className="hover:text-ink hover:underline cursor-pointer">Privacy</button>
             <button type="button" data-testid="landing-link-terms" onClick={() => navigateRoute('terms')} className="hover:text-ink hover:underline cursor-pointer">Terms</button>
             <button type="button" data-testid="landing-link-consent" onClick={() => navigateRoute('consent')} className="hover:text-ink hover:underline cursor-pointer">Privacy choices</button>
-            <button type="button" data-testid="landing-cta-partner" onClick={() => setPartnerInquiryOpen(true)} className="oasis-glass-subtle h-10 rounded-xl px-4 font-semibold text-ink hover:bg-sunk cursor-pointer">Partner with us</button>
+            <button type="button" data-testid="landing-cta-partner" onClick={() => setPartnerInquiryOpen(true)} className="oasis-glass-subtle h-10 rounded-full px-4 font-semibold text-ink hover:bg-sunk cursor-pointer">Partner with us</button>
           </div>
         </footer>
       </main>

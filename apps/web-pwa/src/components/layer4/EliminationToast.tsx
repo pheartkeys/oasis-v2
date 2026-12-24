@@ -35,7 +35,7 @@ export const EliminationToast = React.memo(function EliminationToast() {
       data-testid="elimination-toast"
       className="fixed bottom-28 left-1/2 -translate-x-1/2 z-50 w-full max-w-[640px] px-3"
     >
-      <div className="rounded-2xl bg-surface backdrop-blur-2xl border border-line shadow-panel px-4 py-3 space-y-2.5 text-[13px]">
+      <div className="rounded-2xl smoke px-4 py-3 space-y-2.5 text-[13px]">
         <div className="flex items-center justify-between gap-3">
           <div className="min-w-0 flex items-center gap-2">
             <span className="font-semibold text-ink truncate">Removed {record.title}</span>

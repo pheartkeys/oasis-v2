@@ -51,7 +51,7 @@ export const SidePanel = React.memo(function SidePanel({ onOpenPairing, onOpenAn
           // Not a card.
         }
       }}
-      className="on-photo smoke fixed bottom-11 right-2 top-(--hud-top) z-[35] flex w-[min(calc(100vw-1rem),23.5rem)] flex-col overflow-hidden rounded-[22px] text-[14px]"
+      className="smoke fixed bottom-13 right-2 top-(--hud-top) z-[35] flex w-[min(calc(100vw-1rem),23.5rem)] flex-col overflow-hidden rounded-3xl text-[14px]"
     >
       <div className="flex items-center gap-1 border-b border-line p-2">
         <nav aria-label="Panel" className="flex min-w-0 flex-1 gap-0.5">

@@ -120,8 +120,9 @@ test('one panel holds trips, this trip, the shortlist and tools, and keeps what 
   // Go to the other trip and back: the card is still there.
   await panel.getByTestId('panel-tab-trips').click();
   await panel.getByRole('button', { name: /^Tokyo Bleisure Sprint/ }).click();
-  await expect(page.getByTestId('workspace-switcher-btn')).toContainText('Tokyo');
-  if (!(await panel.isVisible())) await page.getByTestId('workspace-switcher-btn').click();
+  await expect(page.getByTestId('hud-trip-btn')).toContainText('Tokyo');
+  if (!(await panel.isVisible())) await page.getByTestId('hud-trip-btn').click();
+  await panel.getByTestId('panel-tab-trips').click();
   await panel.getByRole('button', { name: /^Maui Villa/ }).click();
   await expect(page.getByTestId('hud-trip-btn')).toContainText('2 in this trip');
 
@@ -167,5 +168,22 @@ test('message box: plus menu, text and one voice button that turns into Send', a
   await page.getByTestId('composer-voice-btn').click();
   await expect(page.getByTestId('voice-huddle-bar')).toContainText('switch to map');
   await expect(page.getByRole('button', { name: 'Mosaic', exact: true })).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test('axis numbers sit at their height on the screen and never cover the picker', async ({ page }) => {
+  const errors = await openMosaic(page);
+  for (const width of [1440, 1024, 390]) {
+    await page.setViewportSize({ width, height: 844 });
+    const offBy = () => page.getByTestId('y-axis-ticks').evaluate((box) => {
+      const picker = document.querySelector('[data-testid="y-axis-ruler-select"]')!.getBoundingClientRect();
+      const far = [...box.children].map((el) => {
+        const r = el.getBoundingClientRect();
+        return Math.abs(r.top + r.height / 2 - parseFloat((el as HTMLElement).style.top.replace('calc(', '')));
+      });
+      return far.length > 0 && box.getBoundingClientRect().top >= picker.bottom ? Math.max(...far) : Infinity;
+    });
+    await expect.poll(offBy, `at ${width}`).toBeLessThan(1.5);
+  }
   expect(errors).toEqual([]);
 });

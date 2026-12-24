@@ -206,7 +206,7 @@ export const OnTripVectorMap = React.memo(function OnTripVectorMap({ forceVisibl
     >
       <div className="mx-auto flex w-full max-w-[1280px] flex-wrap items-center justify-between gap-2 pb-2.5">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-surface backdrop-blur-2xl border border-line-strong px-3 py-1 text-[13px] font-bold text-ink">
+          <span className="inline-flex items-center gap-1.5 rounded-full smoke px-3 py-1 text-[13px] font-bold text-ink">
             <Navigation className="h-3.5 w-3.5" /> Your route ({nodes.length} {nodes.length === 1 ? 'stop' : 'stops'})
           </span>
           {offlineSimMode && (
@@ -234,7 +234,7 @@ export const OnTripVectorMap = React.memo(function OnTripVectorMap({ forceVisibl
         </div>
       </div>
 
-      <div className="relative mx-auto flex-1 w-full max-w-[1280px] overflow-hidden rounded-[22px] bg-surface border border-line shadow-panel">
+      <div className="relative mx-auto flex-1 w-full max-w-[1280px] overflow-hidden rounded-3xl bg-surface border border-line shadow-panel">
         <MapLibreCanvas
           center={mapCenter}
           pmtilesUrl={cachedPack?.pmtilesUrl ?? undefined}
@@ -244,7 +244,7 @@ export const OnTripVectorMap = React.memo(function OnTripVectorMap({ forceVisibl
           mapOverlay={glOverlay}
         />
 
-        <div className="pointer-events-none absolute bottom-3 right-3 rounded-full bg-surface backdrop-blur-2xl border border-line px-3 py-1 text-[12px] text-ink-soft flex items-center gap-2">
+        <div className="pointer-events-none absolute bottom-3 right-3 rounded-full smoke px-3 py-1 text-[12px] text-ink-soft flex items-center gap-2">
           <MapPin className="h-3.5 w-3.5 text-ink-soft" />
           <span>Click a stop for its booking and arrival details</span>
         </div>

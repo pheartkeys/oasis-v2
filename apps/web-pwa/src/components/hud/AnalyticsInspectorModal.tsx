@@ -44,7 +44,7 @@ export const AnalyticsInspectorModal = React.memo(function AnalyticsInspectorMod
       <div
         data-scroll-isolated="true"
         onClick={(e) => e.stopPropagation()}
-        className="oasis-glass w-full max-w-[780px] max-h-[84vh] flex flex-col overflow-hidden rounded-[22px]"
+        className="smoke w-full max-w-[780px] max-h-[84vh] flex flex-col overflow-hidden rounded-3xl"
       >
         <div className="flex items-center justify-between border-b border-line px-5 py-3.5">
           <div className="flex items-center gap-2">

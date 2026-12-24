@@ -119,7 +119,7 @@ export const VaultLoginsTab = React.memo(function VaultLoginsTab({ items }: Vaul
             type="submit"
             disabled={busy}
             data-testid="vault-login-add-btn"
-            className="inline-flex items-center gap-1 btn-primary rounded-xl px-3.5 py-1.5 text-[13px] font-semibold cursor-pointer disabled:opacity-50"
+            className="inline-flex items-center gap-1 btn-primary rounded-full px-3.5 py-1.5 text-[13px] font-semibold cursor-pointer disabled:opacity-50"
           >
             <Plus className="h-3.5 w-3.5" /> Encrypt &amp; Save Login
           </button>
@@ -155,7 +155,7 @@ export const VaultLoginsTab = React.memo(function VaultLoginsTab({ items }: Vaul
                   type="button"
                   data-testid="vault-login-copy-btn"
                   onClick={() => copySecretWithAutoClear(item.password, item.providerDomain)}
-                  className="inline-flex items-center gap-1 rounded-lg bg-ink/[0.06] hover:bg-ink/10 px-2.5 py-1 text-[12px] text-ink cursor-pointer"
+                  className="inline-flex items-center gap-1 rounded-full bg-ink/[0.06] hover:bg-ink/10 px-2.5 py-1 text-[12px] text-ink cursor-pointer"
                 >
                   <Copy className="h-3 w-3" /> Copy (30s)
                 </button>
@@ -163,7 +163,7 @@ export const VaultLoginsTab = React.memo(function VaultLoginsTab({ items }: Vaul
                   type="button"
                   aria-label={`Delete ${item.providerDomain}`}
                   onClick={() => deleteVaultItem(item.id)}
-                  className="rounded-lg bg-sunk hover:bg-rose-100 p-1.5 text-muted hover:text-rose-800 cursor-pointer"
+                  className="rounded-full bg-sunk hover:bg-rose-100 p-1.5 text-muted hover:text-rose-800 cursor-pointer"
                 >
                   <Trash2 className="h-3.5 w-3.5" />
                 </button>

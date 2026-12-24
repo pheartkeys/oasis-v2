@@ -45,7 +45,7 @@ export const ProviderHubModal = React.memo(function ProviderHubModal({
       <div
         data-scroll-isolated="true"
         onClick={(e) => e.stopPropagation()}
-        className="oasis-glass w-full max-w-[920px] max-h-[86vh] flex flex-col overflow-hidden rounded-[22px]"
+        className="smoke w-full max-w-[920px] max-h-[86vh] flex flex-col overflow-hidden rounded-3xl"
       >
         {/* Header & 4-Tab Bar */}
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-5 py-3.5">

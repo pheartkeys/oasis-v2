@@ -49,7 +49,7 @@ export const AuthModal = React.memo(function AuthModal() {
     >
       <div
         data-scroll-isolated="true" onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-[660px] max-h-[88vh] flex flex-col overflow-hidden rounded-[22px] bg-surface backdrop-blur-2xl border border-line shadow-panel text-[13px]"
+        className="w-full max-w-[660px] max-h-[88vh] flex flex-col overflow-hidden rounded-3xl smoke text-[13px]"
       >
         <div className="flex items-center justify-between gap-2 border-b border-line px-5 py-3.5">
           <div className="flex flex-wrap items-center gap-1.5">
@@ -99,7 +99,7 @@ export const AuthModal = React.memo(function AuthModal() {
               </div>
               <button
                 type="button" data-testid="auth-signout-btn" onClick={signOut}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-ink/[0.06] hover:bg-rose-100 border border-line-strong px-3 py-1.5 text-[12px] font-semibold text-ink cursor-pointer"
+                className="inline-flex items-center gap-1.5 rounded-full bg-ink/[0.06] hover:bg-rose-100 border border-line-strong px-3 py-1.5 text-[12px] font-semibold text-ink cursor-pointer"
               >
                 <LogOut className="h-3.5 w-3.5" /> Sign Out
               </button>
@@ -140,7 +140,7 @@ export const AuthModal = React.memo(function AuthModal() {
                   <button type="button" onClick={() => setAuthModalTab('forgot')} className="text-[12px] text-ink hover:underline cursor-pointer">
                     Forgot password?
                   </button>
-                  <button type="submit" disabled={busy} data-testid="signin-submit-btn" className="btn-primary rounded-xl px-4 py-2 text-[13px] font-semibold cursor-pointer disabled:opacity-50">
+                  <button type="submit" disabled={busy} data-testid="signin-submit-btn" className="btn-primary rounded-full px-4 py-2 text-[13px] font-semibold cursor-pointer disabled:opacity-50">
                     Sign In with Email
                   </button>
                 </div>
@@ -154,21 +154,21 @@ export const AuthModal = React.memo(function AuthModal() {
                   <button
                     type="button" disabled={busy} data-testid="passkey-signin-btn"
                     onClick={() => void runAuthAction(() => signInWithPasskey(siEmail.trim() || undefined))}
-                    className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-emerald-100 hover:bg-emerald-100 border border-emerald-300 px-3 py-2 text-[13px] font-semibold text-emerald-800 cursor-pointer"
+                    className="inline-flex items-center justify-center gap-1.5 rounded-full bg-emerald-100 hover:bg-emerald-100 border border-emerald-300 px-3 py-2 text-[13px] font-semibold text-emerald-800 cursor-pointer"
                   >
                     <Fingerprint className="h-4 w-4" /> Passkey
                   </button>
                   <button
                     type="button" disabled={busy} data-testid="oauth-google-btn"
                     onClick={() => void runAuthAction(() => signInWithOAuth('google', { email: siEmail.trim() || undefined }))}
-                    className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-ink/[0.06] hover:bg-ink/10 border border-line-strong px-3 py-2 text-[13px] font-semibold text-ink cursor-pointer"
+                    className="inline-flex items-center justify-center gap-1.5 rounded-full bg-ink/[0.06] hover:bg-ink/10 border border-line-strong px-3 py-2 text-[13px] font-semibold text-ink cursor-pointer"
                   >
                     Continue with Google
                   </button>
                   <button
                     type="button" disabled={busy} data-testid="oauth-apple-btn"
                     onClick={() => void runAuthAction(() => signInWithOAuth('apple', { email: siEmail.trim() || undefined }))}
-                    className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-ink/[0.06] hover:bg-ink/10 border border-line-strong px-3 py-2 text-[13px] font-semibold text-ink cursor-pointer"
+                    className="inline-flex items-center justify-center gap-1.5 rounded-full bg-ink/[0.06] hover:bg-ink/10 border border-line-strong px-3 py-2 text-[13px] font-semibold text-ink cursor-pointer"
                   >
                     Continue with Apple
                   </button>
@@ -235,7 +235,7 @@ export const AuthModal = React.memo(function AuthModal() {
                 <div className="rounded-xl bg-rose-100 border border-rose-300 px-3 py-2 text-[12px] text-rose-800">{authError}</div>
               )}
               <div className="flex justify-end">
-                <button type="submit" disabled={busy} data-testid="signup-submit-btn" className="btn-primary rounded-xl px-4 py-2 text-[13px] font-semibold cursor-pointer disabled:opacity-50">
+                <button type="submit" disabled={busy} data-testid="signup-submit-btn" className="btn-primary rounded-full px-4 py-2 text-[13px] font-semibold cursor-pointer disabled:opacity-50">
                   Create Account
                 </button>
               </div>

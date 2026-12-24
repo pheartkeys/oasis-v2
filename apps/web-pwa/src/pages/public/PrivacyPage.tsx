@@ -91,7 +91,7 @@ export const PrivacyPage = React.memo(function PrivacyPage() {
       </header>
 
       <div className="mx-auto max-w-5xl px-5 py-8 space-y-6">
-        <div className="oasis-glass rounded-[24px] p-6 space-y-2">
+        <div className="oasis-glass rounded-3xl p-6 space-y-2">
           <div className="text-[12px] font-mono-tabular text-ink">
             Oasis v2 · Privacy Architecture · Policy 2026.12
           </div>
@@ -104,7 +104,7 @@ export const PrivacyPage = React.memo(function PrivacyPage() {
 
         <div className="grid md:grid-cols-2 gap-4">
           {PRIVACY_SECTIONS.map(({ icon: Icon, title, body }) => (
-            <article key={title} className="oasis-glass-subtle rounded-[20px] p-5 space-y-2">
+            <article key={title} className="oasis-glass-subtle rounded-3xl p-5 space-y-2">
               <div className="flex items-center gap-2.5">
                 <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-ink/[0.07] border border-line-strong text-ink">
                   <Icon className="h-4 w-4" />
@@ -116,7 +116,7 @@ export const PrivacyPage = React.memo(function PrivacyPage() {
           ))}
         </div>
 
-        <section className="oasis-glass rounded-[24px] p-6 space-y-4">
+        <section className="oasis-glass rounded-3xl p-6 space-y-4">
           <div>
             <h2 className="text-[15px] font-semibold text-ink">Your Data Controls</h2>
             <p className="text-[13px] text-muted">

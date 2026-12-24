@@ -90,7 +90,7 @@ export const VaultModal = React.memo(function VaultModal() {
       <div
         data-scroll-isolated="true"
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-[820px] max-h-[88vh] flex flex-col overflow-hidden rounded-[22px] bg-surface backdrop-blur-2xl border border-line shadow-panel text-[13px]"
+        className="w-full max-w-[820px] max-h-[88vh] flex flex-col overflow-hidden rounded-3xl smoke text-[13px]"
       >
         {/* Header */}
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-5 py-3.5">
@@ -114,7 +114,7 @@ export const VaultModal = React.memo(function VaultModal() {
                 type="button"
                 data-testid="vault-lock-btn"
                 onClick={lockVault}
-                className="inline-flex items-center gap-1 rounded-xl bg-ink/[0.06] hover:bg-rose-100 border border-line-strong px-3 py-1.5 text-[12px] font-semibold text-ink cursor-pointer"
+                className="inline-flex items-center gap-1 rounded-full bg-ink/[0.06] hover:bg-rose-100 border border-line-strong px-3 py-1.5 text-[12px] font-semibold text-ink cursor-pointer"
               >
                 <Lock className="h-3.5 w-3.5" /> Lock Vault
               </button>
@@ -167,7 +167,7 @@ export const VaultModal = React.memo(function VaultModal() {
                   type="button"
                   data-testid="vault-demo-passphrase-btn"
                   onClick={() => setPassphrase(DEMO_PASSPHRASE)}
-                  className="inline-flex items-center gap-1 rounded-xl bg-ink/[0.06] hover:bg-ink/10 border border-line px-3 py-2 text-[12px] font-semibold text-ink cursor-pointer"
+                  className="inline-flex items-center gap-1 rounded-full bg-ink/[0.06] hover:bg-ink/10 border border-line px-3 py-2 text-[12px] font-semibold text-ink cursor-pointer"
                 >
                   <Sparkles className="h-3.5 w-3.5 text-ink-soft" /> Use Demo Passphrase
                 </button>
@@ -175,7 +175,7 @@ export const VaultModal = React.memo(function VaultModal() {
                   type="submit"
                   disabled={busy}
                   data-testid="vault-unlock-btn"
-                  className="btn-primary rounded-xl px-5 py-2 text-[13px] font-semibold cursor-pointer disabled:opacity-50"
+                  className="btn-primary rounded-full px-5 py-2 text-[13px] font-semibold cursor-pointer disabled:opacity-50"
                 >
                   Unlock AES-256-GCM Vault
                 </button>

@@ -3,7 +3,7 @@ import { useTripRegistryStore } from '../../../runtime/tripRegistry';
 import { useLayer6Store, type AdvisorSubMode } from '../../../state/useLayer6Store';
 import { runViewTransition } from '../../canvas/viewTransitions';
 
-const PILL = 'h-8 rounded-[10px] px-3 text-[13px] font-semibold cursor-pointer';
+const PILL = 'h-8 rounded-xl px-3 text-[13px] font-semibold cursor-pointer';
 const tone = (on: boolean) => (on ? 'bg-on text-on-ink' : 'text-ink-soft hover:text-ink');
 
 /** Second row under the header in Advisor mode: which room, and whose eyes. */
@@ -31,7 +31,7 @@ export const AdvisorModeBar = React.memo(function AdvisorModeBar() {
   return (
     <div
       data-testid="advisor-mode-bar"
-      className="oasis-glass-subtle fixed left-1/2 top-(--hud-top) z-30 flex max-w-[96vw] -translate-x-1/2 items-center gap-2 rounded-xl p-0.5"
+      className="smoke fixed left-1/2 top-(--hud-top) z-30 flex max-w-[96vw] -translate-x-1/2 items-center gap-2 rounded-xl p-0.5"
     >
       <div role="group" aria-label="Advisor workspace" className="flex gap-0.5">
         {room('closing_room', 'Closing room')}

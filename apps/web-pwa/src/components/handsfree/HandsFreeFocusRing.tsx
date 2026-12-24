@@ -37,7 +37,7 @@ export const HandsFreeFocusRing = React.memo(function HandsFreeFocusRing() {
       className="fixed inset-0 pointer-events-none z-[34] overflow-hidden"
     >
       {/* Top-center compact Gaze Focus chip below HUD */}
-      <div className="absolute top-[62px] left-1/2 -translate-x-1/2 max-w-[min(92vw,520px)] rounded-full bg-surface backdrop-blur-2xl border border-line-strong px-3.5 py-1 flex items-center gap-2 text-[12px] text-ink shadow-lift">
+      <div className="absolute top-[62px] left-1/2 -translate-x-1/2 max-w-[min(92vw,520px)] rounded-full smoke px-3.5 py-1 flex items-center gap-2 text-[12px] text-ink">
         <Eye className="h-3.5 w-3.5 text-ink-soft shrink-0" />
         <span className="truncate font-semibold">
           Gaze Focus: {focusedItem ? focusedItem.title : 'Scanning Canvas'}

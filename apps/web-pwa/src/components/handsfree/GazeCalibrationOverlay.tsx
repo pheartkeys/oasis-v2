@@ -113,7 +113,7 @@ export const GazeCalibrationOverlay = React.memo(function GazeCalibrationOverlay
             aria-label={`Calibration dot ${dot.id + 1}`}
             className={`absolute -translate-x-1/2 -translate-y-1/2 h-8 w-8 rounded-full border-2 transition cursor-pointer flex items-center justify-center font-mono-tabular text-[11px] font-bold ${
               done
-                ? 'bg-emerald-400 border-emerald-500 text-ink scale-105'
+                ? 'bg-emerald-400 border-emerald-500 text-night scale-105'
                 : 'bg-ink/[0.07] border-ink/50 text-ink hover:scale-110'
             }`}
           >
@@ -123,7 +123,7 @@ export const GazeCalibrationOverlay = React.memo(function GazeCalibrationOverlay
       })}
 
       {/* Bottom-Docked Liquid-Glass Control Panel (leaves all 9 dots unobstructed) */}
-      <div className="oasis-glass absolute bottom-6 left-1/2 -translate-x-1/2 w-[min(92vw,540px)] rounded-[22px] border border-line-strong p-4 space-y-3 shadow-panel text-[13px]">
+      <div className="smoke absolute bottom-6 left-1/2 -translate-x-1/2 w-[min(92vw,540px)] rounded-3xl p-4 space-y-3 text-[13px]">
         <div className="flex items-start justify-between gap-3">
           <div className="space-y-1">
             <div className="flex items-center gap-2 text-[15px] font-bold text-ink">
@@ -149,7 +149,7 @@ export const GazeCalibrationOverlay = React.memo(function GazeCalibrationOverlay
           <button
             type="button"
             onClick={runQuickCalibration}
-            className="btn-primary inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-[13px] font-bold cursor-pointer"
+            className="btn-primary inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-[13px] font-bold cursor-pointer"
           >
             <Sparkles className="h-3.5 w-3.5" />
             Run Quick 9-Dot Calibration
@@ -159,7 +159,7 @@ export const GazeCalibrationOverlay = React.memo(function GazeCalibrationOverlay
             type="button"
             data-testid="simulate-gaze-toggle"
             onClick={() => setSimulateGazePointer(!simulateGazePointer)}
-            className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-[13px] font-semibold border cursor-pointer ${
+            className={`inline-flex items-center gap-1.5 rounded-full px-3 py-2 text-[13px] font-semibold border cursor-pointer ${
               simulateGazePointer
                 ? 'bg-emerald-100 border-emerald-500 text-emerald-800'
                 : 'bg-ink/[0.06] border-line-strong text-ink hover:bg-ink/10'
@@ -172,7 +172,7 @@ export const GazeCalibrationOverlay = React.memo(function GazeCalibrationOverlay
           <button
             type="button"
             onClick={() => void setGazeEnabled(!(gazeEnabled && gazeBackend === 'mediapipe_m69'), 'mediapipe_m69')}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-ink/[0.06] hover:bg-ink/10 border border-line-strong px-3 py-2 text-[13px] text-ink cursor-pointer"
+            className="inline-flex items-center gap-1.5 rounded-full bg-ink/[0.06] hover:bg-ink/10 border border-line-strong px-3 py-2 text-[13px] text-ink cursor-pointer"
           >
             <Camera className="h-3.5 w-3.5 text-ink-soft" />
             {gazeEnabled && gazeBackend === 'mediapipe_m69' ? 'Stop Webcam' : 'Start Webcam (m69)'}
@@ -181,7 +181,7 @@ export const GazeCalibrationOverlay = React.memo(function GazeCalibrationOverlay
           <button
             type="button"
             onClick={() => void setGazeEnabled(true, 'eyetrax_sidecar')}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-sunk hover:bg-ink/10 border border-line px-3 py-2 text-[12px] text-ink-soft cursor-pointer"
+            className="inline-flex items-center gap-1.5 rounded-full bg-sunk hover:bg-ink/10 border border-line px-3 py-2 text-[12px] text-ink-soft cursor-pointer"
           >
             <Wifi className="h-3.5 w-3.5 text-sky-700" />
             Try EyeTrax Sidecar (ws://127.0.0.1:8765)

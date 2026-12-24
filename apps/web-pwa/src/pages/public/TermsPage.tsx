@@ -82,7 +82,7 @@ export const TermsPage = React.memo(function TermsPage() {
       </header>
 
       <div className="mx-auto max-w-5xl px-5 py-8 space-y-6">
-        <div className="oasis-glass rounded-[24px] p-6 space-y-2">
+        <div className="oasis-glass rounded-3xl p-6 space-y-2">
           <div className="text-[12px] font-mono-tabular text-ink">
             Oasis v2 · Terms of Service · Effective 2026.12
           </div>
@@ -95,7 +95,7 @@ export const TermsPage = React.memo(function TermsPage() {
 
         <div className="space-y-3">
           {TERMS_SECTIONS.map(({ icon: Icon, title, body }, idx) => (
-            <article key={title} className="oasis-glass-subtle rounded-[20px] p-5 flex gap-4">
+            <article key={title} className="oasis-glass-subtle rounded-3xl p-5 flex gap-4">
               <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-sky-100 border border-sky-300 text-sky-800">
                 <Icon className="h-4 w-4" />
               </div>
@@ -110,7 +110,7 @@ export const TermsPage = React.memo(function TermsPage() {
           ))}
         </div>
 
-        <div className="oasis-glass rounded-[20px] p-5 flex flex-wrap items-center justify-between gap-3 text-[13px]">
+        <div className="oasis-glass rounded-3xl p-5 flex flex-wrap items-center justify-between gap-3 text-[13px]">
           <span className="text-muted">
             Want to review or revoke optional promotional, telemetry, or hands-free permissions?
           </span>

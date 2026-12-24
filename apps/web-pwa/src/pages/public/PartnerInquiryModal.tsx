@@ -52,7 +52,7 @@ export const PartnerInquiryModal = React.memo(function PartnerInquiryModal() {
     >
       <div
         data-scroll-isolated="true" onClick={(e) => e.stopPropagation()}
-        className="oasis-glass w-full max-w-[490px] rounded-[22px] p-5 space-y-4"
+        className="smoke w-full max-w-[490px] rounded-3xl p-5 space-y-4"
       >
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2.5">

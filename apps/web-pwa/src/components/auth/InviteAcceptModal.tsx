@@ -100,7 +100,7 @@ export const InviteWorkspacePanel = React.memo(function InviteWorkspacePanel() {
             type="submit"
             disabled={busy}
             data-testid="create-invite-btn"
-            className="btn-primary rounded-xl px-3 py-1.5 text-[13px] font-semibold cursor-pointer disabled:opacity-50"
+            className="btn-primary rounded-full px-3 py-1.5 text-[13px] font-semibold cursor-pointer disabled:opacity-50"
           >
             Generate Invite Link
           </button>
@@ -176,7 +176,7 @@ export const InviteWorkspacePanel = React.memo(function InviteWorkspacePanel() {
             type="submit"
             disabled={busy}
             data-testid="accept-invite-btn"
-            className="rounded-xl bg-emerald-500 hover:bg-emerald-400 px-3.5 py-1.5 text-[13px] font-bold text-ink cursor-pointer disabled:opacity-50 whitespace-nowrap"
+            className="btn-glass px-3.5 py-1.5 text-[13px] cursor-pointer disabled:opacity-50 whitespace-nowrap"
           >
             Accept &amp; Join
           </button>
@@ -248,7 +248,7 @@ export const InviteAcceptModal = React.memo(function InviteAcceptModal() {
       <div
         data-scroll-isolated="true"
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-[660px] max-h-[86vh] flex flex-col overflow-hidden rounded-[22px] bg-surface backdrop-blur-2xl border border-line shadow-panel text-[13px]"
+        className="w-full max-w-[660px] max-h-[86vh] flex flex-col overflow-hidden rounded-3xl smoke text-[13px]"
       >
         <div className="flex items-center justify-between border-b border-line px-5 py-3.5">
           <div className="flex items-center gap-2">

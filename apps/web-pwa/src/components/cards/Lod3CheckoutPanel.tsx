@@ -84,7 +84,7 @@ export const Lod3CheckoutPanel = React.memo(function Lod3CheckoutPanel({
   );
 
   return (
-    <section data-testid="lod3-checkout-panel" className="photo-glass space-y-2.5 rounded-[18px] p-4 text-[13px]">
+    <section data-testid="lod3-checkout-panel" className="photo-glass space-y-2.5 rounded-3xl p-4 text-[13px]">
       <div className="flex flex-wrap items-center justify-between gap-1.5">
         <h3 className="cap">Price details</h3>
         <span className={`${chip} ${offer?.source === 'duffel_live' ? 'border-emerald-300 bg-emerald-100 text-emerald-800' : 'border-line bg-surface text-ink'}`}>

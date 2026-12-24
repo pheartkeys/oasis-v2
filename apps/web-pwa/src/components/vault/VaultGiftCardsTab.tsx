@@ -149,7 +149,7 @@ export const VaultGiftCardsTab = React.memo(function VaultGiftCardsTab({ items }
             type="submit"
             disabled={busy}
             data-testid="vault-gc-add-btn"
-            className="inline-flex items-center gap-1 btn-primary rounded-xl px-3.5 py-1.5 text-[13px] font-semibold cursor-pointer disabled:opacity-50"
+            className="inline-flex items-center gap-1 btn-primary rounded-full px-3.5 py-1.5 text-[13px] font-semibold cursor-pointer disabled:opacity-50"
           >
             <Plus className="h-3.5 w-3.5" /> Add Gift Card &amp; Apply Offset
           </button>
@@ -204,7 +204,7 @@ export const VaultGiftCardsTab = React.memo(function VaultGiftCardsTab({ items }
                   <button
                     type="button"
                     onClick={() => copySecretWithAutoClear(gc.encryptedPin || gc.maskedCode, `${gc.merchant} code`)}
-                    className="rounded-lg bg-ink/[0.06] hover:bg-ink/10 p-1.5 text-ink cursor-pointer"
+                    className="rounded-full bg-ink/[0.06] hover:bg-ink/10 p-1.5 text-ink cursor-pointer"
                     title="Copy code/PIN (30s auto-clear)"
                   >
                     <Copy className="h-3.5 w-3.5" />
@@ -213,7 +213,7 @@ export const VaultGiftCardsTab = React.memo(function VaultGiftCardsTab({ items }
                     type="button"
                     aria-label={`Delete ${gc.merchant}`}
                     onClick={() => deleteVaultItem(gc.id)}
-                    className="rounded-lg bg-sunk hover:bg-rose-100 p-1.5 text-muted hover:text-rose-800 cursor-pointer"
+                    className="rounded-full bg-sunk hover:bg-rose-100 p-1.5 text-muted hover:text-rose-800 cursor-pointer"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
                   </button>

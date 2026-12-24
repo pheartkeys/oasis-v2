@@ -42,14 +42,14 @@ export const HudModePod = React.memo(function HudModePod({ searchInputRef }: Hud
 
   return (
     <div className="order-3 flex w-full min-w-0 items-center gap-1.5 xl:order-2 xl:w-auto xl:flex-1">
-      <nav aria-label="Trip stage" className="hidden shrink-0 gap-0.5 rounded-xl bg-sunk p-0.5 sm:flex">
+      <nav aria-label="Trip stage" className="hidden shrink-0 gap-0.5 rounded-full bg-sunk p-0.5 sm:flex">
         {MODES.map((m) => (
           <button
             key={m.id}
             type="button"
             aria-pressed={viewMode === m.id}
             onClick={() => switchMode(m.id)}
-            className={`h-8 rounded-[10px] px-2.5 text-[13px] font-semibold cursor-pointer transition-colors ${
+            className={`h-8 rounded-full px-3 text-[13px] font-semibold cursor-pointer transition-colors ${
               viewMode === m.id ? 'bg-on text-on-ink' : 'text-ink-soft hover:text-ink'
             }`}
           >
@@ -61,12 +61,12 @@ export const HudModePod = React.memo(function HudModePod({ searchInputRef }: Hud
         aria-label="Trip stage"
         value={viewMode}
         onChange={(e) => switchMode(e.target.value as ViewMode)}
-        className="h-9 shrink-0 rounded-xl bg-on px-2 text-[13px] font-semibold text-on-ink sm:hidden"
+        className="h-9 shrink-0 rounded-full bg-on px-3 text-[13px] font-semibold text-on-ink sm:hidden"
       >
         {MODES.map((m) => <option key={m.id} value={m.id}>{m.label}</option>)}
       </select>
 
-      <label className="flex h-9 min-w-24 flex-1 items-center gap-2 rounded-xl border border-line-strong bg-surface px-3 focus-within:border-ink">
+      <label className="flex h-9 min-w-24 flex-1 items-center gap-2 rounded-full border border-line-strong bg-surface px-3 focus-within:border-ink">
         <Search className="h-4 w-4 shrink-0 text-muted" />
         <input
           ref={searchInputRef}
@@ -75,7 +75,7 @@ export const HudModePod = React.memo(function HudModePod({ searchInputRef }: Hud
           onChange={(e) => setDraft(e.target.value)}
           placeholder="Search a place, hotel or activity"
           aria-label="Search places, hotels and activities"
-          className="w-full min-w-0 bg-transparent text-[14px] text-ink outline-none placeholder:text-muted"
+          className="w-full min-w-0 text-ellipsis bg-transparent text-[14px] text-ink outline-none placeholder:text-muted"
         />
         <kbd aria-hidden="true" className="hidden shrink-0 rounded-md bg-sunk px-1.5 font-sans text-[12px] text-muted 2xl:inline">⌘K</kbd>
       </label>

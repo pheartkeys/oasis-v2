@@ -60,7 +60,7 @@ export const MobilePairingModal = React.memo(function MobilePairingModal({
       <div
         data-scroll-isolated="true"
         onClick={(e) => e.stopPropagation()}
-        className="oasis-glass w-full max-w-[440px] rounded-[22px] p-5 space-y-4"
+        className="smoke w-full max-w-[440px] rounded-3xl p-5 space-y-4"
       >
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
@@ -108,7 +108,7 @@ export const MobilePairingModal = React.memo(function MobilePairingModal({
           <button
             type="button"
             onClick={handleCopy}
-            className="shrink-0 inline-flex items-center gap-1 rounded-lg bg-ink/[0.06] hover:bg-ink/10 px-2.5 py-1 text-[12px] font-semibold text-ink cursor-pointer"
+            className="shrink-0 inline-flex items-center gap-1 rounded-full bg-ink/[0.06] hover:bg-ink/10 px-2.5 py-1 text-[12px] font-semibold text-ink cursor-pointer"
           >
             {copied ? <Check className="h-3 w-3 text-emerald-700" /> : <Copy className="h-3 w-3" />}
             {copied ? 'Copied' : 'Copy'}

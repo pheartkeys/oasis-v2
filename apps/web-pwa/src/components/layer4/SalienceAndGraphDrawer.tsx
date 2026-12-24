@@ -86,7 +86,7 @@ export const SalienceAndGraphDrawer = React.memo(function SalienceAndGraphDrawer
 
   return (
     <aside role="dialog" aria-label="Salience Mix, Trip Graph, and FX IOU Inspector" data-testid="salience-graph-drawer" data-scroll-isolated="true"
-      className="fixed top-(--hud-top) right-3 bottom-4 z-40 w-full max-w-[430px] flex flex-col overflow-hidden rounded-[22px] bg-surface backdrop-blur-2xl border border-line shadow-panel text-[13px]"
+      className="fixed top-(--hud-top) right-2 bottom-13 z-40 w-full max-w-[430px] flex flex-col overflow-hidden rounded-3xl smoke text-[13px]"
     >
       <div className="flex items-center justify-between border-b border-line px-4 py-3">
         <span className="font-bold text-ink text-[14px] flex items-center gap-1.5">
@@ -186,7 +186,7 @@ export const SalienceAndGraphDrawer = React.memo(function SalienceAndGraphDrawer
             <select value={expPayer} onChange={(e) => setExpPayer(e.target.value)} className="col-span-2 rounded-lg bg-surface border border-line px-1 py-1 text-ink">
               <option value="Maya">Maya</option><option value="Liam">Liam</option><option value="Noah">Noah</option>
             </select>
-            <button type="submit" className="btn-primary col-span-2 rounded-lg text-[12px] cursor-pointer">Add</button>
+            <button type="submit" className="btn-primary col-span-2 rounded-full text-[12px] cursor-pointer">Add</button>
           </form>
 
           {ious.length === 0 ? (

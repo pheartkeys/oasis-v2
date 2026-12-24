@@ -67,7 +67,7 @@ export const GovernanceDagTab = React.memo(function GovernanceDagTab() {
             type="button"
             disabled={running}
             onClick={() => void runDemoDag()}
-            className="btn-primary inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-[13px] cursor-pointer"
+            className="btn-primary inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[13px] cursor-pointer"
           >
             <Play className="h-3.5 w-3.5" />
             {running ? 'Running DAG...' : 'Run 4-Node Demo DAG'}
@@ -84,7 +84,7 @@ export const GovernanceDagTab = React.memo(function GovernanceDagTab() {
               <div className="text-[15px] font-bold text-ink">
                 {cfg.estimatedTokens.toLocaleString()} tok
               </div>
-              <div className="text-[11px] text-muted">
+              <div className="text-[11px] text-ink">
                 {cfg.tier === 'small_fast'
                   ? 'Tier Y <= 1,200 tok budget'
                   : cfg.tier === 'gem2_jev_extract'

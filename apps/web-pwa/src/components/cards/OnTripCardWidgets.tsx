@@ -148,7 +148,7 @@ export const OnTripLod4ExecutionDeckTabs = React.memo(function OnTripLod4Executi
   const activeHoldCallId = useLayer5Store((s) => s.contexts[activeTripId]?.activeHoldCallId ?? null);
 
   return (
-    <div data-testid="ontrip-lod4-execution-deck" className="photo-glass rounded-[18px] p-4 space-y-3 text-[13px]">
+    <div data-testid="ontrip-lod4-execution-deck" className="photo-glass rounded-3xl p-4 space-y-3 text-[13px]">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line pb-2.5">
         <div className="flex flex-wrap items-center gap-1 rounded-full bg-sunk p-1 border border-line">
           {([

@@ -66,7 +66,7 @@ export const CardLod4Deck = React.memo(function CardLod4Deck({
         data-scroll-isolated="true"
         onClick={(e) => e.stopPropagation()}
         style={cardTint(item.vertical)}
-        className="on-photo photo-card relative isolate flex h-full w-full max-w-[max(1320px,68vw)] flex-col overflow-hidden rounded-[26px]"
+        className="on-photo photo-card relative isolate flex h-full w-full max-w-[max(1320px,68vw)] flex-col overflow-hidden rounded-3xl"
       >
         {touring ? (
           <Panorama360TabView item={item} />

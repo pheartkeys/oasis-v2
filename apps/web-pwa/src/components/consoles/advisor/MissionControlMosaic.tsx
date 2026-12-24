@@ -66,7 +66,7 @@ export const MissionControlMosaic = React.memo(function MissionControlMosaic() {
     <section aria-label="Duty of Care Mission Control Mosaic" data-testid="mission-control-mosaic"
       className="fixed inset-0 z-20 flex flex-col bg-ground/95 backdrop-blur-sm pt-[calc(var(--hud-top)+2.75rem)] pb-28 px-4 gap-3 text-ink"
     >
-      <header className="flex flex-wrap items-center justify-between gap-2.5 rounded-2xl bg-surface backdrop-blur-2xl border border-line px-4 py-2.5">
+      <header className="flex flex-wrap items-center justify-between gap-2.5 rounded-2xl smoke px-4 py-2.5">
         <div className="space-y-0.5">
           <div className="flex flex-wrap items-center gap-2">
             <Radar className="h-4 w-4 text-ink-soft" />
@@ -79,17 +79,17 @@ export const MissionControlMosaic = React.memo(function MissionControlMosaic() {
         </div>
         <div className="flex items-center gap-2">
           <button type="button" data-testid="simulate-irops-wave-btn" onClick={triggerPortfolioIropsWave}
-            className="btn-primary inline-flex items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-[13px] cursor-pointer">
+            className="btn-primary inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[13px] cursor-pointer">
             <AlertTriangle className="h-3.5 w-3.5" /> Try a travel disruption
           </button>
           <button type="button" data-testid="exit-to-closing-room-btn" onClick={() => { setFocusedClientTripId(null); setAdvisorSubMode('closing_room'); }}
-            className="rounded-xl bg-ink/[0.06] hover:bg-ink/10 border border-line px-3 py-1.5 text-[13px] font-semibold cursor-pointer">
+            className="rounded-full bg-ink/[0.06] hover:bg-ink/10 border border-line px-3 py-1.5 text-[13px] font-semibold cursor-pointer">
             Back to closing room
           </button>
         </div>
       </header>
 
-      <div ref={stageRef} data-scroll-isolated="true" className="relative flex-1 min-h-0 overflow-hidden rounded-[22px] bg-surface border border-line">
+      <div ref={stageRef} data-scroll-isolated="true" className="relative flex-1 min-h-0 overflow-hidden rounded-3xl bg-surface border border-line">
         <div className="pointer-events-none absolute inset-x-4 bottom-2 flex justify-between text-[11px] font-mono-tabular text-muted">
           <span>Now</span><span>Tomorrow</span><span>In 2 days</span><span>In 3 days</span>
         </div>
@@ -131,12 +131,12 @@ export const MissionControlMosaic = React.memo(function MissionControlMosaic() {
               <div className="flex items-center gap-1 pt-1">
                 <button type="button" data-testid={`mc-compare-${client.clientTripId}`}
                   onClick={(e) => { e.stopPropagation(); openMissionControlCompare(client.clientTripId); }}
-                  className="flex-1 inline-flex items-center justify-center gap-1 rounded-lg bg-ink/[0.06] hover:bg-ink/10 border border-line px-1.5 py-1 text-[11px] font-semibold truncate cursor-pointer">
+                  className="flex-1 inline-flex items-center justify-center gap-1 rounded-full bg-ink/[0.06] hover:bg-ink/10 border border-line px-1.5 py-1 text-[11px] font-semibold truncate cursor-pointer">
                   <ArrowLeftRight className="h-2.5 w-2.5 shrink-0" /> Compare
                 </button>
                 <button type="button" data-testid={`mc-review-${client.clientTripId}`}
                   onClick={(e) => { e.stopPropagation(); setFocusedClientTripId(client.clientTripId); }}
-                  className="flex-1 rounded-lg bg-ink/[0.07] hover:bg-ink/[0.14] border border-line-strong px-1.5 py-1 text-[11px] font-semibold text-ink truncate cursor-pointer">
+                  className="flex-1 rounded-full bg-ink/[0.07] hover:bg-ink/[0.14] border border-line-strong px-1.5 py-1 text-[11px] font-semibold text-ink truncate cursor-pointer">
                   Review
                 </button>
               </div>
@@ -146,7 +146,7 @@ export const MissionControlMosaic = React.memo(function MissionControlMosaic() {
 
         {focusedClient && (
           <aside role="dialog" aria-label="Actions waiting for your approval" data-testid="autopilot-workbench" data-scroll-isolated="true"
-            className="absolute top-3 right-3 bottom-3 z-30 w-full max-w-[440px] flex flex-col overflow-hidden rounded-[20px] bg-surface backdrop-blur-2xl border border-line-strong shadow-panel text-[13px]"
+            className="absolute top-3 right-3 bottom-3 z-30 w-full max-w-[440px] flex flex-col overflow-hidden rounded-3xl smoke text-[13px]"
           >
             <div className="flex items-start justify-between gap-2 border-b border-line px-4 py-3">
               <div className="min-w-0">
@@ -208,11 +208,11 @@ export const MissionControlMosaic = React.memo(function MissionControlMosaic() {
                       <div className="flex items-center gap-2">
                         <button type="button" data-testid={`approve-action-${act.id}`} disabled={requiresTier3 && !confirmed}
                           onClick={() => handleApproveAction(act.id, requiresTier3)}
-                          className="btn-primary flex-1 inline-flex items-center justify-center gap-1 rounded-xl py-1.5 text-[12px] cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed">
+                          className="btn-primary flex-1 inline-flex items-center justify-center gap-1 rounded-full py-1.5 text-[12px] cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed">
                           <CheckCircle2 className="h-3.5 w-3.5" /> Approve &amp; Dispatch (Rule 4)
                         </button>
                         <button type="button" data-testid={`reject-action-${act.id}`} onClick={() => rejectAutopilotAction(act.id)}
-                          className="inline-flex items-center gap-1 rounded-xl bg-ink/[0.06] hover:bg-rose-100 border border-line px-2.5 py-1.5 text-[12px] text-ink-soft hover:text-rose-800 cursor-pointer">
+                          className="inline-flex items-center gap-1 rounded-full bg-ink/[0.06] hover:bg-rose-100 border border-line px-2.5 py-1.5 text-[12px] text-ink-soft hover:text-rose-800 cursor-pointer">
                           <XCircle className="h-3.5 w-3.5" /> Reject
                         </button>
                       </div>

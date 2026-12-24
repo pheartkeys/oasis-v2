@@ -41,7 +41,7 @@ export const DirectorHudBar = React.memo(function DirectorHudBar() {
       data-testid="director-hud-bar"
       data-director-hud="true"
       data-scroll-isolated="true"
-      className="fixed bottom-28 left-1/2 -translate-x-1/2 z-45 w-[min(95vw,790px)] rounded-2xl bg-surface backdrop-blur-2xl border border-line-strong px-3.5 py-2.5 shadow-panel text-[13px] text-ink space-y-2"
+      className="fixed bottom-28 left-1/2 -translate-x-1/2 z-45 w-[min(95vw,790px)] rounded-2xl smoke px-3.5 py-2.5 text-[13px] text-ink space-y-2"
     >
       {/* Top Row: Act Title, Teleprompter Caption, and Playback Controls */}
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -76,7 +76,7 @@ export const DirectorHudBar = React.memo(function DirectorHudBar() {
             data-testid="director-play-pause-btn"
             aria-label={playing ? 'Pause Showcase' : 'Play Showcase'}
             onClick={() => (playing ? directorChoreographer.pause(false) : directorChoreographer.resume())}
-            className="btn-primary inline-flex items-center gap-1 rounded-xl px-2.5 py-1 text-[12px] cursor-pointer"
+            className="btn-primary inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[12px] cursor-pointer"
           >
             {playing ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
             {playing ? 'Pause' : 'Play'}
@@ -87,7 +87,7 @@ export const DirectorHudBar = React.memo(function DirectorHudBar() {
             data-testid="director-reset-btn"
             aria-label="Restart Showcase"
             onClick={() => directorChoreographer.start()}
-            className="rounded-xl bg-ink/[0.06] hover:bg-ink/10 border border-line p-1.5 text-ink hover:text-ink cursor-pointer"
+            className="rounded-full bg-ink/[0.06] hover:bg-ink/10 border border-line p-1.5 text-ink hover:text-ink cursor-pointer"
             title="Restart 120s Showcase"
           >
             <RotateCcw className="h-3.5 w-3.5" />
@@ -97,7 +97,7 @@ export const DirectorHudBar = React.memo(function DirectorHudBar() {
             type="button"
             data-testid="director-clean-chrome-btn"
             onClick={() => directorChoreographer.toggleCleanCaptureChrome()}
-            className="inline-flex items-center gap-1 rounded-xl bg-ink/[0.06] hover:bg-ink/10 border border-line px-2 py-1 text-[12px] font-medium text-ink hover:text-ink cursor-pointer"
+            className="inline-flex items-center gap-1 rounded-full bg-ink/[0.06] hover:bg-ink/10 border border-line px-2 py-1 text-[12px] font-medium text-ink hover:text-ink cursor-pointer"
             title="Hide capture chrome (Cmd+Shift+H)"
           >
             <EyeOff className="h-3 w-3 text-ink" />
@@ -109,7 +109,7 @@ export const DirectorHudBar = React.memo(function DirectorHudBar() {
             data-testid="director-exit-btn"
             aria-label="Exit Director Mode"
             onClick={() => directorChoreographer.stop()}
-            className="rounded-xl bg-ink/[0.06] hover:bg-rose-100 border border-line p-1.5 text-ink-soft hover:text-rose-800 cursor-pointer"
+            className="rounded-full bg-ink/[0.06] hover:bg-rose-100 border border-line p-1.5 text-ink-soft hover:text-rose-800 cursor-pointer"
           >
             <X className="h-3.5 w-3.5" />
           </button>

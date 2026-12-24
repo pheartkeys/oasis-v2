@@ -145,7 +145,7 @@ export const LiveDiagnosticsTab = React.memo(function LiveDiagnosticsTab() {
         <button
           type="button"
           onClick={() => void runProbe()}
-          className="inline-flex items-center gap-1.5 rounded-xl bg-ink/[0.06] hover:bg-ink/10 border border-line-strong px-3 py-1.5 text-[12px] font-semibold text-ink cursor-pointer"
+          className="inline-flex items-center gap-1.5 rounded-full bg-ink/[0.06] hover:bg-ink/10 border border-line-strong px-3 py-1.5 text-[12px] font-semibold text-ink cursor-pointer"
         >
           <RefreshCw className={`h-3.5 w-3.5 ${probing ? 'animate-spin' : ''}`} />
           Re-Probe Health

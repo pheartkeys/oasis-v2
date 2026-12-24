@@ -26,7 +26,7 @@ export const InteractiveGestureTour = React.memo(function InteractiveGestureTour
       aria-label="Interactive Gesture Tour"
       className="fixed top-(--hud-top) left-1/2 -translate-x-1/2 z-[36] w-[min(92vw,520px)] pointer-events-auto"
     >
-      <div className="oasis-glass rounded-[20px] p-4 space-y-3 border border-line-strong">
+      <div className="smoke rounded-3xl p-4 space-y-3">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0 space-y-0.5">
             <div className="flex items-center gap-2 text-[12px] font-mono-tabular">

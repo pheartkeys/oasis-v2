@@ -155,7 +155,7 @@ export const CompareWorkbenchOverlay = React.memo(function CompareWorkbenchOverl
       <div
         data-scroll-isolated="true"
         onClick={(e) => e.stopPropagation()}
-        className={`on-photo quiet-scroll grid max-h-full w-full max-w-[max(1240px,64vw)] gap-3 overflow-y-auto rounded-[26px] ${
+        className={`on-photo quiet-scroll grid max-h-full w-full max-w-[max(1240px,64vw)] gap-3 overflow-y-auto rounded-3xl ${
           two ? 'grid-cols-2 lg:grid-cols-[minmax(0,1fr)_25rem_minmax(0,1fr)]' : 'grid-cols-3'
         }`}
       >
@@ -163,7 +163,7 @@ export const CompareWorkbenchOverlay = React.memo(function CompareWorkbenchOverl
           <article
             key={item.id}
             style={cardTint(item.vertical)}
-            className={`photo-card relative isolate flex min-h-80 flex-col justify-between overflow-hidden rounded-[26px] ${slotIdx > 0 ? 'lg:order-3' : ''}`}
+            className={`photo-card relative isolate flex min-h-80 flex-col justify-between overflow-hidden rounded-3xl ${slotIdx > 0 ? 'lg:order-3' : ''}`}
           >
             <DecodedGlassImage src={item.imageUrl} alt={item.title} fallbackGradient={item.fallbackGradient} widthPx={two ? 900 : 640} className="-z-10" />
             <div className="flex flex-wrap items-center gap-1.5 p-3">
@@ -219,7 +219,7 @@ export const CompareWorkbenchOverlay = React.memo(function CompareWorkbenchOverl
 
         {/* With two cards the answers sit between them; otherwise they run underneath. */}
         <div
-          className={`photo-glass col-span-full rounded-[26px] bg-[rgb(15_22_29/0.72)]! p-3 sm:p-4 ${two ? 'lg:order-2 lg:col-span-1' : 'order-last'}`}
+          className={`photo-glass col-span-full rounded-3xl bg-[rgb(15_22_29/0.72)]! p-3 sm:p-4 ${two ? 'lg:order-2 lg:col-span-1' : 'order-last'}`}
         >
           <div className="sticky top-0 z-10 -mx-3 -mt-3 flex items-center justify-between gap-2 rounded-t-[26px] bg-[rgb(15_22_29/0.92)] px-3 py-3 sm:-mx-4 sm:-mt-4 sm:px-4">
             <h2 className="inline-flex items-center gap-2 text-[17px] font-medium text-ink">

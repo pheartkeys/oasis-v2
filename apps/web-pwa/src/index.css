@@ -26,22 +26,26 @@
   --shadow-panel: 0 2px 6px rgb(20 40 58 / 0.08), 0 20px 48px -12px rgb(20 40 58 / 0.32);
   --shadow-glow: 0 0 0 3px rgb(255 122 98 / 0.4);
 
+  /* Corners: 12px fields and rows, 16px menus and cards inside a panel, 22px bars, panels and dialogs. Buttons, chips and tabs are pills. */
+  --radius-lg: 0.75rem;
+  --radius-3xl: 1.375rem;
+
   --font-sans: 'Instrument Sans', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
-/* The header is one row on wide windows and two below that; panels hang from these. */
+/* The header floats 0.5rem in from the edges: one row on wide windows, two below that. `--hud-bar` is where it ends; panels hang from `--hud-top`. */
 :root {
-  --hud-bar: 6.25rem;
+  --hud-bar: 6.625rem;
   --hud-top: calc(var(--hud-bar) + 0.5rem);
   /* Room the side panel takes, and how high the zoom buttons sit above the message box. */
   --dock: 0rem;
-  --zoom-y: 7rem;
+  --zoom-y: 7.5rem;
 }
 
 @media (min-width: 80rem) {
   :root {
-    --hud-bar: 3.5rem;
+    --hud-bar: 4.125rem;
   }
 }
 
@@ -53,7 +57,7 @@
 
 @media (min-width: 80rem) {
   :root:not(:has(#side-panel)) {
-    --zoom-y: 3rem;
+    --zoom-y: 3.5rem;
   }
 }
 
@@ -121,7 +125,7 @@
   @media (min-width: 48rem) {
     .hud-menu {
       inset: auto;
-      margin-top: 0.75rem;
+      margin-top: 1.125rem;
       position-area: bottom span-left;
       position-try-fallbacks: flip-inline;
     }
@@ -155,23 +159,15 @@
   background: #ff947f;
 }
 
+/* Every button that isn't the main action. Follows the ink, so it works on glass and on a page. */
 .btn-glass {
-  background: rgb(20 40 58 / 0.06);
-  border: 1px solid rgb(20 40 58 / 0.2);
+  background: color-mix(in srgb, var(--color-ink) 12%, transparent);
+  border: 1px solid var(--color-line-strong);
   color: var(--color-ink);
 }
 
 .btn-glass:hover {
-  background: rgb(20 40 58 / 0.12);
-}
-
-.on-photo .btn-glass {
-  background: rgb(255 255 255 / 0.16);
-  border-color: rgb(255 255 255 / 0.34);
-}
-
-.on-photo .btn-glass:hover {
-  background: rgb(255 255 255 / 0.28);
+  background: color-mix(in srgb, var(--color-ink) 19%, transparent);
 }
 
 :is(.btn-primary, .btn-glass):active {
@@ -182,12 +178,26 @@
   opacity: 0.45;
 }
 
-/* Smoked glass for whatever floats over the photo wall. Pair with `on-photo`. */
-.smoke {
-  background: rgb(27 42 53 / 0.78);
-  border: 1px solid rgb(255 255 255 / 0.24);
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.18), 0 18px 44px -14px rgb(0 0 0 / 0.5);
-  backdrop-filter: blur(22px) saturate(1.4);
+/*
+ * The one material: clear smoked glass for everything that floats over the photo wall (header, axes, panels,
+ * menus, dialogs, toasts). It also switches its contents to white-on-glass colours; see `.smoke` in cards.css.
+ * In the components layer so a utility on the same element (a warning border, say) still wins.
+ */
+@layer components {
+  .smoke {
+    background: rgb(22 34 45 / 0.74); /* the lightest that keeps white text at 4.5:1 over a white page or a snow photo */
+    border: 1px solid rgb(255 255 255 / 0.22);
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.16), 0 18px 44px -14px rgb(0 0 0 / 0.5);
+    backdrop-filter: blur(24px) saturate(1.7);
+  }
+
+  /* One blurred layer per panel: glass inside glass is a flat raised surface. Menus open on top, so they keep theirs. */
+  .smoke .smoke:not([popover]) {
+    background: var(--color-surface);
+    border-color: var(--color-line);
+    box-shadow: none;
+    backdrop-filter: none;
+  }
 }
 
 /* The message box's menu opens upwards from its + button. */

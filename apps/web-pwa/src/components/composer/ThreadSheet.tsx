@@ -107,7 +107,7 @@ export const ThreadSheet = React.memo(function ThreadSheet({ open, onClose }: Th
       }}
       onDragLeave={() => setDragHover(false)}
       onDrop={handleCardDrop}
-      className={`on-photo smoke dock-center fixed bottom-28 z-30 w-[min(calc(100vw-var(--dock)-1rem),760px)] max-h-[48vh] flex flex-col overflow-hidden rounded-[22px] transition ${
+      className={`smoke dock-center fixed bottom-28 z-30 w-[min(calc(100vw-var(--dock)-1rem),760px)] max-h-[48vh] flex flex-col overflow-hidden rounded-3xl transition ${
         dragHover ? 'ring-2 ring-coral' : ''
       }`}
     >
@@ -244,7 +244,7 @@ export const ThreadSheet = React.memo(function ThreadSheet({ open, onClose }: Th
                       <button
                         type="button"
                         onClick={() => handleReplySubmit(msg)}
-                        className="btn-primary rounded-lg px-2.5 py-1 text-[12px] cursor-pointer"
+                        className="btn-primary rounded-full px-2.5 py-1 text-[12px] cursor-pointer"
                       >
                         Reply
                       </button>

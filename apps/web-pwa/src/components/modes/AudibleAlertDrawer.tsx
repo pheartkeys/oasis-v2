@@ -28,7 +28,7 @@ function AudibleOptionCard({
       <div className="space-y-2">
         <div className="flex flex-wrap items-center justify-between gap-1.5">
           <span className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
-            isContinuity ? 'bg-sky-100 text-sky-800 border border-sky-300' : 'bg-coral text-ink'
+            isContinuity ? 'bg-sky-100 text-sky-800 border border-sky-300' : 'bg-coral text-night'
           }`}>
             {isContinuity ? 'Plan A: keep your day' : 'Plan B: something new'}
           </span>
@@ -109,7 +109,7 @@ export const AudibleAlertDrawer = React.memo(function AudibleAlertDrawer() {
       aria-modal="false"
       aria-label="Something changed: your options"
       data-testid="audible-alert-drawer"
-      className="fixed inset-x-0 bottom-0 z-35 mx-auto flex max-h-[84vh] w-full max-w-[1040px] flex-col overflow-hidden rounded-t-[24px] bg-surface backdrop-blur-2xl border border-rose-300 shadow-panel text-[13px]"
+      className="fixed inset-x-0 bottom-0 z-35 mx-auto flex max-h-[84vh] w-full max-w-[1040px] flex-col overflow-hidden rounded-t-3xl smoke border border-rose-300 text-[13px]"
     >
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line bg-rose-50 px-5 py-3">
         <div className="flex flex-wrap items-center gap-2 min-w-0">
@@ -172,7 +172,7 @@ export const AudibleAlertDrawer = React.memo(function AudibleAlertDrawer() {
               </div>
             </div>
             <button type="button" data-testid="open-statutory-claim-comms" onClick={() => setCommsDrawerOpen(true)}
-              className="inline-flex items-center gap-1.5 rounded-full bg-emerald-400 px-3 py-1 text-[12px] font-bold text-ink cursor-pointer shrink-0"
+              className="inline-flex items-center gap-1.5 btn-glass px-3 py-1 text-[12px] cursor-pointer shrink-0"
             ><FileText className="h-3.5 w-3.5" /> Review the claim</button>
           </div>
         )}

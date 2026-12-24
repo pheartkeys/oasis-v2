@@ -47,7 +47,7 @@ export const MemoriesJournalView = React.memo(function MemoriesJournalView() {
     >
       <div className="mx-auto max-w-6xl space-y-5">
         {/* Trip Summary Header */}
-        <header className="oasis-glass rounded-[22px] border border-line p-5 flex flex-wrap items-center justify-between gap-4">
+        <header className="oasis-glass rounded-3xl border border-line p-5 flex flex-wrap items-center justify-between gap-4">
           <div className="space-y-1">
             <div className="inline-flex items-center gap-1.5 rounded-full bg-ink/[0.07] border border-line-strong px-2.5 py-0.5 text-[11px] font-semibold text-ink">
               <Sparkles className="h-3 w-3" /> After your trip
@@ -129,7 +129,7 @@ export const MemoriesJournalView = React.memo(function MemoriesJournalView() {
             <article
               key={stop.segmentId}
               style={cardTint(stop.vertical)}
-              className="on-photo relative flex min-h-80 flex-col justify-between overflow-hidden rounded-[20px] border border-[color-mix(in_srgb,var(--tint-edge)_70%,transparent)] bg-night shadow-lift"
+              className="on-photo relative flex min-h-80 flex-col justify-between overflow-hidden rounded-3xl border border-[color-mix(in_srgb,var(--tint-edge)_70%,transparent)] bg-night shadow-lift"
             >
               {stop.imageUrl && (
                 <img src={stop.imageUrl} alt={stop.title} className="absolute inset-0 h-full w-full object-cover" loading="lazy" />
@@ -179,7 +179,7 @@ export const MemoriesJournalView = React.memo(function MemoriesJournalView() {
         {/* Bottom 2-Column Settlement & E-Credit Panels */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
           {/* Group IOU Settlement Links */}
-          <div className="oasis-glass rounded-[20px] border border-line p-4 space-y-3">
+          <div className="oasis-glass rounded-3xl border border-line p-4 space-y-3">
             <div className="flex items-center justify-between">
               <h2 className="inline-flex items-center gap-2 text-[14px] font-bold text-ink">
                 <Wallet className="h-4 w-4 text-ink-soft" />
@@ -242,7 +242,7 @@ export const MemoriesJournalView = React.memo(function MemoriesJournalView() {
           </div>
 
           {/* Residual Airline E-Credit Expiration Alerts */}
-          <div className="oasis-glass rounded-[20px] border border-line p-4 space-y-3">
+          <div className="oasis-glass rounded-3xl border border-line p-4 space-y-3">
             <div className="flex items-center justify-between">
               <h2 className="inline-flex items-center gap-2 text-[14px] font-bold text-ink">
                 <Plane className="h-4 w-4 text-ink-soft" />

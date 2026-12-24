@@ -30,7 +30,7 @@ export const ChatCardToken = React.memo(function ChatCardToken({
         e.dataTransfer.setData(OASIS_TOKEN_MIME, JSON.stringify(token));
         e.dataTransfer.setData('text/plain', token.itemId);
       }}
-      className={`oasis-glass-subtle inline-flex items-center gap-2 rounded-xl border border-line-strong hover:border-ink/50 transition select-none cursor-grab active:cursor-grabbing ${
+      className={`smoke inline-flex items-center gap-2 rounded-xl hover:border-ink/50 transition select-none cursor-grab active:cursor-grabbing ${
         compact ? 'px-2.5 py-1 text-[12px]' : 'px-3 py-1.5 text-[13px]'
       }`}
     >
@@ -59,7 +59,7 @@ export const ChatCardToken = React.memo(function ChatCardToken({
             pullTokenToSpatialGrid(token.itemId);
           }}
           title="Spotlight on Spatial Grid"
-          className="inline-flex items-center gap-0.5 rounded-lg bg-ink/[0.06] hover:bg-ink/10 px-1.5 py-0.5 text-[11px] font-semibold text-ink cursor-pointer"
+          className="inline-flex items-center gap-0.5 rounded-full bg-ink/[0.06] hover:bg-ink/10 px-1.5 py-0.5 text-[11px] font-semibold text-ink cursor-pointer"
         >
           <Crosshair className="h-2.5 w-2.5 text-ink-soft" />
           Grid
@@ -71,7 +71,7 @@ export const ChatCardToken = React.memo(function ChatCardToken({
             dropTokenToTripDock(token.itemId);
           }}
           title="Pin to active TripDock branch"
-          className="inline-flex items-center gap-0.5 rounded-lg bg-ink/[0.07] hover:bg-ink/[0.14] border border-line-strong px-1.5 py-0.5 text-[11px] font-semibold text-ink cursor-pointer"
+          className="inline-flex items-center gap-0.5 rounded-full bg-ink/[0.07] hover:bg-ink/[0.14] border border-line-strong px-1.5 py-0.5 text-[11px] font-semibold text-ink cursor-pointer"
         >
           <Pin className="h-2.5 w-2.5" />
           + Pin

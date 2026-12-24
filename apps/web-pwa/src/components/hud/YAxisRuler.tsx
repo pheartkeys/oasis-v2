@@ -14,8 +14,6 @@ export const YAxisRuler = React.memo(function YAxisRuler() {
   const layoutYAxis = useSpatialStore((s) => s.layout.yAxis);
   const camera = useSpatialStore((s) => s.camera);
   const viewportHeight = useSpatialStore((s) => s.viewport.height);
-  // Where the picker ends (--hud-bar plus its own height); a number any higher would sit on top of it.
-  const ticksTop = useSpatialStore((s) => (s.viewport.width >= 1280 ? 56 : 100) + 52);
   const yAxis = useSpatialStore((s) => s.yAxis);
   const tickAxis = layoutYAxis ?? yAxis;
 
@@ -33,10 +31,10 @@ export const YAxisRuler = React.memo(function YAxisRuler() {
   return (
     <div
       data-testid="y-axis-ruler"
-      className="fixed bottom-9 left-0 top-(--hud-bar) z-[25] w-14 border-r border-line bg-surface sm:w-[76px]"
+      className="smoke fixed bottom-13 left-2 top-(--hud-top) max-sm:bottom-[calc(var(--zoom-y)+3rem)] z-[25] flex w-14 flex-col overflow-hidden rounded-3xl sm:w-[76px]"
     >
       {/* The strip is narrow, so it shows the short name while the real picker sits on top of it. */}
-      <label className="relative m-1 flex h-8 items-center justify-center gap-0.5 rounded-lg text-[12px] font-semibold text-ink hover:bg-sunk focus-within:outline-2 focus-within:outline-ink sm:text-[13px]">
+      <label className="relative m-1 flex h-8 items-center justify-center gap-0.5 rounded-full text-[12px] font-semibold text-ink hover:bg-surface focus-within:outline-2 focus-within:outline-ink sm:text-[13px]">
         <ArrowUp className="h-3.5 w-3.5 shrink-0 text-muted max-sm:hidden" />
         <span aria-hidden="true" className="truncate">{AXIS_META[yAxis].shortLabel}</span>
         <select
@@ -57,12 +55,13 @@ export const YAxisRuler = React.memo(function YAxisRuler() {
         </select>
       </label>
 
-      <div data-testid="y-axis-ticks" className="pointer-events-none font-mono-tabular text-[12px] text-ink-soft">
-        {ticks.filter((tick) => tick.fraction * viewportHeight >= ticksTop).map((tick) => (
+      {/* Numbers sit at their height on the screen; the box starts under the picker (2.5rem) and cuts off any that would cover it. */}
+      <div data-testid="y-axis-ticks" className="pointer-events-none relative flex-1 overflow-hidden mask-y-from-[calc(100%-1.25rem)] font-mono-tabular text-[12px] text-ink-soft">
+        {ticks.map((tick) => (
           <span
             key={`y-tick-${tick.index}`}
-            style={{ top: `${tick.fraction * 100}%` }}
-            className="fixed left-0 w-14 -translate-y-1/2 border-r-[3px] border-ink/50 pr-1.5 text-right sm:w-[76px]"
+            style={{ top: `calc(${tick.fraction * viewportHeight}px - var(--hud-top) - 2.5rem - 1px)` }}
+            className="absolute inset-x-0 -translate-y-1/2 border-r-[3px] border-ink/50 pr-1.5 text-right"
           >
             {tick.label}
           </span>

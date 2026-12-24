@@ -142,7 +142,7 @@ export const CardLod2Knapsack = React.memo(function CardLod2Knapsack({
         onQuickPin(item);
       }}
       className={`inline-flex h-7 shrink-0 items-center gap-1 rounded-full px-3 text-[12px] font-semibold cursor-pointer ${
-        isPinned ? 'bg-emerald-200 text-night' : 'btn-glass'
+        isPinned ? 'bg-emerald-300 text-night' : 'btn-glass'
       }`}
     >
       <Pin className="h-3 w-3" />

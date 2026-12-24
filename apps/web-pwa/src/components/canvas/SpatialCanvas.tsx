@@ -242,7 +242,7 @@ export function SpatialCanvas({ physics, worldRef }: SpatialCanvasProps) {
                 transform: isArmed ? 'scale(1.03)' : undefined,
                 zIndex: isArmed ? 25 : undefined,
               }}
-              className={`group overflow-hidden rounded-[14px] bg-night transition-[border-color,opacity,box-shadow,transform] duration-150 hover:border-ink/50 cursor-pointer ${
+              className={`group overflow-hidden rounded-2xl bg-night transition-[border-color,opacity,box-shadow,transform] duration-150 hover:border-ink/50 cursor-pointer ${
                 isArmed
                   ? 'border-2 border-ink/50 shadow-glow'
                   : isGuided

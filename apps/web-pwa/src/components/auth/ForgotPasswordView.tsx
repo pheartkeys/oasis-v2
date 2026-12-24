@@ -81,7 +81,7 @@ export const ForgotPasswordView = React.memo(function ForgotPasswordView({
             type="submit"
             disabled={busy}
             data-testid="forgot-request-btn"
-            className="btn-primary rounded-xl px-3.5 py-1.5 text-[13px] font-semibold cursor-pointer disabled:opacity-50 whitespace-nowrap"
+            className="btn-primary rounded-full px-3.5 py-1.5 text-[13px] font-semibold cursor-pointer disabled:opacity-50 whitespace-nowrap"
           >
             Send Reset Link
           </button>
@@ -121,7 +121,7 @@ export const ForgotPasswordView = React.memo(function ForgotPasswordView({
                     type="button"
                     data-testid="dev-inbox-use-token-btn"
                     onClick={() => setToken(mail.resetToken ?? '')}
-                    className="rounded-lg bg-emerald-100 hover:bg-emerald-200 border border-emerald-300 px-2.5 py-1 text-[12px] font-semibold text-emerald-800 cursor-pointer shrink-0"
+                    className="rounded-full bg-emerald-100 hover:bg-emerald-200 border border-emerald-300 px-2.5 py-1 text-[12px] font-semibold text-emerald-800 cursor-pointer shrink-0"
                   >
                     Use Token
                   </button>
@@ -164,7 +164,7 @@ export const ForgotPasswordView = React.memo(function ForgotPasswordView({
             type="submit"
             disabled={busy}
             data-testid="reset-confirm-btn"
-            className="inline-flex items-center gap-1.5 btn-primary rounded-xl px-3.5 py-1.5 text-[13px] font-semibold cursor-pointer disabled:opacity-50 whitespace-nowrap"
+            className="inline-flex items-center gap-1.5 btn-primary rounded-full px-3.5 py-1.5 text-[13px] font-semibold cursor-pointer disabled:opacity-50 whitespace-nowrap"
           >
             <RefreshCw className="h-3.5 w-3.5" />
             Reset Password
@@ -192,7 +192,7 @@ export const ForgotPasswordView = React.memo(function ForgotPasswordView({
             <button
               type="button"
               onClick={onResetComplete}
-              className="rounded-lg bg-emerald-400 px-2.5 py-1 text-[12px] font-bold text-ink cursor-pointer shrink-0"
+              className="btn-primary px-2.5 py-1 text-[12px] cursor-pointer shrink-0"
             >
               Sign In
             </button>

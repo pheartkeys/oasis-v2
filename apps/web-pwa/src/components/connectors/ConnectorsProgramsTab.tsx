@@ -132,7 +132,7 @@ export const ConnectorsProgramsTab = React.memo(function ConnectorsProgramsTab()
         <button
           type="submit"
           data-testid="program-add-btn"
-          className="btn-primary inline-flex items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-[13px] cursor-pointer"
+          className="btn-primary inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[13px] cursor-pointer"
         >
           <Plus className="h-3.5 w-3.5" /> Add Program &amp; Apply Perks
         </button>
@@ -170,7 +170,7 @@ export const ConnectorsProgramsTab = React.memo(function ConnectorsProgramsTab()
                 type="button"
                 data-testid={`membership-toggle-${m.id}`}
                 onClick={() => toggleMembership(m.id)}
-                className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[12px] font-semibold cursor-pointer ${
+                className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[12px] font-semibold cursor-pointer ${
                   m.active
                     ? 'bg-emerald-100 text-emerald-800 border border-emerald-300'
                     : 'bg-ink/[0.06] text-muted border border-line'
@@ -182,7 +182,7 @@ export const ConnectorsProgramsTab = React.memo(function ConnectorsProgramsTab()
                 type="button"
                 aria-label={`Remove ${m.name}`}
                 onClick={() => removeMembership(m.id)}
-                className="rounded-lg bg-sunk hover:bg-rose-100 p-1.5 text-muted hover:text-rose-800 cursor-pointer"
+                className="rounded-full bg-sunk hover:bg-rose-100 p-1.5 text-muted hover:text-rose-800 cursor-pointer"
               >
                 <Trash2 className="h-3.5 w-3.5" />
               </button>

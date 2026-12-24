@@ -39,7 +39,7 @@ export const ConnectorsAwardWalletTab = React.memo(function ConnectorsAwardWalle
             disabled={syncing}
             data-testid="awardwallet-sync-btn"
             onClick={() => void handleSync()}
-            className="btn-primary inline-flex items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-[13px] cursor-pointer disabled:opacity-50"
+            className="btn-primary inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[13px] cursor-pointer disabled:opacity-50"
           >
             <RefreshCw className={`h-3.5 w-3.5 ${syncing ? 'animate-spin' : ''}`} />
             {syncing ? 'Syncing...' : 'Sync AwardWallet Balances'}
@@ -74,7 +74,7 @@ export const ConnectorsAwardWalletTab = React.memo(function ConnectorsAwardWalle
               setConnectorsHubOpen(false);
               setVaultModalOpen(true);
             }}
-            className="btn-glass rounded-lg px-2.5 py-1 text-[12px] cursor-pointer"
+            className="btn-glass rounded-full px-2.5 py-1 text-[12px] cursor-pointer"
           >
             Unlock Vault to Flush
           </button>

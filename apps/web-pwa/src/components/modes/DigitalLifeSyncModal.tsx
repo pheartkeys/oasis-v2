@@ -71,7 +71,7 @@ export const DigitalLifeSyncModal = React.memo(function DigitalLifeSyncModal() {
       aria-label="Digital Life Sync"
       className="fixed inset-0 z-50 flex items-center justify-center bg-ink/35 backdrop-blur-sm p-4"
     >
-      <div className="oasis-glass w-[min(96vw,680px)] max-h-[84vh] flex flex-col rounded-[22px] border border-line-strong shadow-panel overflow-hidden text-[13px]">
+      <div className="smoke w-[min(96vw,680px)] max-h-[84vh] flex flex-col rounded-3xl overflow-hidden text-[13px]">
         <header className="px-5 py-3.5 border-b border-line flex items-center justify-between gap-3">
           <div>
             <h2 className="text-[15px] font-bold text-ink">Digital Life Sync</h2>
@@ -126,7 +126,7 @@ export const DigitalLifeSyncModal = React.memo(function DigitalLifeSyncModal() {
                   data-testid="sync-inbox-btn"
                   disabled={busy}
                   onClick={() => void handleInboxSync()}
-                  className="btn-primary inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-[12px] font-bold cursor-pointer disabled:opacity-50"
+                  className="btn-primary inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[12px] font-bold cursor-pointer disabled:opacity-50"
                 >
                   <RefreshCw className={`h-3.5 w-3.5 ${busy ? 'animate-spin' : ''}`} />
                   Sync Inbox (Tier X Sandbox)
@@ -205,10 +205,10 @@ export const DigitalLifeSyncModal = React.memo(function DigitalLifeSyncModal() {
               </div>
 
               <div className="flex flex-wrap gap-2">
-                <button type="button" disabled={busy} onClick={() => void handleCalendarPull()} className="btn-primary rounded-xl px-3 py-1.5 text-[12px] font-bold cursor-pointer disabled:opacity-50">
+                <button type="button" disabled={busy} onClick={() => void handleCalendarPull()} className="btn-primary rounded-full px-3 py-1.5 text-[12px] font-bold cursor-pointer disabled:opacity-50">
                   Pull Busy Windows
                 </button>
-                <button type="button" disabled={busy} onClick={() => void handleCalendarPush()} className="rounded-xl bg-ink/[0.06] hover:bg-ink/10 border border-line-strong px-3 py-1.5 text-[12px] font-semibold text-ink cursor-pointer disabled:opacity-50">
+                <button type="button" disabled={busy} onClick={() => void handleCalendarPush()} className="rounded-full bg-ink/[0.06] hover:bg-ink/10 border border-line-strong px-3 py-1.5 text-[12px] font-semibold text-ink cursor-pointer disabled:opacity-50">
                   Push Audible Reschedule
                 </button>
               </div>
@@ -269,7 +269,7 @@ export const DigitalLifeSyncModal = React.memo(function DigitalLifeSyncModal() {
                   setOpen(false);
                   useLayer5Store.getState().setCommsDrawerOpen(true);
                 }}
-                className="btn-primary inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-[13px] font-bold cursor-pointer"
+                className="btn-primary inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-[13px] font-bold cursor-pointer"
               >
                 <PhoneCall className="h-3.5 w-3.5" />
                 Open Concierge Comms

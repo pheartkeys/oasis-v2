@@ -42,7 +42,7 @@ export function HudMenu({
         aria-label={label}
         data-scroll-isolated="true"
         style={{ positionAnchor: `--${id}` }}
-        className={`hud-menu oasis-glass oasis-scroll rounded-2xl p-3 text-[14px] text-ink ${className}`}
+        className={`hud-menu smoke oasis-scroll rounded-2xl p-3 text-[14px] text-ink ${className}`}
       >
         {children}
       </div>
@@ -60,13 +60,13 @@ export function closeHudMenu(e: React.MouseEvent<HTMLElement>): void {
 /** One look for every header button. */
 export const HUD_BUTTON =
   'inline-flex h-9 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-full border px-3 text-[13px] font-semibold cursor-pointer transition-colors';
-export const HUD_BUTTON_IDLE = 'border-line-strong/70 bg-surface text-ink hover:bg-sunk';
+export const HUD_BUTTON_IDLE = 'btn-glass';
 export const HUD_BUTTON_ON = 'border-transparent bg-on text-on-ink';
 /** Label that gives way to its icon on phones but is still read aloud. */
 export const HUD_LABEL = 'max-sm:sr-only';
 
 /** Section titles in the side panel. */
-export const PANEL_HEADING = 'mb-1.5 text-[12px] font-semibold uppercase tracking-[0.07em] text-muted';
+export const PANEL_HEADING = 'cap mb-1.5';
 
 /** Pick-one row of buttons. */
 export function Segmented<T extends string>({

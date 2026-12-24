@@ -50,7 +50,7 @@ export const CardLod01Compact = React.memo(function CardLod01Compact({
       <div className={`relative z-10 ${beside ? 'w-[40%] shrink-0' : 'min-h-0 flex-1'}`}>
 
         <div className={`flex flex-wrap items-start gap-1 overflow-hidden p-2 ${beside ? 'justify-end' : ''} ${shareTop ? 'transition-opacity duration-150 pointer-fine:group-hover:opacity-0' : ''}`}>
-          {isPinned && <StatusPill tone="bg-emerald-200 text-night"><Pin className="h-3 w-3" /> <span className={shareTop && (isShortlisted || isInCompareTray) ? 'sr-only' : ''}>In trip</span></StatusPill>}
+          {isPinned && <StatusPill tone="bg-emerald-300 text-night"><Pin className="h-3 w-3" /> <span className={shareTop && (isShortlisted || isInCompareTray) ? 'sr-only' : ''}>In trip</span></StatusPill>}
           {isShortlisted && (
             <StatusPill testId="card-shortlisted-badge" tone="bg-chip text-ink">
               <Star className="h-3 w-3 fill-star text-star" /> {roomy && !shareTop ? 'Shortlisted' : <span className="sr-only">Shortlisted</span>}
