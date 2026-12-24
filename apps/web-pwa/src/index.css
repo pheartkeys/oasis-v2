@@ -47,9 +47,10 @@
   --zoom-y: calc(var(--hud-bottom) + 3rem);
 }
 
-/* Touch screens: the bottom axis's pickers get a full 40px row to tap in. */
+/* Touch screens: the bottom axis's pickers get a full 40px row to tap in, and the header's two rows sit 12px apart. */
 @media (pointer: coarse) {
   :root {
+    --hud-bar: 5.375rem;
     --hud-bottom: 2.5rem;
   }
 }
@@ -210,7 +211,8 @@
     backdrop-filter: none;
   }
 
-  /* Touch screens: small buttons keep their looks and get a 40px place to tap. Add `tap` to one that isn't a `btn-` or on glass. */
+  /* Touch screens: small buttons keep their looks and get a 40px place to tap. Add `tap` to one that isn't a `btn-` or on glass.
+     The places must not overlap: neighbours need 40px from centre to centre (`pointer-coarse:gap-3` between 28px buttons). */
   @media (pointer: coarse) {
     :is(.btn-primary, .btn-glass, .tap, .smoke :is(button, summary)) {
       position: relative;

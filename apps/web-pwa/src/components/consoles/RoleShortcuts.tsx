@@ -7,7 +7,7 @@ import { useLayer6Store } from '../../state/useLayer6Store';
 import { useSpatialStore } from '../../state/useSpatialStore';
 import { closeHudMenu } from '../hud/HudMenu';
 
-const CHIP = 'min-h-8 rounded-full border border-line-strong bg-surface px-3 text-[13px] font-medium hover:bg-sunk cursor-pointer';
+const CHIP = 'min-h-8 pointer-coarse:min-h-10 rounded-full border border-line-strong bg-surface px-3 text-[13px] font-medium hover:bg-sunk cursor-pointer';
 
 function runQuickChip(chipId: string): void {
   const spatial = useSpatialStore.getState();

@@ -191,7 +191,7 @@ test('axis numbers sit at their height on the screen and never cover the picker'
 test('slim look: no strips behind the axes, a low header and message box, and numbers clear of the controls', async ({ page }) => {
   const errors = await openMosaic(page);
   const box = async (el: ReturnType<Page['locator']>) => (await el.boundingBox())!;
-  for (const width of [1920, 1440, 1080, 768, 390]) {
+  for (const width of [1920, 1440, 1080, 768, 660, 390]) {
     await page.setViewportSize({ width, height: 900 });
     // The rulers have no glass of their own: only the chips are painted.
     for (const id of ['y-axis-ruler', 'x-axis-ruler']) {
@@ -202,7 +202,8 @@ test('slim look: no strips behind the axes, a low header and message box, and nu
     if (width >= 1280) expect((await box(page.locator('header'))).height, `header at ${width}`).toBeLessThanOrEqual(40);
     expect((await box(page.getByRole('button', { name: 'Reset camera' }))).height).toBe(28);
     const busy = [form, await box(page.getByRole('group', { name: 'Zoom' })), await box(page.locator('header')),
-      await box(page.getByTestId('x-axis-ruler-select')), await box(page.getByTestId('x-axis-effective-cost-toggle'))];
+      await box(page.getByTestId('x-axis-ruler-select')), await box(page.getByTestId('x-axis-effective-cost-toggle')),
+      ...(await Promise.all((await page.locator('[data-testid="opportunity-pills"] > summary').all()).map(box)))];
     const chips = await page.locator('[data-testid="x-axis-ticks"] > span:visible, [data-testid="y-axis-ticks"] > span').all();
     expect(chips.length).toBeGreaterThan(0);
     for (const chip of chips) {
@@ -214,4 +215,87 @@ test('slim look: no strips behind the axes, a low header and message box, and nu
     }
   }
   expect(errors).toEqual([]);
+});
+
+/** Runs in the page: how big the place that really takes a tap is for each control, found by asking the page point by point. */
+function tapAreas(scope: string): Array<{ name: string; width: number; height: number; whole: boolean }> {
+  const CONTROL = 'button, select, summary, input, textarea, a[href]';
+  const owner = (x: number, y: number): Element | null => {
+    const el = document.elementFromPoint(x, y);
+    return el?.closest(CONTROL) ?? (el?.closest('label') as HTMLLabelElement | null)?.control ?? null;
+  };
+  const out: Array<{ name: string; width: number; height: number; whole: boolean }> = [];
+  for (const el of document.querySelectorAll(scope)) {
+    const r = el.getBoundingClientRect();
+    const cx = r.left + r.width / 2;
+    const cy = r.top + r.height / 2;
+    const mine = (x: number, y: number) => { const o = owner(x, y); return o === el || (o !== null && el.contains(o)); };
+    if (r.width < 2 || el.closest('.sr-only') || !mine(cx, cy)) continue;
+    const reach = (dx: number, dy: number) => { let n = 0; while (n < 400 && mine(cx + dx * (n + 1), cy + dy * (n + 1))) n++; return n; };
+    out.push({
+      name: (el.getAttribute('aria-label') ?? el.getAttribute('data-testid') ?? el.textContent ?? el.tagName).trim().slice(0, 40),
+      width: reach(-1, 0) + reach(1, 0) + 1,
+      height: reach(0, -1) + reach(0, 1) + 1,
+      // No neighbour's tap place reaches onto this control's own face.
+      whole: [[-1, -1], [1, -1], [-1, 1], [1, 1]].every(([dx, dy]) => mine(cx + (dx! * r.width) / 4, cy + (dy! * r.height) / 4)),
+    });
+  }
+  return out;
+}
+
+test('touch: every small control has its own 40px place to tap, and the search box keeps its own controls', async ({ browser, baseURL }) => {
+  const BUTTONS = ' :is(button, select, summary, input)';
+  for (const viewport of [{ width: 390, height: 844 }, { width: 1180, height: 820 }]) {
+    const context = await browser.newContext({ baseURL, viewport, hasTouch: true, isMobile: true });
+    const page = await context.newPage();
+    const errors = await openMosaic(page);
+    expect(await page.evaluate(() => matchMedia('(pointer: coarse)').matches)).toBe(true);
+    const check = async (what: string, scope: string, atLeast: number) => {
+      const areas = await page.evaluate(tapAreas, scope);
+      expect(areas.length, `${what} at ${viewport.width}`).toBeGreaterThanOrEqual(atLeast);
+      expect(areas.filter((a) => a.width < 39.5 || a.height < 39.5 || !a.whole), `${what} at ${viewport.width}`).toEqual([]);
+    };
+    const menu = '[popover]:popover-open';
+
+    await check('zoom buttons', '[aria-label="Zoom"] button', 4);
+    await check('header', 'header.hud-bar' + BUTTONS, viewport.width < 640 ? 5 : 10);
+    await check('axis pickers', ':is([data-testid="x-axis-ruler"], [data-testid="y-axis-ruler"], [data-testid="opportunity-pills"])' + BUTTONS, 3);
+    if (viewport.width > 1000) {
+      // A card that nothing floats over: its heart and compare buttons.
+      const clear = await page.locator('[data-testid="spatial-world"] > [data-item-id]').evaluateAll((cards) => cards.find((c) => {
+        const r = c.getBoundingClientRect();
+        return c.querySelector('button[aria-label$="to shortlist"]') && r.left > 110 && r.top > 110 && r.right < innerWidth - 20 && r.bottom < innerHeight - 150;
+      })?.getAttribute('data-item-id'));
+      expect(clear).toBeTruthy();
+      await check('card icons', `[data-item-id="${clear}"] button[aria-label]`, 2);
+    }
+
+    // The search box: a tap near the start puts the cursor there, and the box's own × clears it.
+    const search = page.getByRole('searchbox', { name: 'Search places, hotels and activities' });
+    await search.fill('Kyoto temples and more');
+    const s = (await search.boundingBox())!;
+    expect(s.height).toBeGreaterThanOrEqual(40);
+    expect(await search.evaluate((el) => parseFloat(getComputedStyle(el).fontSize))).toBeGreaterThanOrEqual(16);
+    await page.touchscreen.tap(s.x + 30, s.y + s.height / 2);
+    expect(await search.evaluate((el: HTMLInputElement) => el.selectionStart)).toBeLessThan(8);
+    await page.touchscreen.tap(s.x + s.width - 8, s.y + s.height / 2);
+    await expect(search).toHaveValue('');
+
+    await page.getByTestId('open-filters-btn').tap();
+    await check('filters menu', menu + ' :is(button, select, input)', 8);
+    await page.keyboard.press('Escape');
+    await page.getByTestId('composer-plus-btn').tap();
+    await check('plus menu rows', menu + BUTTONS, 5);
+    await page.keyboard.press('Escape');
+
+    await page.getByTestId('hud-trip-btn').tap();
+    await page.getByTestId('panel-tab-trips').tap();
+    await check('trip rows', '#side-panel li button', 8);
+    await page.getByRole('button', { name: /^Rename / }).first().tap();
+    await check('trip rename', '#side-panel li:has(input) :is(input, button)', 2);
+    expect(await page.getByRole('textbox', { name: 'Trip name' }).evaluate((el) => parseFloat(getComputedStyle(el).fontSize))).toBeGreaterThanOrEqual(16);
+
+    expect(errors).toEqual([]);
+    await context.close();
+  }
 });

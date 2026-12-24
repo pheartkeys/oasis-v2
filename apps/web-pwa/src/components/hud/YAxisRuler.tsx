@@ -12,7 +12,7 @@ import {
 export const AXIS_CHIP =
   'pointer-events-auto relative flex h-5 items-center gap-1 border border-line bg-chip px-2 text-[11px] font-semibold text-ink hover:border-line-strong focus-within:outline-2 focus-within:outline-ink';
 export const AXIS_SELECT = 'absolute inset-0 w-full cursor-pointer opacity-0 pointer-coarse:w-auto';
-export const TICK_CHIP = 'font-mono-tabular whitespace-nowrap rounded border border-line bg-[rgb(9_14_19/0.8)] px-1.5 text-[11px] leading-4 text-ink';
+export const TICK_CHIP = 'font-mono-tabular whitespace-nowrap rounded border border-line bg-[rgb(9_14_19/0.8)] px-1.5 backdrop-blur-md text-[11px] leading-4 text-ink';
 
 /** Left edge of the chart: what bottom-to-top means, with the value beside each point. */
 export const YAxisRuler = React.memo(function YAxisRuler() {
@@ -37,7 +37,7 @@ export const YAxisRuler = React.memo(function YAxisRuler() {
   return (
     <div
       data-testid="y-axis-ruler"
-      className="on-photo pointer-events-none fixed bottom-(--hud-bottom) left-0 top-(--hud-top) z-[25] flex flex-col items-start max-sm:bottom-[calc(var(--zoom-y)+3rem)]"
+      className="on-photo pointer-events-none fixed bottom-[calc(var(--zoom-y)+2.25rem)] left-0 top-(--hud-top) z-[25] flex flex-col items-start"
     >
       {/* A small chip with the short name; the real picker lies on top of it, a little bigger on touch screens. */}
       <label className={`${AXIS_CHIP} ml-2 rounded-xl`}>
@@ -49,7 +49,7 @@ export const YAxisRuler = React.memo(function YAxisRuler() {
           title={`${AXIS_META[yAxis].label}: cards further up have more of this`}
           value={yAxis}
           onChange={(e) => applyUnifiedAxisSelection({ yAxis: e.target.value as AxisKey })}
-          className={`${AXIS_SELECT} pointer-coarse:-inset-x-3 pointer-coarse:-top-1.5 pointer-coarse:-bottom-5`}
+          className={`${AXIS_SELECT} pointer-coarse:-left-2 pointer-coarse:-right-3 pointer-coarse:-top-1.5 pointer-coarse:-bottom-5`}
         >
           {UNIFIED_AXIS_GROUPS.map((group) => (
             <optgroup key={group.id} label={group.label}>

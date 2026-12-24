@@ -74,7 +74,7 @@ export const AnalyticsInspectorModal = React.memo(function AnalyticsInspectorMod
             type="button"
             onClick={onClose}
             aria-label="Close inspector"
-            className="rounded-full bg-ink/[0.06] p-1.5 text-ink hover:bg-ink/10 cursor-pointer"
+            className="rounded-full bg-ink/[0.06] p-1.5 text-ink hover:bg-ink/10 cursor-pointer pointer-coarse:ml-3"
           >
             <X className="h-4 w-4" />
           </button>

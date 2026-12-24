@@ -33,7 +33,7 @@ export const EliminationToast = React.memo(function EliminationToast() {
       role="status"
       aria-live="polite"
       data-testid="elimination-toast"
-      className="fixed bottom-28 left-1/2 -translate-x-1/2 z-50 w-full max-w-[640px] px-3"
+      className="fixed bottom-[calc(var(--hud-bottom)+3rem)] left-1/2 -translate-x-1/2 z-50 w-full max-w-[640px] px-3"
     >
       <div className="rounded-2xl smoke px-3 py-2 space-y-2.5 text-[13px]">
         <div className="flex items-center justify-between gap-3">

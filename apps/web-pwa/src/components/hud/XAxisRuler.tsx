@@ -47,7 +47,7 @@ export const XAxisRuler = React.memo(function XAxisRuler() {
           title="Cards further right have more of this"
           value={resolvedX}
           onChange={(e) => applyUnifiedAxisSelection({ xAxis: e.target.value as AxisKey })}
-          className={`${AXIS_SELECT} pointer-coarse:-inset-3`}
+          className={`${AXIS_SELECT} pointer-coarse:-inset-y-3`}
         >
           {UNIFIED_AXIS_GROUPS.map((group) => (
             <optgroup key={group.id} label={group.label}>

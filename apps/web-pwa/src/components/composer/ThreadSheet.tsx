@@ -107,7 +107,7 @@ export const ThreadSheet = React.memo(function ThreadSheet({ open, onClose }: Th
       }}
       onDragLeave={() => setDragHover(false)}
       onDrop={handleCardDrop}
-      className={`smoke dock-center fixed bottom-28 z-30 w-[min(calc(100vw-var(--dock)-1rem),760px)] max-h-[48vh] flex flex-col overflow-hidden rounded-3xl transition ${
+      className={`smoke dock-center fixed bottom-[calc(var(--hud-bottom)+3rem)] z-30 w-[min(calc(100vw-var(--dock)-1rem),760px)] max-h-[48vh] flex flex-col overflow-hidden rounded-3xl transition ${
         dragHover ? 'ring-2 ring-coral' : ''
       }`}
     >

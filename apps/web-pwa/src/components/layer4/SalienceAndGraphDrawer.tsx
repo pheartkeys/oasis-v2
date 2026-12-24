@@ -125,7 +125,7 @@ export const SalienceAndGraphDrawer = React.memo(function SalienceAndGraphDrawer
           ) : null}
           <div className="space-y-1 pt-1">
             {STEER_DIMS.map(({ key, label }) => (
-              <div key={key} className="flex items-center justify-between gap-2">
+              <div key={key} className="flex items-center justify-between gap-2 pointer-coarse:min-h-10">
                 <span className="text-ink-soft truncate">{label}</span>
                 <div className="flex items-center gap-1.5 font-mono-tabular">
                   <button type="button" onClick={() => nudgeSalienceWeight(key, -0.15)} className="rounded bg-ink/[0.06] p-0.5 hover:bg-ink/10 cursor-pointer"><Minus className="h-3 w-3" /></button>
