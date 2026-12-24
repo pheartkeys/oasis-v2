@@ -39,6 +39,20 @@ const OBJECTIVES: readonly GovernanceObjective[] = [
   'quota_conservation',
 ];
 
+const TIER_NAMES: Record<string, string> = { 'Tier 0': 'Instant', 'Tier X': 'Reader', 'Tier Y': 'Fast', 'Tier Z': 'Strongest' };
+
+/** The routing engine speaks in its own shorthand. People read these words instead. */
+export const plainWords = (text: string): string =>
+  text
+    .replace(/Tier [0XYZ]\b/g, (tier) => `${TIER_NAMES[tier]} model`)
+    .replace(/\bTier 3\b/g, 'your OK')
+    .replace(/\bLOD ?(\d[AB]?\+?)/g, 'zoom $1')
+    .replace(/\bDAG\b/g, 'plan')
+    .replace(/\s—\s/g, ', ');
+
+/** "compound_intake_dag" reads as "compound intake". */
+export const plainId = (id: string): string => id.replace(/_dag$/, '').replace(/_/g, ' ');
+
 export const ObjectiveMatrixTab = React.memo(function ObjectiveMatrixTab() {
   const engine = useGovernanceUiStore((s) => s.engine);
   const agentExecutionMode = useGovernanceUiStore((s) => s.agentExecutionMode);
@@ -69,7 +83,7 @@ export const ObjectiveMatrixTab = React.memo(function ObjectiveMatrixTab() {
     },
     opportunityValue: { estimatedSavingsUsd: savingsUsd },
     tripDna: { ...rt.tripDna, userArchetype },
-    userInput: 'Interactive 6D Objective Matrix simulation',
+    userInput: 'Trying out the priorities',
   });
 
   return (
@@ -79,10 +93,10 @@ export const ObjectiveMatrixTab = React.memo(function ObjectiveMatrixTab() {
         <div>
           <div className="text-[13px] font-bold text-ink flex items-center gap-1.5">
             <Compass className="h-4 w-4 text-ink-soft" />
-            Spatial Etiquette Posture: Guide Mode vs. Drive Mode
+            Should Oasis point, or act?
           </div>
           <div className="text-[12px] text-muted mt-0.5">
-            Guide Mode converts mutating MCP calls into non-destructive spotlights. Tier 3 financial/booking gates remain un-bypassable in both modes.
+            In Guide mode Oasis only highlights what it would change. In Drive mode it makes the change. Paying, booking and cancelling always need your OK in both.
           </div>
         </div>
         <div className="inline-flex rounded-full bg-sunk p-0.5 border border-line">
@@ -101,10 +115,10 @@ export const ObjectiveMatrixTab = React.memo(function ObjectiveMatrixTab() {
         </div>
       </div>
 
-      {/* 6D Simulator Inputs */}
+      {/* The six things routing looks at */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
         <label className="rounded-xl bg-surface border border-line p-2.5 flex flex-col gap-1">
-          <span className="text-[11px] text-muted">1. Task Kind</span>
+          <span className="text-[11px] text-muted">1. Kind of request</span>
           <select
             value={task}
             onChange={(e) => setTask(e.target.value as GovernanceTaskKind)}
@@ -112,14 +126,14 @@ export const ObjectiveMatrixTab = React.memo(function ObjectiveMatrixTab() {
           >
             {TASKS.map((t) => (
               <option key={t} value={t}>
-                {t}
+                {plainId(t)}
               </option>
             ))}
           </select>
         </label>
 
         <label className="rounded-xl bg-surface border border-line p-2.5 flex flex-col gap-1">
-          <span className="text-[11px] text-muted">2. Target Surface</span>
+          <span className="text-[11px] text-muted">2. Where the answer shows</span>
           <select
             value={targetSurface}
             onChange={(e) => setTargetSurface(e.target.value as GovernanceTargetSurface)}
@@ -127,14 +141,14 @@ export const ObjectiveMatrixTab = React.memo(function ObjectiveMatrixTab() {
           >
             {SURFACES.map((s) => (
               <option key={s} value={s}>
-                {s}
+                {plainId(s)}
               </option>
             ))}
           </select>
         </label>
 
         <label className="rounded-xl bg-surface border border-line p-2.5 flex flex-col gap-1">
-          <span className="text-[11px] text-muted">3. Routing Objective</span>
+          <span className="text-[11px] text-muted">3. What to favour</span>
           <select
             value={objective}
             onChange={(e) => setObjective(e.target.value as GovernanceObjective)}
@@ -142,14 +156,14 @@ export const ObjectiveMatrixTab = React.memo(function ObjectiveMatrixTab() {
           >
             {OBJECTIVES.map((o) => (
               <option key={o} value={o}>
-                {o}
+                {plainId(o)}
               </option>
             ))}
           </select>
         </label>
 
         <label className="rounded-xl bg-surface border border-line p-2.5 flex flex-col gap-1">
-          <span className="text-[11px] text-muted">4. User Archetype</span>
+          <span className="text-[11px] text-muted">4. Kind of traveller</span>
           <select
             value={userArchetype}
             onChange={(e) => setUserArchetype(e.target.value as UserArchetypeId)}
@@ -157,7 +171,7 @@ export const ObjectiveMatrixTab = React.memo(function ObjectiveMatrixTab() {
           >
             {ALL_USER_ARCHETYPES.map((a) => (
               <option key={a} value={a}>
-                {a}
+                {plainId(a)}
               </option>
             ))}
           </select>
@@ -165,7 +179,7 @@ export const ObjectiveMatrixTab = React.memo(function ObjectiveMatrixTab() {
 
         <label className="rounded-xl bg-surface border border-line p-2.5 flex flex-col gap-1">
           <div className="flex justify-between text-[11px] text-muted">
-            <span>5. Coupled Constraints</span>
+            <span>5. Things that depend on each other</span>
             <span className="font-mono-tabular text-ink">{coupledConstraints}</span>
           </div>
           <input
@@ -177,12 +191,12 @@ export const ObjectiveMatrixTab = React.memo(function ObjectiveMatrixTab() {
             onChange={(e) => setCoupledConstraints(Number(e.target.value))}
             className="accent-coral"
           />
-          <span className="text-[11px] text-muted">Promotes Tier Y → Tier Z when coupling &gt;= 4.5</span>
+          <span className="text-[11px] text-muted">From a score of 4.5, the strongest model takes over</span>
         </label>
 
         <label className="rounded-xl bg-surface border border-line p-2.5 flex flex-col gap-1">
           <div className="flex justify-between text-[11px] text-muted">
-            <span>6. Opportunity Value</span>
+            <span>6. Money at stake</span>
             <span className="font-mono-tabular text-emerald-800">${savingsUsd}</span>
           </div>
           <input
@@ -201,17 +215,17 @@ export const ObjectiveMatrixTab = React.memo(function ObjectiveMatrixTab() {
               onChange={(e) => setRawPii(e.target.checked)}
               className="accent-coral"
             />
-            Contains Raw Enclave PII (force local)
+            Has private details (keep it on this Mac)
           </label>
         </label>
       </div>
 
-      {/* Live <2ms Stage 1 Output */}
+      {/* What routing picked */}
       <div className="rounded-xl bg-ink/[0.05] border border-line-strong p-4 space-y-2.5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <span className="rounded-full bg-on px-2.5 py-0.5 text-[12px] font-bold text-on-ink">
-              {selection.tierLabel}
+              {TIER_NAMES[selection.tierLabel] ?? selection.tierLabel}
             </span>
             <span className="font-mono-tabular text-[14px] font-bold text-ink">
               {selection.selectedModelId}
@@ -221,18 +235,18 @@ export const ObjectiveMatrixTab = React.memo(function ObjectiveMatrixTab() {
             </span>
             {selection.promotedToFrontier && (
               <span className="inline-flex items-center gap-1 rounded-full bg-violet-100 border border-violet-300 px-2 py-0.5 text-[12px] font-semibold text-violet-800">
-                <Sparkles className="h-3 w-3" /> Coupling Promoted (&gt;= 4.5)
+                <Sparkles className="h-3 w-3" /> Moved up to the strongest model
               </span>
             )}
           </div>
           <div className="flex items-center gap-2 font-mono-tabular text-[12px]">
-            <span className="text-ink">Coupling: {selection.combinatorialCoupling}</span>
+            <span className="text-ink">Score: {selection.combinatorialCoupling}</span>
             <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 border border-emerald-300 px-2 py-0.5 text-emerald-800">
-              <Zap className="h-3 w-3" /> {selection.routingDurationMs} ms (&lt;2ms)
+              <Zap className="h-3 w-3" /> {selection.routingDurationMs} ms
             </span>
           </div>
         </div>
-        <p className="text-[13px] text-ink">{selection.reason}</p>
+        <p className="text-[13px] text-ink">{plainWords(selection.reason)}</p>
         <div className="grid grid-cols-3 sm:grid-cols-6 gap-1.5 pt-1 font-mono-tabular text-[11px]">
           {Object.entries(selection.dimensionScores).map(([dim, score]) => (
             <div key={dim} className="rounded-lg bg-surface border border-line px-2 py-1">
