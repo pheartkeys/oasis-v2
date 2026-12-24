@@ -4,6 +4,7 @@ import {
   PUBLIC_CHANNELS,
   type CrdtActor,
   type DirectMessageRecord,
+  type GovernanceMessageBadge,
   type PublicChannelId,
   type RoomThreadMessage,
 } from '@oasis/shared';
@@ -17,10 +18,17 @@ import {
   ROOM_PARTICIPANTS,
   shareCardToTarget,
 } from './cardChatBridge';
+import { ANSWERED_BY } from './composerIntentRouter';
 
 export interface ThreadSheetProps {
   open?: boolean;
   onClose?: () => void;
+}
+
+/** Names the model that wrote a message. Messages Oasis wrote by itself carry no name. */
+function AnsweredBy({ badge }: { badge?: GovernanceMessageBadge }) {
+  if (badge?.mode !== ANSWERED_BY) return null;
+  return <span className="rounded-full bg-ink/[0.07] border border-line-strong px-2 py-0.5 text-[11px] text-ink">{badge.model}</span>;
 }
 
 export const ThreadSheet = React.memo(function ThreadSheet({ open, onClose }: ThreadSheetProps) {
@@ -171,11 +179,7 @@ export const ThreadSheet = React.memo(function ThreadSheet({ open, onClose }: Th
               <div key={dm.id} className="rounded-xl bg-surface border border-line p-3 space-y-1.5">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="font-semibold text-sky-800 text-[13px]">{dm.authorName ?? dm.senderId}</span>
-                  {dm.governanceBadge && (
-                    <span className="rounded-full bg-ink/[0.07] border border-line-strong px-2 py-0.5 text-[11px] font-mono-tabular text-ink">
-                      {dm.governanceBadge.tier} · {dm.governanceBadge.model} · {dm.governanceBadge.mode}
-                    </span>
-                  )}
+                  <AnsweredBy badge={dm.governanceBadge} />
                 </div>
                 <p className="text-ink leading-relaxed">{dm.body}</p>
                 {dm.cardTokens && dm.cardTokens.length > 0 && (
@@ -210,11 +214,7 @@ export const ThreadSheet = React.memo(function ThreadSheet({ open, onClose }: Th
                     </span>
                   )}
                 </div>
-                {msg.governanceBadge && (
-                  <span className="rounded-full bg-ink/[0.07] border border-line-strong px-2 py-0.5 text-[11px] font-mono-tabular text-ink">
-                    {msg.governanceBadge.tier} · {msg.governanceBadge.model} · {msg.governanceBadge.mode}
-                  </span>
-                )}
+                <AnsweredBy badge={msg.governanceBadge} />
               </div>
 
               <p className="text-ink leading-relaxed">{msg.body}</p>

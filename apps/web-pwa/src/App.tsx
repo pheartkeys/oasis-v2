@@ -28,6 +28,7 @@ import { SidePanel } from './components/hud/SidePanel';
 import { SpatialMinimap } from './components/hud/SpatialMinimap';
 import { ZoomControls } from './components/hud/ZoomControls';
 import { useSpatialShortcuts } from './components/hud/useSpatialShortcuts';
+import { setFlightCamera } from './flight/runFlight';
 import { EliminationToast } from './components/layer4/EliminationToast';
 import { LoyaltyWalletModal } from './components/layer4/LoyaltyWalletModal';
 import { SalienceAndGraphDrawer } from './components/layer4/SalienceAndGraphDrawer';
@@ -84,6 +85,8 @@ export default function App() {
   const missionControl = useLayer6Store((s) => s.advisorSubMode === 'mission_control');
   // Rulers, zoom and overview describe the Mosaic, so they leave with it.
   const mosaicCovered = routeMapMode || viewMode === 'memories' || (viewMode === 'advisor_pro' && missionControl);
+
+  useEffect(() => setFlightCamera(physics), [physics.stepZoom, physics.resetCamera, physics.glideTo]);
 
   useSpatialShortcuts({
     searchInputRef,

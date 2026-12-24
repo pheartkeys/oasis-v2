@@ -21,12 +21,14 @@ export interface FakeSubscriptionsOptions {
   catalog?: Partial<Record<SubscriptionId, SubscriptionModel[]>>;
   /** Subscriptions whose connect, disconnect and connector download fail. */
   failing?: SubscriptionId[];
+  /** What a model answers, piece by piece, instead of the short hello. */
+  stream?: { chunks: string[]; everyMs: number };
 }
 
 /** Stands in for the Mac app: puts a pretend `window.oasisDesktop.subscriptions` on the page before it loads. */
 export async function installFakeSubscriptions(page: Page, infos: SubscriptionInfo[], options: FakeSubscriptionsOptions = {}): Promise<void> {
   await page.addInitScript(
-    ({ infos, catalog, failing }) => {
+    ({ infos, catalog, failing, stream }) => {
       const state = new Map(infos.map((i) => [i.id, i]));
       const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
       const change = (patch: (id: SubscriptionId) => Partial<SubscriptionInfo>) => async (id: SubscriptionId) => {
@@ -37,6 +39,7 @@ export async function installFakeSubscriptions(page: Page, infos: SubscriptionIn
         return next;
       };
       const calls: string[] = [];
+      const listeners = new Set<(event: { requestId: string; text: string }) => void>();
       Object.assign(window, {
         __fakeSubscriptionCalls: calls,
         oasisDesktop: {
@@ -51,17 +54,25 @@ export async function installFakeSubscriptions(page: Page, infos: SubscriptionIn
             efforts: async (_id: SubscriptionId, modelId: string) =>
               /flash|luna|haiku/.test(modelId) ? [] : ['Low', 'Medium', 'High'].map((name) => ({ id: name.toLowerCase(), name })),
             prewarm: async () => {},
-            prompt: async (req: { choice: { modelId: string; effort?: string } }) => {
+            prompt: async (req: { requestId: string; choice: { modelId: string; effort?: string } }) => {
               calls.push(`prompt:${req.choice.modelId}:${req.choice.effort ?? ''}`);
+              if (stream) {
+                // Goes on after a cancel, like a real program that hasn't heard yet.
+                for (const text of stream.chunks) {
+                  await wait(stream.everyMs);
+                  listeners.forEach((l) => l({ requestId: req.requestId, text }));
+                }
+                return { ok: true, text: stream.chunks.join(''), modelId: req.choice.modelId, stopReason: 'end_turn', firstTokenMs: 420, totalMs: 900 };
+              }
               await wait(250);
               return { ok: true, text: 'Hello! Ready when you are.', modelId: req.choice.modelId, stopReason: 'end_turn', firstTokenMs: 420, totalMs: 900 };
             },
-            cancel: async () => {},
-            onChunk: () => () => {},
+            cancel: async () => { calls.push('cancel'); },
+            onChunk: (l: (event: { requestId: string; text: string }) => void) => (listeners.add(l), () => listeners.delete(l)),
           },
         },
       });
     },
-    { infos, catalog: options.catalog ?? {}, failing: options.failing ?? [] },
+    { infos, catalog: options.catalog ?? {}, failing: options.failing ?? [], stream: options.stream },
   );
 }

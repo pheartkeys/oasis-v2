@@ -61,7 +61,7 @@ export const GovernanceDagTab = React.memo(function GovernanceDagTab() {
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="text-[13px] font-bold text-ink flex items-center gap-1.5">
             <Layers className="h-4 w-4 text-ink-soft" />
-            Stage 2 Tier-Sliced V2 Skill Assembler ({WEB_SKILL_FILE_COUNT}/19 Raw Skill Files Bundled)
+            Stage 2 Tier-Sliced V2 Skill Assembler ({WEB_SKILL_FILE_COUNT} Raw Skill Files Bundled)
           </div>
           <button
             type="button"
@@ -117,7 +117,7 @@ export const GovernanceDagTab = React.memo(function GovernanceDagTab() {
                   <span className="rounded-full bg-on px-2 py-0.5 text-[12px] font-bold text-on-ink">
                     {tr.stage1.tierLabel}
                   </span>
-                  <span className="font-mono-tabular font-semibold text-ink">{tr.stage3.modelId}</span>
+                  <span className="font-mono-tabular font-semibold text-ink">{tr.answeredBy?.modelId ?? 'Built-in answer'}</span>
                   <span className="rounded bg-ink/[0.06] px-1.5 py-0.5 text-[11px] font-mono-tabular text-ink-soft">
                     {tr.pattern}
                   </span>
@@ -141,7 +141,7 @@ export const GovernanceDagTab = React.memo(function GovernanceDagTab() {
                       <div className="text-[12px] text-muted truncate">{node.summary}</div>
                     </div>
                     <span className="rounded bg-surface px-1.5 py-0.5 text-[11px] font-mono-tabular text-ink shrink-0">
-                      {node.tier} · {node.modelId}
+                      {node.tier}
                     </span>
                   </div>
                 ))}
