@@ -91,11 +91,12 @@ describe('speech handlers in the Mac app', () => {
     expect(m.sent).toEqual([{ type: 'error', code: 'unavailable' }]);
   });
 
-  it('stops on request, window close, page reload and quit', async () => {
+  it('stops on request, window close, page crash, page reload and quit', async () => {
     const m = setupMain();
     const ends = [
       () => m.call('stop'),
       () => m.sender.emit('destroyed'),
+      () => m.sender.emit('render-process-gone', {}, { reason: 'crashed' }),
       () => m.sender.emit('did-start-navigation', { isMainFrame: true, isSameDocument: false }),
       () => m.app.emit('before-quit'),
     ];
@@ -106,8 +107,8 @@ describe('speech handlers in the Mac app', () => {
     }
     await m.call('start', 'en-US');
     m.sender.emit('did-start-navigation', { isMainFrame: false, isSameDocument: false });
-    expect(m.children[4].kill).not.toHaveBeenCalled();
-    expect(m.sender.listenerCount('destroyed')).toBe(1);
+    expect(m.children[ends.length].kill).not.toHaveBeenCalled();
+    for (const event of ['destroyed', 'render-process-gone']) expect(m.sender.listenerCount(event)).toBe(1);
   });
 });
 
