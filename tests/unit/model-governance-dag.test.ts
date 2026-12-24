@@ -6,11 +6,13 @@ import {
   AccountPoolAllocator,
   assembleTierSlicedPrompt,
   createDefaultTripDnaV2,
+  createSubscriptionExecutor,
   ModelGovernanceEngine,
   shouldSelfEscalateResult,
   type GovernanceRequest,
   type PoolAccountRecord,
   type SkillFileLoader,
+  type SubscriptionPromptRequest,
 } from '@oasis/shared';
 
 const ROOT_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
@@ -102,6 +104,7 @@ describe('Single Unified 4-Stage Model Governance Engine & Tier-Sliced Skill Ass
     expect(tierY.sliceMode).toBe('compact_hud');
     expect(tierY.estimatedTokens).toBeLessThanOrEqual(1200);
     expect(tierY.loadedFiles).toContain('kernels/tier-y-spatial-steer.md');
+    expect(tierY.loadedFiles).not.toContain('kernels/freefall-flight.md');
     expect(tierY.loadedFiles.some((f) => f.startsWith('traits/'))).toBe(false);
 
     const tierZ = assembleTierSlicedPrompt({
@@ -114,6 +117,7 @@ describe('Single Unified 4-Stage Model Governance Engine & Tier-Sliced Skill Ass
     });
     expect(tierZ.sliceMode).toBe('full_skill_and_traits');
     expect(tierZ.loadedFiles).toContain('kernels/tier-z-orchestrator.md');
+    expect(tierZ.loadedFiles).toContain('kernels/freefall-flight.md');
     expect(tierZ.loadedFiles).toContain('traits/vacation-ownership-timeshare.md');
     expect(tierZ.loadedFiles).toContain('traits/points-loyalty-effective-cost.md');
     expect(tierZ.loadedFiles).toContain('partners/mvc-abound/strategy.md');
@@ -124,6 +128,77 @@ describe('Single Unified 4-Stage Model Governance Engine & Tier-Sliced Skill Ass
     expect(tierZ.backstageRedacted).toBe(true);
     expect(tierZ.systemPrompt).not.toContain('commissionPercent');
     expect(tierZ.systemPrompt).not.toContain('internalSupplierNotes');
+  });
+
+  it('keeps both kernels and the contract intact when the numbered HUD is too long', () => {
+    const cards = [
+      '#1 Hotel Aria | $420 | Only 2 left',
+      '#2 Beach Villa | $320 | Free cancellation',
+      '#3 Palm House | $211 | Step free',
+      '#4 Blue Bay | $260 | Pool',
+      '#5 East Pier | $272 | Breakfast included',
+      '#6 Coral Lodge | $190 | Near the station',
+      '#7 The Plaza | $280 | Fast Wi-Fi',
+      '#8 West Villa | $340 | Sleeps six',
+      '#9 North Shore | $238 | Quiet rooms',
+      '#10 Harbor Inn | $227 | Pets welcome',
+      '#11 Palm Grove | $384 | Flexible dates',
+      '#12 Sea House | $245 | Last room',
+    ];
+    const params = {
+      loader: nodeSkillLoader, tripDna: createDefaultTripDnaV2(), targetSurface: 'spatial_hud',
+      hudSummary: { cards, details: 'x'.repeat(6000), advisorBackstage: { netRate: 21 } },
+    } as const;
+    const defs = JSON.parse(nodeSkillLoader('references/output-contracts.json')!).$defs;
+    const y = assembleTierSlicedPrompt({ ...params, tier: 'small_fast' });
+    expect(y.estimatedTokens).toBeLessThanOrEqual(1200);
+    expect(y.systemPrompt.length).toBeLessThanOrEqual(4800);
+    for (const kernel of ['tier-y-spatial-steer', 'freefall-flight']) {
+      const file = `kernels/${kernel}.md`;
+      expect(y.loadedFiles).toContain(file);
+      expect(y.systemPrompt).toContain(nodeSkillLoader(file)!.trim());
+    }
+    expect(y.systemPrompt).toContain(JSON.stringify(defs.TierYSpatialSteerResult));
+    const slice = JSON.parse(y.systemPrompt.split('## HUD Slice\n')[1]);
+    expect(slice.cards).toEqual(cards);
+    expect(slice).not.toHaveProperty('details');
+    expect(slice).not.toHaveProperty('advisorBackstage');
+    const z = assembleTierSlicedPrompt({ ...params, tier: 'frontier_reasoning' });
+    expect(z.systemPrompt).toContain('## Output Contract (TierZDecisionResult)\n' + JSON.stringify(defs.TierZDecisionResult));
+    expect(z.systemPrompt).toContain(cards[11]);
+    expect(z.systemPrompt).not.toContain('advisorBackstage');
+  });
+
+  it('delegates a spoken escalation with a fresh reasoning prompt and attributes both nodes', async () => {
+    const calls: SubscriptionPromptRequest[] = [];
+    const executor = createSubscriptionExecutor({
+      getChoice: (kind) => ({ subscription: 'claude', modelId: kind }),
+      prompt: async (req) => {
+        calls.push(req);
+        return {
+          ok: true, text: calls.length === 1 ? '{"confidence":0.3}' : '{"summary":"Try the train."}',
+          modelId: req.choice.modelId, stopReason: null, firstTokenMs: 11, totalMs: 34,
+        };
+      },
+    });
+    const engine = new ModelGovernanceEngine({ skillLoader: nodeSkillLoader, executor });
+    const trace = await engine.execute({
+      tripId: 'trip-voice', task: 'spatial_steer', commandSource: 'voice', targetSurface: 'spatial_hud',
+      objective: 'balanced', userArchetype: 'solo_traveler', tripDna: createDefaultTripDnaV2(),
+      tripContext: { velocityMode: 'express', coupledConstraintCount: 1, activeTraitCount: 1 },
+      opportunityValue: { estimatedSavingsUsd: 20 }, userInput: 'Help me get there',
+      hudSummary: { cards: ['#1 Train | $40 | Nonstop'], extra: 'x'.repeat(1024) },
+    });
+    expect(calls.map((call) => call.timeoutMs)).toEqual([15000, 150000]);
+    expect(calls[0].requestId).not.toBe(calls[1].requestId);
+    expect(calls[0].system).toContain('"commandSource":"voice"');
+    expect(calls[1].system).toContain('"commandSource":"voice"');
+    expect(calls[1].system).toContain('## Output Contract (TierZDecisionResult)');
+    expect(calls[1].system).toContain('#1 Train');
+    expect(trace.escalatedToFrontier).toBe(true);
+    expect(trace.nodes.map((node) => node.modelId)).toEqual(['voice', 'reasoning']);
+    expect(trace.answeredBy).toEqual({ subscription: 'claude', modelId: 'reasoning' });
+    expect(trace.replyText).toBe('Try the train.');
   });
 
   it('enforces fillFirst (15%/5%), spread (1.25x hysteresis), 20% Frontier Crisis Reserve downgrade/bypass, and backupModels failover', () => {
@@ -255,6 +330,8 @@ describe('Single Unified 4-Stage Model Governance Engine & Tier-Sliced Skill Ass
     });
 
     expect(trace.pattern).toBe('multi_model_fanout_dag');
+    expect(trace.answeredBy).toBeNull();
+    expect(trace.note).toBeNull();
     expect(trace.nodes.length).toBe(4);
     expect(trace.nodes.map((n) => n.tier)).toEqual(['Tier X', 'Tier Y', 'Tier Y', 'Tier Z']);
     expect(trace.tierXResult?.items.length).toBe(3);

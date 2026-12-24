@@ -6,6 +6,7 @@ import type {
   UserArchetypeId,
   VelocityMode,
 } from '../types';
+import type { SubscriptionId } from './subscriptions';
 
 export type GovernanceTier =
   | 'reflex_zero'
@@ -84,6 +85,7 @@ export interface GovernanceRequest {
   tripDna: TripDnaV2;
   activeBot?: ActiveBotId;
   userInput: string;
+  commandSource?: 'voice' | 'text';
   untrustedSourceKind?: TierXExtractionResult['sourceKind'];
   hudSummary?: Record<string, unknown>;
   computedContext?: Record<string, unknown>;
@@ -167,6 +169,8 @@ export interface GovernanceDagNodeTrace {
 
 export interface Stage4DelegationTrace {
   traceId: string;
+  answeredBy: { subscription: SubscriptionId; modelId: string } | null;
+  note: string | null;
   tripId: string;
   pattern: ExecutionPattern;
   stage1: Stage1SelectionResult;

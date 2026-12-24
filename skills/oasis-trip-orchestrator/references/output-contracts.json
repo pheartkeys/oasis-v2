@@ -206,6 +206,33 @@
         },
         "hasConstraintConflict": {
           "type": "boolean"
+        },
+        "mosaicPriorities": {
+          "type": "array",
+          "maxItems": 5,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "ref",
+              "urgency",
+              "reason"
+            ],
+            "properties": {
+              "ref": {
+                "type": "string"
+              },
+              "urgency": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "reason": {
+                "type": "string",
+                "maxLength": 60
+              }
+            }
+          }
         }
       }
     },
@@ -267,6 +294,33 @@
         },
         "hasConstraintConflict": {
           "type": "boolean"
+        },
+        "mosaicPriorities": {
+          "type": "array",
+          "maxItems": 5,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "ref",
+              "urgency",
+              "reason"
+            ],
+            "properties": {
+              "ref": {
+                "type": "string"
+              },
+              "urgency": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "reason": {
+                "type": "string",
+                "maxLength": 60
+              }
+            }
+          }
         }
       }
     }
