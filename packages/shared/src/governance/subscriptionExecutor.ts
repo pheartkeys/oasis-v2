@@ -13,17 +13,19 @@ import type {
   SubscriptionPromptRequest,
   SubscriptionPromptResult,
 } from './subscriptions';
+import { WEB_ADDRESS } from './untrustedSandbox';
 
 const TIMEOUT_MS: Record<CommandKind, number> = { voice: 15_000, utility: 45_000, reasoning: 150_000 };
 
 export function createSubscriptionExecutor(deps: {
-  getChoice: (kind: CommandKind) => CommandModelChoice | null;
+  /** May take a moment, while a program is still starting. */
+  getChoice: (kind: CommandKind) => CommandModelChoice | null | Promise<CommandModelChoice | null>;
   prompt: (req: SubscriptionPromptRequest) => Promise<SubscriptionPromptResult>;
 }): GovernanceModelExecutor {
   return async (invocation) => {
     const { tier, commandKind, requestId, systemPrompt, userInput, fallback } = invocation;
     if (tier !== 'small_fast' && tier !== 'frontier_reasoning') return {};
-    const choice = deps.getChoice(commandKind);
+    const choice = await deps.getChoice(commandKind);
     if (!choice) return {};
 
     let result: SubscriptionPromptResult;
@@ -157,7 +159,7 @@ function priorities(entries: unknown[]): MosaicPriority[] {
     if (!isObject(entry)) continue;
     const { ref, urgency, reason } = entry;
     if (typeof ref !== 'string' || !ref.trim() || !finite(urgency) || typeof reason !== 'string') continue;
-    result.push({ ref, urgency: clamp(urgency), reason: reason.slice(0, 60) });
+    result.push({ ref, urgency: clamp(urgency), reason: WEB_ADDRESS.test(reason) ? '' : reason.slice(0, 60) });
     if (result.length === 5) break;
   }
   return result;
@@ -177,7 +179,6 @@ function readSteer(data: Fields): Partial<TierYSpatialSteerResult> {
     const values = data[key];
     if (Array.isArray(values)) result[key] = values.filter((value) => typeof value === 'string');
   }
-  if (isObject(data.filters)) result.filters = data.filters;
   if (isObject(spatialSteer)) {
     const steer: TierYSpatialSteerResult['spatialSteer'] = {};
     const { xAxis, yAxis, searchMode, effectiveCostMode, locationAnchorQuery } = spatialSteer;
@@ -215,10 +216,6 @@ function readDecision(data: Fields): Partial<TierZDecisionResult> {
     result.decisionKind = decisionKind;
   }
   if (typeof summary === 'string') result.summary = summary;
-  for (const key of ['recommendations', 'mcpActions', 'stagedCommsDrafts'] as const) {
-    const entries = data[key];
-    if (Array.isArray(entries)) result[key] = entries.filter(isObject);
-  }
   if (typeof data.tier3GateRequired === 'boolean') result.tier3GateRequired = data.tier3GateRequired;
   if (typeof tier3Reason === 'string') result.tier3Reason = approvalReason(tier3Reason);
   else if (tier3Reason === null) result.tier3Reason = null;

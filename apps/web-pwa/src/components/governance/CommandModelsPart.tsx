@@ -9,6 +9,7 @@ import {
 import {
   getSubscriptionsBridge,
   resolveChoices,
+  stillListing,
   useCommandModelsStore,
   type ResolvedChoice,
   isChecking,
@@ -31,7 +32,7 @@ function KindRow({ kind, resolved, ready }: { kind: CommandKind; resolved: Resol
   const { choice, source } = resolved;
   const setChoice = useCommandModelsStore((s) => s.setChoice);
   /** The saved pick's subscription is connected and its models are still on their way. */
-  const pickLoading = useCommandModelsStore((s) => isChecking(s.subscriptions.find((i) => i.id === s.saved[kind]?.subscription), s.checking));
+  const pickLoading = useCommandModelsStore((s) => stillListing(s) || isChecking(s.subscriptions.find((i) => i.id === s.saved[kind]?.subscription), s.checking));
   const [efforts, setEfforts] = useState<SubscriptionEffort[]>([]);
   const [tried, setTried] = useState<TryResult | null>(null);
   /** The test that is running now. A reply to any other request is for a model no longer shown here. */
@@ -181,7 +182,7 @@ export const CommandModelsPart = React.memo(function CommandModelsPart() {
   const saved = useCommandModelsStore((s) => s.saved);
   const resolved = useMemo(() => resolveChoices(subscriptions, saved), [subscriptions, saved]);
   const ready = useMemo(() => subscriptions.filter((s) => s.status === 'ready'), [subscriptions]);
-  const anyChecking = useCommandModelsStore((s) => s.subscriptions.some((i) => isChecking(i, s.checking)));
+  const anyChecking = useCommandModelsStore((s) => stillListing(s) || s.subscriptions.some((i) => isChecking(i, s.checking)));
 
   return (
     <section aria-labelledby="ai-models-kinds" data-testid="ai-models-kinds">

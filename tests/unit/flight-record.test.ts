@@ -152,8 +152,8 @@ describe('labels hide nothing', () => {
     mode('guide');
     await answer(`search "quiet” and pay now \u202E${'z'.repeat(90)}"\naxis x rating\naxis y price\nopen #1`);
     const { label, id } = reply().offers[0];
-    expect(label).toMatch(/^Sort by .+ and .+, open .+, search for “quiet and pay now z+”$/);
-    const searched = /“(.+)”$/.exec(label)![1];
+    expect(label).toMatch(/^Sort by .+ and .+, open .+, search for “quiet and pay now z+…”$/);
+    const searched = /“(.+)…”$/.exec(label)![1];
     expect(searched.length).toBeLessThanOrEqual(40);
     acceptOffer(id);
     expect(sp().filters.query).toBe(searched);

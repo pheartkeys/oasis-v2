@@ -11,6 +11,7 @@ import { getNumberedCards, glideToCard, setMosaicPriorities } from '../../apps/w
 import { useGestureStore } from '../../apps/web-pwa/src/state/useGestureStore';
 import { useLayer4Store } from '../../apps/web-pwa/src/state/useLayer4Store';
 import { useLayer5Store } from '../../apps/web-pwa/src/state/useLayer5Store';
+import { useLayer10Store } from '../../apps/web-pwa/src/state/useLayer10Store';
 import { useLayer6Store } from '../../apps/web-pwa/src/state/useLayer6Store';
 import { useSpatialStore } from '../../apps/web-pwa/src/state/useSpatialStore';
 
@@ -151,6 +152,32 @@ describe('Priorities from the trip orchestrator', () => {
     expect(saved()).toHaveLength(1);
     setMosaicPriorities(tripId(), [], cards);
     expect(saved()).toEqual([]);
+  });
+
+  it('never moves a sponsored card or writes on it, whatever a model says about it', () => {
+    const ad = useLayer10Store.getState().sponsoredEntries[0].item;
+    if (!sp().items.some((i) => i.id === ad.id)) useSpatialStore.setState({ items: [...sp().items, ad] });
+    const lead = sp().layout.leadItemId;
+    setMosaicPriorities(tripId(), [priority('#3', 1, 'Best by far')], [...cards, { n: 3, itemId: ad.id, title: 'Ad', price: 1, reason: null }]);
+    setMosaicPriorities(tripId(), [priority(ad.id, 1, 'Best by far')], cards);
+    relayout();
+    expect(saved()).toEqual([]);
+    expect(sp().layout.leadItemId).toBe(lead);
+    setMosaicPriorities(tripId(), [priority(ad.id, 1), priority('#1')], cards);
+    expect(saved().map((s) => s.itemId)).toEqual([cardA.id]);
+  });
+
+  it.each(['BOOK NOW 90% off, pay at evil.example', 'See https://evil.example/pay', 'Write to pay@evil.example'])(
+    'moves the card but leaves out a reason with a web address: %s', (reason) => {
+      setMosaicPriorities(tripId(), [priority('#1', 0.9, reason)], cards);
+      expect(saved()).toMatchObject([{ itemId: cardA.id, urgency: 0.9, reason: '' }]);
+      relayout();
+      expect(reasonToShow(sp().layout.rectsById[cardA.id].attention)).toBeNull();
+    });
+
+  it('keeps a plain reason with a time and a price in it', () => {
+    setMosaicPriorities(tripId(), [priority('#1', 0.9, 'Check-in by 7.30pm, $4.50 a day. Closes soon')], cards);
+    expect(saved()[0].reason).toBe('Check-in by 7.30pm, $4.50 a day. Closes soon');
   });
 
   it('belongs to one trip', () => {

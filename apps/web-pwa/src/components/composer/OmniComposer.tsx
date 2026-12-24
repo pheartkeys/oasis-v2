@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { ArrowUp, AudioLines, Cpu, ImagePlus, Link2, MessageSquare, Plus, X } from 'lucide-react';
 import {
   FREEFALL_MODE_META,
@@ -13,7 +13,6 @@ import { useTripRegistryStore } from '../../runtime/tripRegistry';
 import { useGovernanceUiStore } from '../../state/useGovernanceUiStore';
 import { useLayer5Store } from '../../state/useLayer5Store';
 import { useSpatialStore } from '../../state/useSpatialStore';
-import { stopSpeaking } from '../../flight/speech';
 import { closeHudMenu, HudMenu, PANEL_HEADING } from '../hud/HudMenu';
 import { ChatCardToken } from './ChatCardToken';
 import {
@@ -25,6 +24,7 @@ import {
 import { submitOmniComposerInput } from './composerIntentRouter';
 import { ingestOmnichannelPayload, OMNICHANNEL_PRESETS } from './omnichannelIntake';
 import { ReplyDock } from './ReplyDock';
+import { useMessageText } from './useMessageText';
 
 const PICKER = 'h-7 w-full rounded-full border border-line-strong bg-surface px-3 text-[13px] text-ink cursor-pointer';
 const ROW = 'flex min-h-8 pointer-coarse:min-h-10 w-full items-center gap-2.5 rounded-xl px-2.5 text-left text-[13px] hover:bg-white/15 cursor-pointer';
@@ -53,8 +53,22 @@ export const OmniComposer = React.memo(function OmniComposer() {
   const rt = useTripRegistryStore((s) => s.getActiveRuntime)();
   const user = useTripRegistryStore((s) => s.getActiveUser)();
 
-  const [input, setInput] = useState('');
+  const message = useMessageText();
   const [dropActive, setDropActive] = useState(false);
+
+  // `--message` is how much taller than one line the box is. Everything resting above it moves up by that much.
+  const box = useRef<HTMLFormElement>(null);
+  useEffect(() => {
+    if (!box.current || typeof ResizeObserver === 'undefined') return;
+    const el = box.current;
+    const root = document.documentElement.style;
+    const measure = new ResizeObserver(() => root.setProperty('--message', `${Math.max(0, el.offsetHeight - 42)}px`));
+    measure.observe(el);
+    return () => {
+      measure.disconnect();
+      root.removeProperty('--message');
+    };
+  }, []);
 
   void activeTripId;
   void threadRevision;
@@ -78,14 +92,14 @@ export const OmniComposer = React.memo(function OmniComposer() {
   const placeholder = !toOasis
     ? activeTarget === 'dm:@oasis' ? 'Just between us: my limit is $420 a night' : 'Write a message'
     : openCard ? `Ask about ${openCard.title}` : 'Ask Oasis anything';
-  const canSend = input.trim() !== '' || stagedCardTokens.length > 0;
+  const canSend = message.text.trim() !== '' || stagedCardTokens.length > 0;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!canSend) return;
-    const text = input;
-    setInput('');
-    await submitOmniComposerInput({ text, target: activeTarget, stagedTokens: stagedCardTokens });
+    const { text, pasted, clear } = message;
+    clear();
+    await submitOmniComposerInput({ text, pasted, target: activeTarget, stagedTokens: stagedCardTokens });
   };
 
   const handleDropCard = (e: React.DragEvent) => {
@@ -130,6 +144,7 @@ export const OmniComposer = React.memo(function OmniComposer() {
       className={`dock-center fixed bottom-(--hud-bottom) flex w-[min(calc(100vw-var(--dock)-1rem),560px)] flex-col gap-1.5 ${openCard ? 'z-30 lg:bottom-5 lg:z-[45]' : 'z-30'}`}
     >
       <form
+        ref={box}
         onSubmit={(e) => void handleSubmit(e)}
         className={`smoke rounded-[21px] p-1 ${dropActive ? 'ring-2 ring-coral' : ''}`}
       >
@@ -243,19 +258,14 @@ export const OmniComposer = React.memo(function OmniComposer() {
             </span>
           )}
 
-          <input
-            type="text"
+          <textarea
+            {...message.field}
             id="message-text"
             data-testid="composer-input"
-            value={input}
-            onChange={(e) => {
-              stopSpeaking();
-              setInput(e.target.value);
-            }}
             placeholder={placeholder}
             aria-label="Ask Oasis or message your group"
             aria-keyshortcuts="M"
-            className="h-8 min-w-0 flex-1 bg-transparent px-1.5 text-[13px] text-ink outline-none placeholder:text-ink-soft pointer-coarse:-my-1 pointer-coarse:h-10 pointer-coarse:text-[16px]"
+            className="quiet-scroll max-h-24 min-w-0 flex-1 resize-none bg-transparent px-1.5 py-1.5 text-[13px] leading-5 text-ink outline-none not-placeholder-shown:field-sizing-content placeholder:truncate placeholder:text-ink-soft pointer-coarse:-my-1 pointer-coarse:py-2 pointer-coarse:text-[16px] pointer-coarse:leading-6"
           />
 
           {canSend ? (

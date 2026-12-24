@@ -61,8 +61,8 @@ const CARD_WORDS: Partial<Record<FlightCommand['verb'], (titles: string) => stri
 };
 
 /** A model's search text, short enough to read in full and unable to pass for part of a label. It searches for just this. */
-const searchWords = (text: string | null) =>
-  (text ?? '').replace(/[\p{C}“”"]/gu, '').replace(/\s+/g, ' ').trim().slice(0, 40).trim();
+const cleanText = (text: string | null) => (text ?? '').replace(/[\p{C}“”"]/gu, '').replace(/\s+/g, ' ').trim();
+const searchWords = (text: string | null) => cleanText(text).slice(0, 40).trim();
 
 /** What a command does, in the words a person would use. */
 function describe({ verb, args, text }: FlightCommand, items: MosaicItem[]): string {
@@ -74,7 +74,7 @@ function describe({ verb, args, text }: FlightCommand, items: MosaicItem[]): str
       if (args.name === 'max_price') return `show only under $${args.value}`;
       return `${args.value === 'on' ? 'show only' : 'stop showing only'} ${FILTERS[args.name][1]}`;
     case 'clear_filters': return 'clear the filters';
-    case 'search': return `search for “${searchWords(text)}”`;
+    case 'search': return `search for “${searchWords(text)}${cleanText(text).length > 40 ? '…' : ''}”`;
     case 'zoom': return `zoom ${args.direction}`;
     case 'pan': return `move ${args.direction}`;
     case 'home': return 'go back to the starting view';

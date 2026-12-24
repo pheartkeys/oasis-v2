@@ -82,7 +82,7 @@ export const ReplyDock = React.memo(function ReplyDock() {
   const at = comparing
     ? 'bottom-4 sm:bottom-6 [--dock:0rem]'
     : card
-      ? 'bottom-4 sm:bottom-6 lg:bottom-[4.5rem] [--dock:0rem]'
+      ? 'bottom-4 sm:bottom-6 lg:bottom-[calc(4.5rem+var(--message))] [--dock:0rem]'
       : `bottom-(--hud-above) sm:max-lg:left-2 sm:max-lg:translate-x-0 sm:max-lg:items-start ${panel ? 'sm:max-lg:[--dock:21.5rem]' : ''}`;
   return (
     <div

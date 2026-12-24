@@ -70,11 +70,15 @@ const askBridge: SubscriptionsBridge['prompt'] = async (req) => {
 };
 
 /** Asks the model the person chose for each kind of command. With none chosen, Oasis answers by itself. */
-export function createEngine(prompt = askBridge, pool?: ModelGovernanceEngine['pool']): ModelGovernanceEngine {
+export function createEngine(
+  prompt = askBridge,
+  pool?: ModelGovernanceEngine['pool'],
+  choose: Parameters<typeof createSubscriptionExecutor>[0]['getChoice'] = getChoice,
+): ModelGovernanceEngine {
   return new ModelGovernanceEngine({
     skillLoader: webSkillFileLoader,
     pool,
-    executor: createSubscriptionExecutor({ getChoice, prompt }),
+    executor: createSubscriptionExecutor({ getChoice: choose, prompt }),
     emitTelemetry: (type, payload) => {
       telemetryQueue.record(type, payload);
     },

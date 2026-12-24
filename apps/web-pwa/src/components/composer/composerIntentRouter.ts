@@ -29,6 +29,8 @@ export const ANSWERED_BY = 'Answered by';
 
 export interface SubmitOmniComposerParams {
   text: string;
+  /** The part of `text` that was pasted or dropped in, if any. The person may not have read it, so it can only be asked about. */
+  pasted?: string;
   target: ComposerTargetId;
   stagedTokens?: EmbeddedCardTokenPayload[];
   commandSource?: 'voice' | 'text';
@@ -176,6 +178,7 @@ function buildGovernanceReq(
 
 export async function submitOmniComposerInput({
   text,
+  pasted,
   target,
   stagedTokens = [],
   commandSource = 'text',
@@ -191,13 +194,14 @@ export async function submitOmniComposerInput({
   if (!trimmed && stagedTokens.length === 0) return { route: 'room_message', replyText: '', target };
 
   // (0) "Next", "open three", "undo that": no model needed
-  if (target === 'grid:@oasis' && stagedTokens.length === 0 && runInstant(trimmed)) {
+  const own = pasted === undefined;
+  if (own && target === 'grid:@oasis' && stagedTokens.length === 0 && runInstant(trimmed)) {
     return { route: 'spatial_steer', replyText: '', target };
   }
 
   // (1) Slash or natural card-transfer commands
-  const transfer = executeCardTransferCommand(trimmed, { rt, actor, target });
-  if (transfer.handled) {
+  const transfer = own ? executeCardTransferCommand(trimmed, { rt, actor, target }) : null;
+  if (transfer?.handled) {
     gov.clearStagedCardTokens();
     sp.setToast(transfer.summary ?? 'Card transferred');
     return { route: 'card_transfer', replyText: transfer.summary ?? 'Card transferred', target };
@@ -205,7 +209,7 @@ export async function submitOmniComposerInput({
 
   // (2) Direct commands (`x axis`, `spotlight`, `compare`, `step-free`). Sentences that only mention them are questions.
   const isDirectSpatial =
-    (target === 'grid:@oasis' || trimmed.startsWith('/steer')) && !trimmed.includes('\n') && DIRECT_COMMAND.test(trimmed);
+    own && (target === 'grid:@oasis' || trimmed.startsWith('/steer')) && !trimmed.includes('\n') && DIRECT_COMMAND.test(trimmed);
 
   if (isDirectSpatial) {
     const trace = await gov.engine.execute(buildGovernanceReq('reflex_command', trimmed, target, '@oasis'));
@@ -246,7 +250,7 @@ export async function submitOmniComposerInput({
   }
 
   // (3) Private `1:1 DM @oasis` Shuttle Diplomacy comfort whispers (never says whose limit it is)
-  const whisperCap = extractWhisperDollarCap(trimmed);
+  const whisperCap = own ? extractWhisperDollarCap(trimmed) : null;
   if ((target === 'dm:@oasis' || /^\/whisper\b/i.test(trimmed)) && whisperCap !== null) {
     rt.multiDoc.sendDirectMessage(actor, '@oasis', {
       body: trimmed,
@@ -292,14 +296,17 @@ export async function submitOmniComposerInput({
   gov.clearStagedCardTokens();
   gov.bumpThreadRevision();
 
-  const isMultiList = trimmed.split(/\r?\n/).filter((l) => l.trim().length > 4).length >= 2 || /\bhttps?:\/\//i.test(trimmed);
-  const isPasted = isMultiList || /\bPNR:\s*[A-Z0-9]{6}\b/i.test(trimmed);
+  // What the person typed around a pasted list is about the places. It isn't one of them.
+  const found = (pasted ?? trimmed).trim();
+  const hasPlaces =
+    found.split(/\r?\n/).filter((l) => l.trim().length > 4).length >= 2 || /\bhttps?:\/\//i.test(found) || /\bPNR:\s*[A-Z0-9]{6}\b/i.test(found);
+  const isPasted = !own || hasPlaces;
   const toScout = /@scout\b/i.test(trimmed) || target === 'dm:@scout';
   const isCompound = toScout || isPasted || /\b(PNR:|split[- ]stay|lock[- ]off|resort\s+fee|banking\s+cliff)\b/i.test(trimmed);
-  const added = isPasted
+  const added = hasPlaces
     ? ingestOmnichannelPayload({
-        sourceKind: /\bPNR:/i.test(trimmed) ? 'gds_pnr' : /\bhttps?:\/\//i.test(trimmed) ? 'social_url' : 'ai_chat_paste',
-        rawText: trimmed,
+        sourceKind: /\bPNR:/i.test(found) ? 'gds_pnr' : /\bhttps?:\/\//i.test(found) ? 'social_url' : 'ai_chat_paste',
+        rawText: found,
         sourceLabel: 'your message',
       }).createdItems
     : [];

@@ -40,7 +40,7 @@ function buildFallbackWebReport(): DesktopHealthReport {
     duffel: {
       configured: false,
       ok: false,
-      detail: 'Showing sample offers. Add a Duffel key in the Oasis Mac app for live ones.',
+      detail: 'Showing sample offers.',
     },
   };
 }
@@ -114,7 +114,7 @@ export const LiveDiagnosticsTab = React.memo(function LiveDiagnosticsTab() {
             ok: Boolean(duffelRaw?.ok),
             detail: duffelRaw?.ok
               ? `Live offers are working (${String(duffelRaw.airlineName ?? duffelRaw.iataCode ?? 'checked')} · ${Number(duffelRaw.latencyMs ?? 0)} ms)`
-              : String(duffelRaw?.error ?? 'No Duffel key yet, so sample offers are shown'),
+              : duffelRaw?.configured && duffelRaw.error ? String(duffelRaw.error) : 'Showing sample offers.',
           },
         });
       } else {
