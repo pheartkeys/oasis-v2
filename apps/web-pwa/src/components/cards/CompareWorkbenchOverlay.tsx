@@ -149,7 +149,7 @@ export const CompareWorkbenchOverlay = React.memo(function CompareWorkbenchOverl
       aria-modal="true"
       aria-label="Compare side by side"
       data-testid="compare-workbench"
-      className="fixed inset-0 z-40 flex items-center justify-center bg-night/45 p-4 backdrop-blur-sm sm:p-6"
+      className="fixed inset-0 z-40 flex items-center justify-center bg-night/45 p-4 pb-[calc(1rem+var(--reply))] backdrop-blur-sm sm:p-6 sm:pb-[calc(1.5rem+var(--reply))]"
       onClick={onExitToGrid}
     >
       <div

@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
-import { commandBus } from '@oasis/shared';
 import { directorChoreographer } from '../../demo/directorChoreographer';
+import { stopOasis } from '../../flight/askOasis';
 import { useTripRegistryStore } from '../../runtime/tripRegistry';
 import { useLayer6Store } from '../../state/useLayer6Store';
 import { useLayer9Store } from '../../state/useLayer9Store';
@@ -11,6 +11,8 @@ interface SpatialShortcutsOptions {
   onStepZoom: (direction: -1 | 1) => void;
 }
 
+const DOUBLE_ESC_MS = 600;
+
 /**
  * Global Oasis v2 Spatial Keyboard Shortcuts:
  *  - `Cmd+K` or `/`: focus search bar
@@ -18,13 +20,14 @@ interface SpatialShortcutsOptions {
  *  - `Cmd+1..5`: instant <16ms switch across active user's trips (3-trip hot LRU)
  *  - `[` / `]`: monotonic zoom step out / in
  *  - `Cmd+Z` / `Cmd+Shift+Z`: per-trip transactional Undo / Redo
- *  - `Esc`: break Follow mode immediately (and halt glides on double-Esc)
+ *  - `Esc`: break Follow mode immediately; twice within 600 ms stops the model, the voice and any motion
  */
 export function useSpatialShortcuts({
   searchInputRef,
   onStepZoom,
 }: SpatialShortcutsOptions): void {
   useEffect(() => {
+    let lastEsc = -Infinity;
     const onKeyDown = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement | null;
       const inInput = Boolean(target?.closest('input, textarea, select'));
@@ -93,7 +96,10 @@ export function useSpatialShortcuts({
         if (reg.followingPeerId) {
           reg.setFollowingPeerId(null);
         }
-        commandBus.handleEscapePress();
+        if (e.repeat) return;
+        const twice = performance.now() - lastEsc <= DOUBLE_ESC_MS;
+        lastEsc = twice ? -Infinity : performance.now();
+        if (twice) stopOasis();
         return;
       }
 

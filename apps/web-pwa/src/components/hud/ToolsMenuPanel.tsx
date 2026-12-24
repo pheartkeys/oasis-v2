@@ -80,7 +80,7 @@ export const ToolsMenuPanel = React.memo(function ToolsMenuPanel({ onOpenAnalyti
         { label: 'Look and speak', hint: 'Gaze control and calibration', testId: 'intel-handsfree-gaze-btn', action: () => useLayer9Store.getState().setCalibrationOpen(true) },
         { label: 'Number every control', hint: 'Pick by number, ⌥N', testId: 'intel-numbered-overlay-btn', action: () => useLayer9Store.getState().toggleNumberedOverlay() },
         { label: 'Watch the scout bot', hint: 'See what it is checking', testId: 'intel-scout-pip-btn', action: () => useLayer4Store.getState().setScoutPipOpen(true) },
-        { label: 'AI models and keys', hint: 'Use your own provider', testId: 'intel-provider-hub-btn', action: () => useGovernanceUiStore.getState().setProviderHubOpen(true) },
+        { label: 'AI models', hint: 'Use your own provider', testId: 'intel-provider-hub-btn', action: () => useGovernanceUiStore.getState().setProviderHubOpen(true) },
         { label: 'Computers', hint: 'Run helpers here or in the cloud', testId: 'intel-computer-fleet-btn', action: () => useLayer8Store.getState().setFleetPanelOpen(true) },
       ],
     },

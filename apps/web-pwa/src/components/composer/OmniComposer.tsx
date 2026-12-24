@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ArrowUp, AudioLines, Cpu, ImagePlus, Link2, MessageSquare, Plus, Sparkles, X } from 'lucide-react';
+import { ArrowUp, AudioLines, Cpu, ImagePlus, Link2, MessageSquare, Plus, X } from 'lucide-react';
 import {
   FREEFALL_MODE_META,
   FREEFALL_MODES,
@@ -12,8 +12,8 @@ import {
 import { useTripRegistryStore } from '../../runtime/tripRegistry';
 import { useGovernanceUiStore } from '../../state/useGovernanceUiStore';
 import { useLayer5Store } from '../../state/useLayer5Store';
-import { useLayer9Store } from '../../state/useLayer9Store';
 import { useSpatialStore } from '../../state/useSpatialStore';
+import { stopSpeaking } from '../../flight/speech';
 import { closeHudMenu, HudMenu, PANEL_HEADING } from '../hud/HudMenu';
 import { ChatCardToken } from './ChatCardToken';
 import {
@@ -23,10 +23,10 @@ import {
 } from './cardChatBridge';
 import { submitOmniComposerInput } from './composerIntentRouter';
 import { ingestOmnichannelPayload, OMNICHANNEL_PRESETS } from './omnichannelIntake';
+import { ReplyDock } from './ReplyDock';
 
 const PICKER = 'h-7 w-full rounded-full border border-line-strong bg-surface px-3 text-[13px] text-ink cursor-pointer';
 const ROW = 'flex min-h-8 pointer-coarse:min-h-10 w-full items-center gap-2.5 rounded-xl px-2.5 text-left text-[13px] hover:bg-white/15 cursor-pointer';
-const PILL = 'smoke flex max-w-full items-center gap-2 self-center rounded-full py-0.5 pl-3 pr-0.5 text-[12px]';
 
 const targetName = (target: ComposerTargetId) =>
   target.startsWith('dm:') ? ROOM_PARTICIPANTS.find((p) => `dm:${p.id}` === target)?.name ?? target.slice(3) : target;
@@ -43,9 +43,6 @@ export const OmniComposer = React.memo(function OmniComposer() {
   const stagedCardTokens = useGovernanceUiStore((s) => s.stagedCardTokens);
   const stageCardToken = useGovernanceUiStore((s) => s.stageCardToken);
   const unstageCardToken = useGovernanceUiStore((s) => s.unstageCardToken);
-  const guideHighlightedIds = useGovernanceUiStore((s) => s.guideHighlightedIds);
-  const guideRationale = useGovernanceUiStore((s) => s.guideRationale);
-  const clearGuideHighlights = useGovernanceUiStore((s) => s.clearGuideHighlights);
   const threadRevision = useGovernanceUiStore((s) => s.threadRevision);
 
   const voiceOpen = useLayer5Store((s) => s.voiceBarOpen);
@@ -57,8 +54,6 @@ export const OmniComposer = React.memo(function OmniComposer() {
   const activeArchetype = useTripRegistryStore((s) => s.activeArchetype);
   const rt = useTripRegistryStore((s) => s.getActiveRuntime)();
   const user = useTripRegistryStore((s) => s.getActiveUser)();
-  const dryRunGhostDiffs = useLayer9Store((s) => s.dryRunGhostDiffs);
-  const clearDryRunDiffs = useLayer9Store((s) => s.clearDryRunDiffs);
 
   const [input, setInput] = useState('');
   const [dropActive, setDropActive] = useState(false);
@@ -92,11 +87,7 @@ export const OmniComposer = React.memo(function OmniComposer() {
     if (!canSend) return;
     const text = input;
     setInput('');
-    await submitOmniComposerInput({
-      text,
-      target: activeTarget,
-      stagedTokens: stagedCardTokens.length === 0 && toOasis && openCard ? [toCardTokenPayload(openCard)] : stagedCardTokens,
-    });
+    await submitOmniComposerInput({ text, target: activeTarget, stagedTokens: stagedCardTokens });
   };
 
   const handleDropCard = (e: React.DragEvent) => {
@@ -125,6 +116,8 @@ export const OmniComposer = React.memo(function OmniComposer() {
   };
 
   return (
+    <>
+    <ReplyDock />
     <div
       data-scroll-isolated="true"
       onDragOver={(e) => {
@@ -138,28 +131,6 @@ export const OmniComposer = React.memo(function OmniComposer() {
       style={openCard && ({ '--dock': '0rem' } as React.CSSProperties)}
       className={`dock-center fixed bottom-(--hud-bottom) flex w-[min(calc(100vw-var(--dock)-1rem),560px)] flex-col gap-1.5 ${openCard ? 'z-30 lg:bottom-5 lg:z-[45]' : 'z-30'}`}
     >
-      {guideHighlightedIds.length > 0 && (
-        <div className={PILL}>
-          <Sparkles className="h-3.5 w-3.5 shrink-0" />
-          <span className="truncate">
-            <strong>{guideHighlightedIds.length} suggested:</strong> {guideRationale ?? 'Good fits for this trip'}
-          </span>
-          <button type="button" onClick={clearGuideHighlights} className="btn-glass shrink-0 px-2.5 py-0.5 cursor-pointer">
-            Clear
-          </button>
-        </div>
-      )}
-
-      {agentExecutionMode === 'dry_run' && dryRunGhostDiffs.length > 0 && (
-        <div data-testid="dryrun-ghost-diff-pill" className={PILL}>
-          <strong className="shrink-0">Preview ({dryRunGhostDiffs.length})</strong>
-          <span className="truncate">{dryRunGhostDiffs[0].summary}</span>
-          <button type="button" onClick={clearDryRunDiffs} className="btn-glass shrink-0 px-2.5 py-0.5 cursor-pointer">
-            Clear
-          </button>
-        </div>
-      )}
-
       <form
         onSubmit={(e) => void handleSubmit(e)}
         className={`smoke rounded-[21px] p-1 ${dropActive ? 'ring-2 ring-coral' : ''}`}
@@ -253,7 +224,7 @@ export const OmniComposer = React.memo(function OmniComposer() {
                   <MessageSquare className="h-4 w-4 shrink-0" /> {threadSheetOpen ? 'Hide messages' : 'Messages'} ({messageCount})
                 </button>
                 <button type="button" onClick={(e) => { closeHudMenu(e); setProviderHubOpen(true); }} className={ROW}>
-                  <Cpu className="h-4 w-4 shrink-0" /> AI models and keys
+                  <Cpu className="h-4 w-4 shrink-0" /> AI models
                 </button>
               </section>
             </div>
@@ -276,9 +247,13 @@ export const OmniComposer = React.memo(function OmniComposer() {
 
           <input
             type="text"
+            id="message-text"
             data-testid="composer-input"
             value={input}
-            onChange={(e) => setInput(e.target.value)}
+            onChange={(e) => {
+              stopSpeaking();
+              setInput(e.target.value);
+            }}
             placeholder={placeholder}
             aria-label="Ask Oasis or message your group"
             className="h-8 min-w-0 flex-1 bg-transparent px-1.5 text-[13px] text-ink outline-none placeholder:text-ink-soft pointer-coarse:-my-1 pointer-coarse:h-10 pointer-coarse:text-[16px]"
@@ -304,5 +279,6 @@ export const OmniComposer = React.memo(function OmniComposer() {
         </div>
       </form>
     </div>
+    </>
   );
 });

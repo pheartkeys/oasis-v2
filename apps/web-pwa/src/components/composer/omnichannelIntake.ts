@@ -28,7 +28,7 @@ export interface OmnichannelPreset {
 export const OMNICHANNEL_PRESETS: readonly OmnichannelPreset[] = [
   {
     id: 'preset-maui-reel',
-    label: 'Maui Coastal Video Reel — 4 spots',
+    label: 'Maui Coastal Video Reel (4 spots)',
     badge: 'Video Keyframes',
     sourceKind: 'video_keyframes',
     sourceUrl: 'https://reels.example.com/maui-coastal-four',
@@ -42,7 +42,7 @@ export const OMNICHANNEL_PRESETS: readonly OmnichannelPreset[] = [
   },
   {
     id: 'preset-tokyo-chat',
-    label: 'Tokyo AI-Chat Shortlist — 4 spots',
+    label: 'Tokyo AI-Chat Shortlist (4 spots)',
     badge: 'AI Chat Paste',
     sourceKind: 'ai_chat_paste',
     rawText: [
@@ -258,8 +258,8 @@ export function ingestOmnichannelPayload(input: IngestOmnichannelInput): {
   gov.setGuideHighlights(
     createdIds,
     extraction.injectionDetected
-      ? `Tier X stripped prompt-injection & spotlighted ${createdItems.length} clean venue(s)`
-      : `Spotlighted ${createdItems.length} newly ingested venue(s) from ${input.sourceLabel ?? input.sourceKind}`,
+      ? 'Added. Some hidden instructions in there were ignored.'
+      : `Added from ${input.sourceLabel ?? 'what you shared'}`,
   );
 
   const reg = useTripRegistryStore.getState();
@@ -270,17 +270,12 @@ export function ingestOmnichannelPayload(input: IngestOmnichannelInput): {
     role: 'Organizer',
     archetype: reg.activeArchetype,
   };
-  const conflictNote = extraction.conflictSummary ? ` · Alert: ${extraction.conflictSummary}` : '';
+  const conflictNote = extraction.conflictSummary ? ` Worth checking: ${extraction.conflictSummary}` : '';
   const threadMessage = rt.multiDoc.appendChannelMessage(botActor, '#trip-general', {
-    body: `Ingested ${createdItems.length} venue(s) from ${input.sourceLabel ?? input.sourceKind} (confidence ${(extraction.confidence * 100).toFixed(0)}%${conflictNote}).`,
+    body: `Added ${createdItems.length} ${createdItems.length === 1 ? 'place' : 'places'} from ${input.sourceLabel ?? 'what you shared'}.${conflictNote}`,
     authorKind: 'bot',
     authorName: '@scout',
     cardTokens: createdItems.map(toCardTokenPayload),
-    governanceBadge: {
-      tier: 'Tier X',
-      model: 'gemini-2.5-flash-lite',
-      mode: 'Zero-Tool Sandbox',
-    },
   });
   gov.bumpThreadRevision();
 

@@ -280,7 +280,7 @@ export const useLayer5Store = create<Layer5StoreState>((set, get) => {
       patchCtx(tid, (c) => ({ ...c, lastReflexCommand: match }));
       if (match.action === 'set_view_mode') reg.setViewMode(match.params.mode as 'planning' | 'on_trip' | 'advisor_pro');
       else if (match.action === 'toggle_vector_map') { if (reg.routeMapMode !== Boolean(match.params.enabled)) reg.toggleRouteMapMode(); }
-      else if (match.action === 'set_now_locked') { reg.setViewMode('on_trip'); get().setNowLocked(Boolean(match.params.enabled)); }
+      else if (match.action === 'set_now_locked') { reg.setViewMode('on_trip'); get().setNowLocked(Boolean(match.params.locked)); }
       else if (match.action === 'open_mediator') set({ mediatorOpen: true });
       else if (match.action === 'open_comms') set({ commsDrawerOpen: true });
       else if (match.action === 'open_export') set({ exportModalOpen: true });

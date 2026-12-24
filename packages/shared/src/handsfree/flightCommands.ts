@@ -92,7 +92,8 @@ export function parseFlightLine(line: string): FlightCommand | null {
   const raw = line.trim();
   if (!raw) return null;
 
-  let body = raw.startsWith('- ') || raw.startsWith('> ') ? raw.slice(2).trimStart() : raw;
+  // A quoted line ("> open #1") is someone else's words, so it is never a command.
+  let body = raw.startsWith('- ') ? raw.slice(2).trimStart() : raw;
   if (body.endsWith('.')) {
     body = body.slice(0, -1);
     if (!body || /[ \t]$/.test(body)) return null;

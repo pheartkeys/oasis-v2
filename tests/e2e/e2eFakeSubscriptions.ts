@@ -29,12 +29,14 @@ export interface FakeSubscriptionsOptions {
   starting?: boolean;
   /** How long a test prompt takes, in ms (default 250). */
   promptMs?: number;
+  /** What a model answers, piece by piece, instead of the short hello. */
+  stream?: { chunks: string[]; everyMs: number };
 }
 
 /** Stands in for the Mac app: puts a pretend `window.oasisDesktop.subscriptions` on the page before it loads. */
 export async function installFakeSubscriptions(page: Page, infos: SubscriptionInfo[], options: FakeSubscriptionsOptions = {}): Promise<void> {
   await page.addInitScript(
-    ({ infos, catalog, failing, slow, promptMs, starting }) => {
+    ({ infos, catalog, failing, slow, promptMs, starting, stream }) => {
       const looked = new Set<SubscriptionId>();
       const state = new Map(infos.map((i) => [i.id, i]));
       const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -46,6 +48,7 @@ export async function installFakeSubscriptions(page: Page, infos: SubscriptionIn
         return next;
       };
       const calls: string[] = [];
+      const listeners = new Set<(event: { requestId: string; text: string }) => void>();
       Object.assign(window, {
         __fakeSubscriptionCalls: calls,
         oasisDesktop: {
@@ -77,15 +80,21 @@ export async function installFakeSubscriptions(page: Page, infos: SubscriptionIn
             prompt: async (req: { requestId: string; choice: { modelId: string; effort?: string } }) => {
               const model = req.choice.modelId.replace(/\[.*$/, '');
               calls.push(`prompt:${model}:${req.choice.effort ?? ''}`);
-              await wait(promptMs);
-              return { ok: true, text: `Hello from ${model}.`, modelId: req.choice.modelId, stopReason: 'end_turn', firstTokenMs: 420, totalMs: 900 };
+              // Goes on after a cancel, like a real program that hasn't heard yet.
+              for (const text of stream?.chunks ?? []) {
+                await wait(stream!.everyMs);
+                listeners.forEach((l) => l({ requestId: req.requestId, text }));
+              }
+              if (!stream) await wait(promptMs);
+              const text = stream ? stream.chunks.join('') : `Hello from ${model}.`;
+              return { ok: true, text, modelId: req.choice.modelId, stopReason: 'end_turn', firstTokenMs: 420, totalMs: 900 };
             },
             cancel: async (requestId?: string) => void calls.push(`cancel:${requestId ? 'one' : 'all'}`),
-            onChunk: () => () => {},
+            onChunk: (l: (event: { requestId: string; text: string }) => void) => (listeners.add(l), () => listeners.delete(l)),
           },
         },
       });
     },
-    { infos, catalog: options.catalog ?? {}, failing: options.failing ?? [], slow: options.slow ?? {}, promptMs: options.promptMs ?? 250, starting: options.starting ?? false },
+    { infos, catalog: options.catalog ?? {}, failing: options.failing ?? [], slow: options.slow ?? {}, promptMs: options.promptMs ?? 250, starting: options.starting ?? false, stream: options.stream },
   );
 }
