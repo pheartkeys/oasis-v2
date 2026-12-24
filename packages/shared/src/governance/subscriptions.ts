@@ -40,6 +40,8 @@ export interface SubscriptionEffort {
 export interface SubscriptionInfo {
   id: SubscriptionId;
   status: SubscriptionStatus;
+  /** The person connected it. Connected with no models yet means it is still loading: call `refresh`. */
+  connected: boolean;
   /** Every model the provider offers this account. Empty until `ready`. */
   models: SubscriptionModel[];
   defaultModelId: string | null;
@@ -79,7 +81,10 @@ export interface SubscriptionPromptResult {
 
 /** `window.oasisDesktop.subscriptions` in the Mac app. Absent in a browser, which can't start programs. */
 export interface SubscriptionsBridge {
-  list: (refresh?: boolean) => Promise<SubscriptionInfo[]>;
+  /** What is known now, answered at once. Never starts a provider's program, so one slow provider can't hold up the rest. */
+  list: () => Promise<SubscriptionInfo[]>;
+  /** Looks at one subscription again. If it is connected, starts its program and loads its models. */
+  refresh: (id: SubscriptionId) => Promise<SubscriptionInfo>;
   /** Starts the provider's own sign-in when needed, then loads the full model list. */
   connect: (id: SubscriptionId) => Promise<SubscriptionInfo>;
   /** Stops Oasis using it. The provider's app stays signed in. */
