@@ -9,6 +9,7 @@ import type {
   TreemapLayoutResult,
   TreemapWorkerRequest,
 } from '../types';
+import { rankAttention } from '../intelligence/attentionPriority';
 import { getAxisValue } from './axisUtils';
 import {
   buildColumnarCatalog,
@@ -17,14 +18,14 @@ import {
   evaluateColumnarCatalog,
   type ColumnarCatalog,
 } from './columnarCatalog';
-import { layoutMacroTileMicroQuantile, type ScoredNode } from './microQuantileCell';
+import { attentionWeight, layoutMacroTileMicroQuantile, type ScoredNode } from './microQuantileCell';
 
 export const DEFAULT_TILE_WIDTH = 1560;
 export const DEFAULT_TILE_HEIGHT = 1200;
 export const DEFAULT_GUTTER = 8;
 const MACRO_TILES = 9;
 
-/** How many cards the 3×3 halo holds and how much bigger the top card is than the smallest. */
+/** Halo capacity and relative area range before attention reserves space for the first nine. */
 export const MOSAIC_DENSITIES: Record<MosaicDensity, { haloItems: number; areaRatio: number }> = {
   survey: { haloItems: 378, areaRatio: 4 },
   balanced: { haloItems: 306, areaRatio: 4 },
@@ -59,6 +60,66 @@ function matchesFilters(
   return true;
 }
 
+/** Cut in pulled order, leaving the innermost third of each side for the centre tile. */
+function splitAxis(nodes: ScoredNode[], count: number, key: 'xPosition' | 'yPosition'): ScoredNode[][] {
+  const sorted = [...nodes].sort((a, b) => a[key] - b[key] || a.item.id.localeCompare(b.item.id));
+  const n = sorted.length;
+  if (count === 1) return [sorted];
+  const mid = sorted.filter(node => node[key] < 0.5).length;
+  // An outer column can lie entirely on one side of the Y median (e.g. identical
+  // axes). In that case use local quantiles to cover all three rows in order.
+  const lead = sorted.findIndex(node => node.attention.lead);
+  if (key === 'yPosition' && (mid === 0 || mid === n) && lead < 0) {
+    const first = Math.floor(n / 3);
+    const last = Math.floor(2 * n / 3);
+    return [sorted.slice(0, first), sorted.slice(first, last), sorted.slice(last)];
+  }
+  const edge = (side: ScoredNode[]) => {
+    let budget = side.length / 3;
+    for (let i = 0; i < side.length; i++) {
+      const weight = attentionWeight(side[i].attention.rank);
+      if (budget < weight / 2) return side.length - i;
+      budget -= weight;
+    }
+    return 0;
+  };
+  // Each column must have enough cards for all three rows, even for a short horizon strip.
+  const minimum = key === 'xPosition' ? 3 : 1;
+  const lo = Math.max(minimum, Math.min(edge(sorted.slice(0, mid).reverse()), lead < 0 ? n : lead, n - 2 * minimum));
+  const hi = Math.min(n - minimum, Math.max(n - edge(sorted.slice(mid)), lead + 1, lo + minimum));
+  return [sorted.slice(0, lo), sorted.slice(lo, hi), sorted.slice(hi)];
+}
+
+/** A skewed joint distribution can crowd one quadrant. Slide the centre column in
+ * pulled X order, keeping the lead inside and the two outer columns close to a third. */
+function balanceCentre(columns: ScoredNode[][]) {
+  const sorted = columns.flat();
+  const n = sorted.length;
+  const start = columns[0].length;
+  const end = start + columns[1].length;
+  const lead = sorted.findIndex(node => node.attention.lead);
+  let cost = Infinity;
+  let best = 0;
+  const span = Math.min(16, Math.floor(n / 24));
+  for (let shift = -span; shift <= span; shift++) {
+    if (start + shift < 3 || end + shift > n - 3 || start + shift > lead || end + shift <= lead) continue;
+    const centre = splitAxis(sorted.slice(start + shift, end + shift), 3, 'yPosition')[1];
+    const areas = [0, 0, 0, 0];
+    for (const node of centre) {
+      const index = (node.xPosition < 0.5 ? 0 : 2) + (node.yPosition < 0.5 ? 0 : 1);
+      areas[index] += attentionWeight(node.attention.rank);
+    }
+    const error = areas.reduce((sum, area) => sum + (area - n / 36) ** 2, 0) + shift ** 2 / 4;
+    if (error < cost) {
+      best = shift;
+      cost = error;
+    }
+  }
+  columns[0] = sorted.slice(0, start + best);
+  columns[1] = sorted.slice(start + best, end + best);
+  columns[2] = sorted.slice(end + best);
+}
+
 /**
  * Full 3×3 macro spatial halo, each tile laid out with rank-sized axis cuts.
  */
@@ -90,7 +151,7 @@ export function buildMicroQuantileTreemap(
 
   const eliminatedSet = req.eliminatedIds?.length ? new Set(req.eliminatedIds) : null;
   let matchedCount = 0;
-  const candidates: ScoredNode[] = [];
+  const candidates: Omit<ScoredNode, 'attention' | 'xPosition' | 'yPosition'>[] = [];
 
   for (let i = 0; i < req.items.length; i++) {
     const item = req.items[i];
@@ -101,7 +162,9 @@ export function buildMicroQuantileTreemap(
     if (req.searchMode === 'reflow' && !matches) continue;
 
     const spotBoost = req.searchMode === 'spotlight' ? (matches ? 1.25 : 0.72) : 1;
-    const priorityScore = Number(Math.max(0.45, Math.min(5.2, ev.score * spotBoost)).toFixed(4));
+    const priorityScore = spotBoost === 1
+      ? ev.score
+      : Number(Math.max(0.45, Math.min(5.2, ev.score * spotBoost)).toFixed(4));
     candidates.push({
       item,
       evalResult: ev,
@@ -129,14 +192,19 @@ export function buildMicroQuantileTreemap(
       resolvedXAxis: effectiveXAxis,
       yAxis: req.yAxis,
       totalItems: 0,
+      leadItemId: null,
       matchedCount: 0,
       columnarEvalMs: evalOut.durationMs,
       layoutMs: Number((performance.now() - layoutT0).toFixed(3)),
     };
   }
 
-  // Halo admission uses stable intrinsic catalog priority so small salience nudges smoothly
-  // breathe card areas in-place without churning items across halo or micro-quantile borders.
+  // Reserve the top nine before applying the existing stable, varied admission order.
+  const scoreById = new Map(candidates.map(node => [node.item.id, node.priorityScore]));
+  const rankPool = (pool: typeof candidates) => rankAttention({
+    items: pool.map(node => node.item), scoreById, context: req.attention,
+  });
+  const admission = rankPool(candidates);
   const lookalikes = new Map<string, number>();
   const haloRanked = [...candidates]
     .sort((a, b) => b.item.basePriority - a.item.basePriority || a.item.id.localeCompare(b.item.id))
@@ -145,10 +213,12 @@ export function buildMicroQuantileTreemap(
       const seen = lookalikes.get(kind) ?? 0;
       lookalikes.set(kind, seen + 1);
       const isHero = node.item.isHero || (columnar.capabilityMask[node.evalResult.index] & CapabilityBit.MVC_RING_1) !== 0;
-      return { node, isHero, varied: node.item.basePriority - seen * LOOKALIKE_PENALTY };
+      const reserved = Math.min(10, admission.get(node.item.id)!.rank);
+      return { node, reserved, isHero, varied: node.item.basePriority - seen * LOOKALIKE_PENALTY };
     })
     .sort(
       (a, b) =>
+        a.reserved - b.reserved ||
         Number(b.node.matchesSearch) - Number(a.node.matchesSearch) ||
         Number(b.isHero) - Number(a.isHero) ||
         b.varied - a.varied ||
@@ -156,30 +226,44 @@ export function buildMicroQuantileTreemap(
     )
     .map((entry) => entry.node);
 
-  const activePool = maxHaloItems > 0 ? haloRanked.slice(0, maxHaloItems) : haloRanked;
+  const halo = maxHaloItems > 0 ? haloRanked.slice(0, maxHaloItems) : haloRanked;
+  const attention = halo.length === candidates.length ? admission : rankPool(halo);
+  const activePool = halo.map(node => ({
+    ...node, attention: attention.get(node.item.id)!, xPosition: 0, yPosition: 0,
+  }));
+  const leadItemId = activePool.find(node => node.attention.lead)!.item.id;
 
   const salienceRankOrder = [...activePool].sort((a, b) => b.evalResult.score - a.evalResult.score);
   const rankById = new Map<string, number>();
   salienceRankOrder.forEach((node, idx) => rankById.set(node.item.id, idx + 1));
 
   const n = activePool.length;
-  let cols = n >= 9 ? 3 : Math.min(3, Math.max(1, Math.round(Math.sqrt(n))));
-  let rows = n >= 9 ? 3 : Math.min(3, Math.max(1, Math.ceil(n / cols)));
-  while (cols * rows > n && (cols > 1 || rows > 1)) {
-    if (cols >= rows && cols > 1) cols -= 1;
-    else if (rows > 1) rows -= 1;
-  }
+  // With fewer than nine cards per tile on average, let short lists share one
+  // centre tile. Explicit dimensions still need the whole 3×3 horizon strip.
+  const fixedTiles = req.tileWidth !== undefined || req.tileHeight !== undefined;
+  const cols = n < MACRO_TILES || (!fixedTiles && n < MACRO_TILES * 9) ? 1 : 3;
+  const rows = cols;
 
   // A short result list keeps normal card sizes in a smaller world instead of stretching a few giant cards.
-  if (req.tileWidth === undefined && req.tileHeight === undefined) {
-    const fill = Math.min(1, Math.sqrt(n / (cols * rows) / (density.haloItems / MACRO_TILES)));
+  if (!fixedTiles) {
+    const fill = Math.min(3 / cols, Math.sqrt(n / (cols * rows) / (density.haloItems / MACRO_TILES)));
     tileWidth = Math.round(tileWidth * fill);
     tileHeight = Math.round(tileHeight * fill);
   }
 
-  const macroSortedX = [...activePool].sort((a, b) =>
-    a.xValue !== b.xValue ? a.xValue - b.xValue : a.item.id.localeCompare(b.item.id),
-  );
+  // Rank on the whole halo before cutting columns. Pull toward the median without changing sides.
+  for (const axis of ['x', 'y'] as const) {
+    const value = axis === 'x' ? 'xValue' : 'yValue';
+    const position = axis === 'x' ? 'xPosition' : 'yPosition';
+    activePool.sort((a, b) => a[value] - b[value] || a.item.id.localeCompare(b.item.id));
+    activePool.forEach((node, i) => {
+      const raw = n === 1 ? 0.5 : i / (n - 1);
+      const pull = 0.9 * Math.max(0, 28 - node.attention.rank) / 27;
+      node[position] = raw + (0.5 - raw) * pull;
+    });
+  }
+  const columns = splitAxis(activePool, cols, 'xPosition');
+  if (cols === 3) balanceCentre(columns);
 
   const tiles: TileChunk[] = [];
   const rectsById: Record<string, LayoutRect> = {};
@@ -188,29 +272,25 @@ export function buildMicroQuantileTreemap(
   const yRowMax: number[] = Array(rows).fill(-Infinity);
 
   for (let c = 0; c < cols; c++) {
-    const colItems = macroSortedX.slice(Math.floor((c * n) / cols), Math.floor(((c + 1) * n) / cols));
-    if (colItems.length === 0) continue;
+    const colItems = columns[c];
+    const bulk = colItems.filter(node => node.attention.rank > 27);
+    if (bulk.length) {
+      xBreakpoints.push({
+        index: c,
+        pixelStart: c * tileWidth,
+        pixelEnd: (c + 1) * tileWidth,
+        minValue: bulk[0].xValue,
+        maxValue: bulk[bulk.length - 1].xValue,
+      });
+    }
 
-    xBreakpoints.push({
-      index: c,
-      pixelStart: c * tileWidth,
-      pixelEnd: (c + 1) * tileWidth,
-      minValue: colItems[0].xValue,
-      maxValue: colItems[colItems.length - 1].xValue,
-    });
-
-    const macroSortedY = [...colItems].sort((a, b) =>
-      b.yValue !== a.yValue ? b.yValue - a.yValue : a.item.id.localeCompare(b.item.id),
-    );
-
+    const rowGroups = splitAxis(colItems, rows, 'yPosition').reverse();
     for (let r = 0; r < rows; r++) {
-      const tileNodes = macroSortedY.slice(
-        Math.floor((r * macroSortedY.length) / rows),
-        Math.floor(((r + 1) * macroSortedY.length) / rows),
-      );
+      const tileNodes = rowGroups[r];
       if (tileNodes.length === 0) continue;
 
       for (const tn of tileNodes) {
+        if (tn.attention.rank <= 27) continue;
         if (tn.yValue < yRowMin[r]) yRowMin[r] = tn.yValue;
         if (tn.yValue > yRowMax[r]) yRowMax[r] = tn.yValue;
       }
@@ -224,6 +304,9 @@ export function buildMicroQuantileTreemap(
         tileWidth,
         tileHeight,
         density.areaRatio,
+        n / (cols * rows),
+        c === (cols - 1) / 2,
+        r === (rows - 1) / 2,
       );
 
       const layoutRects: LayoutRect[] = placements.map((p) => {
@@ -245,6 +328,7 @@ export function buildMicroQuantileTreemap(
           attributions: p.node.evalResult.attributions,
           portfolioRole: p.node.evalResult.portfolioRole,
           isFeasible: p.node.evalResult.isFeasible,
+          attention: p.node.attention,
           rank: rankById.get(p.node.item.id) ?? 999,
           matchesSearch: p.node.matchesSearch,
         };
@@ -296,6 +380,7 @@ export function buildMicroQuantileTreemap(
     resolvedXAxis: effectiveXAxis,
     yAxis: req.yAxis,
     totalItems: activePool.length,
+    leadItemId,
     matchedCount,
     columnarEvalMs: evalOut.durationMs,
     layoutMs: Number((performance.now() - layoutT0).toFixed(3)),

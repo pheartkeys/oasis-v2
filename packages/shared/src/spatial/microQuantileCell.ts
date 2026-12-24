@@ -1,9 +1,13 @@
+import type { CardAttention } from '../intelligence/attentionTypes';
 import type { MosaicItem } from '../types';
 import type { ColumnarEvaluation } from './columnarCatalog';
 
 export interface ScoredNode {
   item: MosaicItem;
   evalResult: ColumnarEvaluation;
+  attention: CardAttention;
+  xPosition: number;
+  yPosition: number;
   xValue: number;
   yValue: number;
   priorityScore: number;
@@ -32,7 +36,7 @@ interface CutNode {
 
 type Cell = [cut: CutNode, x: number, y: number, w: number, h: number];
 
-const LAYOUT_TRIES = 120;
+const LAYOUT_TRIES = 80;
 /** A 3:2 photo with its caption underneath is roughly this wide for its height. */
 const IDEAL_CARD_ASPECT = 1.15;
 
@@ -109,6 +113,33 @@ function bestCut(group: CutNode[], x: number, y: number, w: number, h: number, r
   return best;
 }
 
+/** Area in units of an average card. Keep room for low ranks even in a crowded quadrant. */
+export function attentionWeight(rank: number): number {
+  return rank === 1 ? 3 : rank <= 9 ? 1.6 : 1;
+}
+
+function fitWeights(group: CutNode[], area: number) {
+  let featured = 0;
+  let other = 0;
+  let count = 0;
+  for (const cut of group) {
+    const { rank } = cut.node.attention;
+    if (rank <= 9) {
+      cut.weight = attentionWeight(rank);
+      featured += cut.weight;
+    } else {
+      other += cut.weight;
+      count++;
+    }
+  }
+  if (!count) return;
+  const floor = 0.46;
+  const extra = Math.max(0, area - featured - floor * count);
+  for (const cut of group) {
+    if (cut.node.attention.rank > 9) cut.weight = floor + extra * cut.weight / other;
+  }
+}
+
 /**
  * Lays out one macro tile with axis cuts: split in half by X, split each half by Y, then cut every
  * quadrant along X or Y order. Keeps X ascending left to right and Y ascending bottom to top,
@@ -120,38 +151,53 @@ export function layoutMacroTileMicroQuantile(
   originY: number,
   tileWidth: number,
   tileHeight: number,
-  areaRatio = 4,
+  areaRatio: number,
+  averageCount: number,
+  centreColumn: boolean,
+  centreRow: boolean,
 ): { placements: RawCellPlacement[]; microCols: number; microRows: number } {
   const placements: RawCellPlacement[] = [];
   if (nodes.length === 0) return { placements, microCols: 0, microRows: 0 };
 
-  const weights = resolveAreaWeights(nodes.map((n) => n.priorityScore), areaRatio);
+  const weights = resolveAreaWeights(nodes.map(n => 1 / n.attention.rank), areaRatio);
   const cuts: CutNode[] = nodes.map((node, i) => ({ node, weight: weights[i], xRank: 0, yRank: 0 }));
   const byId = (a: CutNode, b: CutNode) => a.node.item.id.localeCompare(b.node.item.id);
   [...cuts]
-    .sort((a, b) => a.node.yValue - b.node.yValue || a.node.xValue - b.node.xValue || byId(a, b))
+    .sort((a, b) => a.node.yPosition - b.node.yPosition || a.node.xPosition - b.node.xPosition || byId(a, b))
     .reverse()
     .forEach((c, i) => { c.yRank = i; });
-  cuts.sort((a, b) => a.node.xValue - b.node.xValue || b.node.yValue - a.node.yValue || byId(a, b));
+  cuts.sort((a, b) => a.node.xPosition - b.node.xPosition || b.node.yPosition - a.node.yPosition || byId(a, b));
   cuts.forEach((c, i) => { c.xRank = i; });
 
   const random = seededRandom(Math.imul(Math.round(originX) + 7, 73856093) ^ Math.imul(Math.round(originY) + 13, 19349663));
+  fitWeights(cuts, averageCount);
   const tileWeight = sumWeights(cuts);
-  const mid = cuts.length >> 1;
+  // Reserve a narrow margin for the largest cards at the intersection of the axes.
+  const slack = centreColumn && centreRow ? Math.min(0.035, 0.2 / Math.sqrt(averageCount)) : 0;
+  const split = (part: number, total: number, centre: boolean) =>
+    centre ? Math.min(0.5 + slack, Math.max(0.5 - slack, part / total)) : part / total;
+  const mid = centreColumn ? cuts.filter(c => c.node.xPosition < 0.5).length : cuts.length >> 1;
   const halves = [cuts.slice(0, mid), cuts.slice(mid)].filter((g) => g.length > 0);
   let microRows = 1;
   let x = originX;
 
   halves.forEach((half, col) => {
     const halfWeight = sumWeights(half);
-    const w = col === halves.length - 1 ? originX + tileWidth - x : (tileWidth * halfWeight) / tileWeight;
+    const share = split(halfWeight, tileWeight, centreColumn);
+    const w = col === halves.length - 1 ? originX + tileWidth - x : tileWidth * share;
+    const halfArea = averageCount * w / tileWidth;
+    if (centreColumn) fitWeights(half, halfArea);
+    const fittedWeight = centreColumn ? sumWeights(half) : halfWeight;
     half.sort(byY);
-    const midY = half.length >> 1;
+    const midY = centreRow ? half.filter(c => c.node.yPosition > 0.5).length : half.length >> 1;
     const quads = [half.slice(0, midY), half.slice(midY)].filter((g) => g.length > 0);
     microRows = Math.max(microRows, quads.length);
     let y = originY;
     quads.forEach((quad, row) => {
-      const h = row === quads.length - 1 ? originY + tileHeight - y : (tileHeight * sumWeights(quad)) / halfWeight;
+      const fraction = split(sumWeights(quad), fittedWeight, centreRow);
+      const h = row === quads.length - 1 ? originY + tileHeight - y : tileHeight * fraction;
+
+      if (centreRow) fitWeights(quad, halfArea * h / tileHeight);
       for (const [cut, cellX, cellY, cellWidth, cellHeight] of bestCut(quad, x, y, w, h, random)) {
         placements.push({ node: cut.node, microCol: col, microRow: row, cellX, cellY, cellWidth, cellHeight });
       }

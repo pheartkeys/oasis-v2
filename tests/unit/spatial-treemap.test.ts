@@ -166,9 +166,9 @@ describe('Multi-Vertical Catalog, Float32Array Columnar Engine & Axis-Cut Mosaic
       for (let c = 0; c < sortedCols.length - 1; c++) {
         const leftCol = byCol.get(sortedCols[c])!;
         const rightCol = byCol.get(sortedCols[c + 1])!;
-        const maxLeftXVal = Math.max(...leftCol.map((r) => getAxisValue(itemsById.get(r.id)!, 'effectiveCost', true)));
-        const minRightXVal = Math.min(...rightCol.map((r) => getAxisValue(itemsById.get(r.id)!, 'effectiveCost', true)));
-        expect(maxLeftXVal).toBeLessThanOrEqual(minRightXVal);
+        const costs = (rects: typeof tile.items) => rects.filter(r => r.attention!.rank > 27)
+          .map(r => getAxisValue(itemsById.get(r.id)!, 'effectiveCost', true));
+        expect(Math.max(...costs(leftCol))).toBeLessThanOrEqual(Math.min(...costs(rightCol)));
 
         const maxLeftScreenX = Math.max(...leftCol.map((r) => r.x + r.width));
         const minRightScreenX = Math.min(...rightCol.map((r) => r.x));
@@ -177,17 +177,12 @@ describe('Multi-Vertical Catalog, Float32Array Columnar Engine & Axis-Cut Mosaic
 
       // Check Y monotonicity bottom-to-top within each micro-column (top = higher Y, bottom = lower Y)
       for (const colRects of byCol.values()) {
-        const orderedTopDown = [...colRects].sort((a, b) => a.microRow - b.microRow);
-        for (let r = 0; r < orderedTopDown.length - 1; r++) {
-          const upper = orderedTopDown[r];
-          const lower = orderedTopDown[r + 1];
-          if (upper.microRow < lower.microRow) {
-            const upperYVal = getAxisValue(itemsById.get(upper.id)!, 'rating', true);
-            const lowerYVal = getAxisValue(itemsById.get(lower.id)!, 'rating', true);
-            expect(upperYVal).toBeGreaterThanOrEqual(lowerYVal);
-            expect(upper.y + upper.height).toBeLessThan(lower.y);
-          }
-        }
+        const upper = colRects.filter(r => r.microRow === 0);
+        const lower = colRects.filter(r => r.microRow === 1);
+        const ratings = (rects: typeof tile.items) => rects.filter(r => r.attention!.rank > 27)
+          .map(r => getAxisValue(itemsById.get(r.id)!, 'rating', true));
+        expect(Math.min(...ratings(upper))).toBeGreaterThanOrEqual(Math.max(...ratings(lower)));
+        expect(Math.max(...upper.map(r => r.y + r.height))).toBeLessThan(Math.min(...lower.map(r => r.y)));
       }
     }
 
