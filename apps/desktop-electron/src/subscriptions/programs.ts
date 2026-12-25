@@ -121,6 +121,44 @@ export function findProgram(name: string, searchDirs: string[]): string | null {
   return null;
 }
 
+/** Removes a folder that a program worked in. */
+export const removeDir = (dir: string): void => {
+  try {
+    fs.rmSync(dir, { recursive: true, force: true });
+  } catch {
+    // Still being written to. The next start of Oasis removes it.
+  }
+};
+
+/**
+ * A string, a comment, or the heading of an extra server, whichever comes first. Skipping strings and comments whole
+ * keeps what they hold from passing for a heading.
+ */
+const CODEX_TOML =
+  /"""[\s\S]*?"""|'''[\s\S]*?'''|^[ \t]*\[[ \t]*mcp_servers[ \t]*\.[ \t]*(?:([\w-]+)|("(?:[^"\\\n]|\\.)*")|'([^'\n]*)')[ \t]*[.\]]|"(?:[^"\\\n]|\\.)*"|'[^'\n]*'|#.*/gm;
+
+/**
+ * The value of `CODEX_CONFIG`, which counts for the sessions of this start only: ChatGPT without the person's own
+ * plugins, apps, hooks and extra servers. They slow every answer down, and a travel question is none of their business.
+ * Codex merges it with the person's settings, so each server has to be named. That file can hold secrets: only the
+ * names leave this function.
+ * ponytail: finds servers by their headings, as `codex mcp add` writes them. One written as `mcp_servers.x = {…}` stays on.
+ */
+export function codexConfig(env: Record<string, string>): string {
+  const features = { plugins: false, apps: false, hooks: false };
+  try {
+    const file = path.join(env.CODEX_HOME || path.join(env.HOME || os.homedir(), '.codex'), 'config.toml');
+    if (!fs.statSync(file).isFile()) return JSON.stringify({ features });
+    const names = [...fs.readFileSync(file, 'utf8').matchAll(CODEX_TOML)]
+      .map(([, bare, quoted, literal]) => bare ?? (quoted ? (JSON.parse(quoted) as string) : literal))
+      .filter((name) => name !== undefined);
+    const mcp_servers = Object.fromEntries(names.map((name) => [name, { enabled: false }]));
+    return JSON.stringify(names.length ? { features, mcp_servers } : { features });
+  } catch {
+    return JSON.stringify({ features }); // No settings, or none that can be read.
+  }
+}
+
 const PASSED_ON =
   /^(HOME|USER|LOGNAME|SHELL|PATH|TMPDIR|LANG|LC_\w+|TERM|__CF_USER_TEXT_ENCODING|NODE_EXTRA_CA_CERTS|(https?|all|no)_proxy|(HTTPS?|ALL|NO)_PROXY)$/;
 

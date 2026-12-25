@@ -1,5 +1,6 @@
 import {
   describeCards,
+  failureNote,
   FlightStream,
   parseFlightLine,
   type AgentExecutionMode,
@@ -48,6 +49,8 @@ interface Run {
   waited: boolean;
   /** What to say when that wait was for nothing. */
   startNote: string | null;
+  /** Why the last model it asked didn't answer, and what helps. */
+  why: string | null;
   /** Pasted text can't be trusted to act on its own, whatever the mode. */
   pasted: boolean;
 }
@@ -145,12 +148,13 @@ async function send(run: Run, req: SubscriptionPromptRequest) {
       run.ended.signal.addEventListener('abort', () => reject(new Error('Stopped')), { once: true });
     });
     const result = await Promise.race([bridge.prompt(req), stopped]);
+    run.why = failureNote(result, req.choice);
     if (result.ok) {
       // Runs what hasn't run yet: all of it when nothing streamed. Only a finished reply has a finished last line,
       // since a cut-off "open #1" may have been "open #12".
       const all = commandsIn(result.text);
       if (seen.every((key, i) => all[i] && keyOf(all[i]) === key)) runAll(all.slice(seen.length));
-      reply.words = visibleReply(`${result.text}\n`) || reply.words;
+      reply.words = visibleReply(`${result.text}\n`, true) || reply.words;
       reply.finished = true;
       if (result.modelId) {
         reply.modelId = result.modelId;
@@ -160,6 +164,7 @@ async function send(run: Run, req: SubscriptionPromptRequest) {
     return result;
   } finally {
     off();
+    if (!reply.finished) reply.words ||= visibleReply(text, true);
     if (reply.words || seen.length) run.replies.push(reply);
     if (run.requestId === req.requestId) run.requestId = null;
   }
@@ -222,7 +227,7 @@ export async function askOasis(
   stopSpeaking();
   const askedOn = speechTurn();
   beginFlight();
-  const run: Run = { ended: new AbortController(), requestId: null, cards, shown: [], ran: new Set(), replies: [], waited: false, startNote: null, pasted };
+  const run: Run = { ended: new AbortController(), requestId: null, cards, shown: [], ran: new Set(), replies: [], waited: false, startNote: null, why: null, pasted };
   current = run;
   const gov = useGovernanceUiStore.getState();
   // Places just added are already pointed out, and `builtIn` says so.
@@ -268,8 +273,9 @@ async function answer(run: Run, req: GovernanceRequest, askedOn: number, builtIn
     ? reply?.words || builtIn || closingWords(reply?.finished ?? true)
     : builtIn ?? answerAlone(run.cards, mode);
   let { note } = trace;
-  if (answeredBy) note = note && 'Deep thinking didn’t answer.';
-  else if (reply) note = reply.finished ? null : 'It didn’t finish.';
+  const because = (what: string) => [what, run.why].filter(Boolean).join(' ');
+  if (answeredBy) note = note && because('Deep thinking didn’t answer.');
+  else if (reply) note = reply.finished ? null : because('It didn’t finish.');
   else note ??= run.startNote;
   useReplyStore.setState({
     status: 'done',

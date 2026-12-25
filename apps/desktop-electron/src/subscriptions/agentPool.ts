@@ -1,8 +1,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { SUBSCRIPTION_META, type CommandModelChoice, type SubscriptionId } from '@oasis/shared';
+import { SUBSCRIPTION_META, suggestedEffort, type CommandModelChoice, type SubscriptionId } from '@oasis/shared';
 import { AcpClient, AcpError, asList, isJson, STOPPED, TOO_SLOW, type Json } from './acpClient';
-import { findProgram, programEnv, PROGRAMS } from './programs';
+import { codexConfig, findProgram, programEnv, PROGRAMS, removeDir } from './programs';
 import { readModels, readOption, strictestMode } from './sessionReply';
 
 const SETUP_MS = 30_000;
@@ -11,7 +11,8 @@ const SIGNED_OUT = -32000;
 
 export const isSignedOut = (err: unknown): boolean => err instanceof AcpError && err.code === SIGNED_OUT;
 export const messageOf = (err: unknown): string => (err instanceof AcpError ? err.message : 'Something went wrong.');
-const keyOf = (c: CommandModelChoice): string => JSON.stringify([c.subscription, c.modelId, c.effort]);
+/** Voice and everyday think equally hard, so they can use each other's session. */
+const keyOf = (c: CommandModelChoice): string => JSON.stringify([c.subscription, c.modelId, c.effort, c.kind && c.kind === 'reasoning']);
 
 /** One running provider program. */
 export interface Agent {
@@ -29,6 +30,9 @@ export interface Agent {
   signingIn: boolean;
   /** For a program that shares its model: the choice it was last told to use. */
   chosen: string | null;
+  /** For such a program too: its own thinking level, from before Oasis changed it, and the one Oasis set last. */
+  usual?: string | null;
+  given?: string;
   /** A change of model got no answer in time and may still happen. No prompt uses the program after that. */
   unsure?: boolean;
   idle?: NodeJS.Timeout;
@@ -60,14 +64,6 @@ const inTime = <T>(work: Promise<T>, until: number): Promise<T> => {
   return Promise.race([work, late]).finally(() => clearTimeout(timer));
 };
 
-const removeDir = (dir: string): void => {
-  try {
-    fs.rmSync(dir, { recursive: true, force: true });
-  } catch {
-    // Still being written to. The next start of Oasis removes it.
-  }
-};
-
 /** Keeps at most one program running per subscription, and a few sessions open ahead of time. */
 export class AgentPool {
   idleMs = 10 * 60_000;
@@ -81,7 +77,6 @@ export class AgentPool {
   setupMs = 10_000;
 
   private readonly workDir: string;
-  private readonly settingsDir: string;
   private readonly agents = new Set<Agent>();
   /** `agent` is there once the session is open. */
   private readonly spares = new Map<string, { session: Promise<Session>; agent?: Agent }>();
@@ -98,7 +93,6 @@ export class AgentPool {
     private readonly isLoading: (id: SubscriptionId) => boolean,
   ) {
     this.workDir = path.join(userDataDir, 'acp-workspace');
-    this.settingsDir = path.join(userDataDir, 'acp-settings');
     removeDir(this.workDir);
   }
 
@@ -215,10 +209,16 @@ export class AgentPool {
         if (models.configId === null) await set('session/set_model', { modelId });
         else await set('session/set_config_option', { configId: models.configId, value: modelId });
       }
-      // A model without the chosen effort just answers at its own pace.
       const effort = readOption(reply.configOptions, 'thought_level');
-      if (choice.effort && effort?.current !== choice.effort && effort?.values.some((e) => e.id === choice.effort)) {
-        await set('session/set_config_option', { configId: effort.configId, value: choice.effort });
+      if (effort) {
+        const { configId, current, values } = effort;
+        if (PROGRAMS[agent.id].settingsEnv) agent.usual ??= current;
+        const wanted = values.find((e) => e.id === choice.effort) ?? (choice.kind && suggestedEffort(choice.kind, values));
+        const level = wanted || (current === agent.given && values.find((e) => e.id === agent.usual));
+        if (level && level.id !== current) {
+          await set('session/set_config_option', { configId, value: level.id });
+          agent.given = level.id;
+        }
       }
       agent.chosen = keyOf(choice);
     } catch (err) {
@@ -359,6 +359,7 @@ export class AgentPool {
     if (!app || !command) throw new AcpError(`${appName} isn't on this computer.`);
     const env = programEnv(dirs);
     if (connector) env[connector.appEnv] = app;
+    if (agent.id === 'chatgpt') env.CODEX_CONFIG = codexConfig(env);
     if (agent.stopped || this.disposed) throw new AcpError(STOPPED);
 
     fs.mkdirSync(this.workDir, { recursive: true, mode: 0o700 });
@@ -366,8 +367,9 @@ export class AgentPool {
     const cwd = path.join(agent.dir, 'program');
     fs.mkdirSync(cwd);
     if (settingsEnv && !agent.signingIn) {
-      env[settingsEnv] = path.join(this.settingsDir, agent.id);
-      fs.mkdirSync(env[settingsEnv], { recursive: true, mode: 0o700 });
+      // New at each start: the program saves the model and level Oasis picks in it, and they would pass for its own.
+      env[settingsEnv] = path.join(agent.dir, 'settings');
+      fs.mkdirSync(env[settingsEnv], { mode: 0o700 });
     }
     const client = new AcpClient({
       command,

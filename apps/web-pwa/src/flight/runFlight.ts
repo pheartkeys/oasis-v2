@@ -5,7 +5,6 @@ import {
   flightChangesView,
   FlightMemory,
   flightNeedsPerson,
-  FREEFALL_MODE_META,
   type AgentExecutionMode,
   type AxisKey,
   type CameraState,
@@ -78,7 +77,6 @@ function describe({ verb, args, text }: FlightCommand, items: MosaicItem[]): str
     case 'zoom': return `zoom ${args.direction}`;
     case 'pan': return `move ${args.direction}`;
     case 'home': return 'go back to the starting view';
-    case 'mode': return `switch to “${FREEFALL_MODE_META[args.mode as AgentExecutionMode].label}”`;
     case 'undo': return 'undo the last change';
     default: return `go to the ${verb} card`;
   }
@@ -190,14 +188,13 @@ function perform(command: FlightCommand, items: MosaicItem[], source: CommandSou
 function alreadySo({ verb, args }: FlightCommand): boolean {
   const sp = useSpatialStore.getState();
   if (verb === 'axis') return sp[args.axis === 'x' ? 'xAxis' : 'yAxis'] === args.key;
-  if (verb === 'mode') return useGovernanceUiStore.getState().agentExecutionMode === args.mode;
   if (verb !== 'filter') return false;
   return args.name === 'max_price' ? sp.filters.maxPrice === Number(args.value) : sp.filters[FILTERS[args.name][0]] === (args.value === 'on');
 }
 
 let offerSeq = 0;
 function offer(command: FlightCommand, cards: readonly NumberedCard[]): void {
-  const kind = flightNeedsPerson(command) || command.verb === 'mode' || command.verb === 'undo' ? 'person' : 'view';
+  const kind = flightNeedsPerson(command) || command.verb === 'undo' ? 'person' : 'view';
   useReplyStore.setState((s) => {
     const open = kind === 'view' ? s.offers.find((o) => o.kind === 'view') : undefined;
     const commands = [...(open?.commands ?? []), command];
@@ -228,7 +225,8 @@ export function runOwnCommand(command: FlightCommand): void {
 /** Runs a command from a model's answer, as far as the chosen mode lets it. */
 export function runModelCommand(command: FlightCommand, cards: readonly NumberedCard[], mode: AgentExecutionMode): void {
   const { verb, args } = command;
-  if (verb === 'say' || verb === 'done' || alreadySo(command)) return;
+  // How much Oasis may do is for the person to say. A model never changes it, or asks to.
+  if (verb === 'mode' || verb === 'say' || verb === 'done' || alreadySo(command)) return;
   if (verb === 'stop') return haltMotion();
   // A number that wasn't on the list the model was given is a guess.
   const items = namedItems(command, cards);

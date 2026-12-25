@@ -360,7 +360,7 @@ describe('Freefall flight grammar, streaming, instant speech, memory, and card d
     expect(defaultCapped.length).toBeGreaterThan(1);
     expect(defaultCapped.length).toBeLessThan(manyCards.length);
     expect(defaultCapped).toEqual(allFormatted.slice(0, defaultCapped.length));
-    expect(defaultCapped.join('\n').length).toBeLessThanOrEqual(1200);
-    expect(defaultCapped.join('\n').length + 1 + allFormatted[defaultCapped.length]!.length).toBeGreaterThan(1200);
+    expect(defaultCapped.join('\n').length).toBeLessThanOrEqual(2000);
+    expect(defaultCapped.join('\n').length + 1 + allFormatted[defaultCapped.length]!.length).toBeGreaterThan(2000);
   });
 });

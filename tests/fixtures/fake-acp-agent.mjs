@@ -23,9 +23,11 @@ let signedIn = !opts.signedOut || Boolean(opts.signInFile && fs.existsSync(opts.
 let count = 0;
 let refused = 0;
 let late = null; // A change that is only made when the next prompt arrives, after the ones sent later.
-const shared = opts.sharedModel ? { model: 'tiny', effort: 'high' } : null;
+// Like Cursor, it saves what it was last set to and starts with that the next time.
+const saved = opts.sharedModel && `${process.env.CURSOR_CONFIG_DIR}/acp-config.json`;
+const shared = saved ? (fs.existsSync(saved) ? JSON.parse(fs.readFileSync(saved, 'utf8')) : { model: 'tiny', effort: 'high' }) : null;
 
-log({ start: process.argv.slice(2), env: Object.keys(process.env), cwd: process.cwd(), path: process.env.PATH, own: process.env.CODEX_PATH, settings: process.env.CURSOR_CONFIG_DIR });
+log({ start: process.argv.slice(2), env: Object.keys(process.env), cwd: process.cwd(), path: process.env.PATH, own: process.env.CODEX_PATH, codex: process.env.CODEX_CONFIG, settings: process.env.CURSOR_CONFIG_DIR });
 if (opts.helper) log({ helper: spawn('sleep', ['60'], { stdio: 'ignore' }).pid });
 if (opts.ignoreTerm) {
   process.on('SIGTERM', () => log({ sigterm: true }));
@@ -41,8 +43,8 @@ function configOptions(s) {
       null, { value: 7 },
     ],
   };
-  const effort = { id: 'effort', category: 'thought_level', type: 'select', currentValue: s.effort, options: [{ value: 'low', name: 'Low' }, { value: 'high', name: 'High' }] };
-  return s.model === 'tiny' ? [model] : [model, effort];
+  const effort = { id: 'effort', category: 'thought_level', type: 'select', currentValue: s.effort, options: (opts.levels ?? ['low', 'high']).map((v) => ({ value: v, name: v[0].toUpperCase() + v.slice(1) })) };
+  return s.model === 'tiny' && !opts.allLevels ? [model] : [model, effort];
 }
 
 function prompt(id, { sessionId, prompt: [{ text }] }) {
@@ -141,6 +143,7 @@ function handle({ id, method, params }) {
     const s = sessions.get(params.sessionId);
     if (params.value === opts.lateOn) return (late = () => (s[params.configId] = params.value));
     s[params.configId] = params.value;
+    if (saved) fs.writeFileSync(saved, JSON.stringify(s));
     return reply({ configOptions: configOptions(s) });
   }
   if (method === 'session/prompt') {

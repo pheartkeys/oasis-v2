@@ -11,7 +11,7 @@ test('a typed question streams, sorts the cards and names the model, and Esc twi
   await installFakeSubscriptions(page, [fakeInfo('gemini', 'ready', ['gemini-3.8-flash'])], {
     stream: {
       everyMs: 400,
-      chunks: ['axis x rat', 'ing\naxis y price\n', 'Best rated is on the right, ', 'and cheaper is lower down.\n', 'done\n', '{"shortReply":"Sorted."}'],
+      chunks: ['axis x rat', 'ing\naxis y price\n', 'I should say what moved. {"shortReply":"Best rated ', 'is on the ', 'right, ', 'and cheaper ', 'is lower ', 'down."}'],
     },
   });
   await page.goto('/');
@@ -34,7 +34,7 @@ test('a typed question streams, sorts the cards and names the model, and Esc twi
   await expect(yAxis).toHaveValue('price');
   await expect(pill).toContainText('Best rated is on the right, and cheaper is lower down.');
   await expect(page.getByTestId('reply-source')).toHaveText('gemini-3.8-flash');
-  await expect(pill).not.toContainText(/axis|done|shortReply/);
+  await expect(pill).not.toContainText(/axis|I should|shortReply/);
 
   await pill.getByRole('button', { name: 'Undo changes' }).click();
   await expect(xAxis).toHaveValue('price');
@@ -59,7 +59,7 @@ for (const [width, height] of [[390, 844], [844, 390], [1440, 900]]) {
   test(`an answer keeps Stop in reach over an open card, whose own buttons stay free (${width}x${height})`, async ({ page }) => {
     await page.setViewportSize({ width, height });
     await installFakeSubscriptions(page, [fakeInfo('gemini', 'ready', ['gemini-3.8-flash'])], {
-      stream: { everyMs: 2500, chunks: ['The first one is close to the beach.\n', ...Array<string>(20).fill('It is quiet too.\n')] },
+      stream: { everyMs: 2500, chunks: ['say "The first one is close to the beach."\n', ...Array<string>(20).fill('say "It is quiet too."\n')] },
     });
     await page.goto('/');
     await expect(page.locator('[data-testid="spatial-world"] > [data-item-id]').first()).toBeVisible();
@@ -141,7 +141,7 @@ for (const [width, height, touch] of [[390, 844, true], [844, 390, true], [390, 
       await installFakeSubscriptions(page, [fakeInfo('gemini', 'ready', ['gemini-3.8-flash'])], {
         stream: {
           everyMs: 20,
-          chunks: [`say "${'Here is a long answer about your trip. '.repeat(12)}"\n`, 'dismiss #1\n', 'pin #2\n', 'ask_group #3\n', 'mode do\n', 'shortlist #4\n', '{"shortReply":"Done.","mosaicPriorities":[{"ref":"#2","urgency":1,"reason":"Quiet"}]}'],
+          chunks: ['dismiss #1\n', 'pin #2\n', 'ask_group #3\n', 'ask_group #4\n', 'shortlist #4\n', `{"shortReply":"${'Here is a long answer about your trip. '.repeat(12)}",`, '"mosaicPriorities":[{"ref":"#2","urgency":1,"reason":"Quiet"}]}'],
         },
       });
       await page.goto('/');

@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import {
-  commandBus, isSurpriseHiddenFromViewer, WEB_ADDRESS,
+  cardFacts, commandBus, isSurpriseHiddenFromViewer, WEB_ADDRESS,
   type AttentionContext, type AttentionSignal, type CameraState, type MosaicPriority, type NumberedCard,
 } from '@oasis/shared';
 import { cameraOnCard, START_SCALE } from '../components/canvas/cameraHelpers';
@@ -83,7 +83,7 @@ export function getNumberedCards(max = 24): NumberedCard[] {
     .slice(0, max)
     .map(({ item, attention }, i) => ({
       n: i + 1, itemId: item.id, title: item.title,
-      price: effectiveCostMode ? item.effectiveCost : item.price, reason: reasonToShow(attention),
+      price: effectiveCostMode ? item.effectiveCost : item.price, reason: reasonToShow(attention), ...cardFacts(item),
     }));
 }
 

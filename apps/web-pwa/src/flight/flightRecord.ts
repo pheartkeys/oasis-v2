@@ -1,4 +1,4 @@
-import { commandBus, type AgentExecutionMode } from '@oasis/shared';
+import { commandBus } from '@oasis/shared';
 import { useGovernanceUiStore } from '../state/useGovernanceUiStore';
 import { useLayer9Store } from '../state/useLayer9Store';
 import { useSpatialStore } from '../state/useSpatialStore';
@@ -14,7 +14,6 @@ interface View {
   /** What is open on top of the cards: one card, a comparison, or nothing. */
   onTop: { card: string | null; lod: 3 | 4 | null; comparing: readonly string[] | null };
   panel: ReturnType<typeof useSpatialStore.getState>['sidePanel'];
-  mode: AgentExecutionMode;
 }
 
 interface Change {
@@ -37,7 +36,6 @@ function look(): View {
   return {
     onTop: { card: s.focusedItemId, lod: s.focusedLod, comparing: s.compareOverlayOpen ? s.compareItemIds : null },
     panel: s.sidePanel,
-    mode: useGovernanceUiStore.getState().agentExecutionMode,
   };
 }
 
@@ -75,7 +73,6 @@ function takeBack({ step, before, after, back }: Change): boolean {
     else sp.setFocusedItem(card, lod);
   }
   if (mine('panel')) sp.setSidePanel(before.panel);
-  if (mine('mode')) useGovernanceUiStore.getState().setAgentExecutionMode(before.mode);
   back?.();
   return true;
 }

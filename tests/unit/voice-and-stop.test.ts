@@ -92,7 +92,7 @@ async function openVoiceBar(onDevice = true) {
 describe('talking to Oasis', () => {
   it('gets the voice model ready as soon as the bar opens, and says truthfully where the sound goes', async () => {
     await openVoiceBar(true);
-    expect(prewarm).toHaveBeenCalledWith({ subscription: 'gemini', modelId: 'flash' });
+    expect(prewarm).toHaveBeenCalledWith({ subscription: 'gemini', modelId: 'flash', kind: 'voice' });
     expect(host.textContent).toContain('stays on this Mac');
     expect(host.textContent).not.toContain('Google');
   });

@@ -56,6 +56,8 @@ export interface CommandModelChoice {
   subscription: SubscriptionId;
   modelId: string;
   effort?: string;
+  /** What it is for. It sets the thinking level when the person picked none, or one the model lacks. */
+  kind?: CommandKind;
 }
 
 export type CommandModelAssignments = Record<CommandKind, CommandModelChoice | null>;
@@ -77,6 +79,16 @@ export interface SubscriptionPromptResult {
   firstTokenMs: number | null;
   totalMs: number;
   error?: string;
+  /** Why there is no whole answer, when the person can do something about it. */
+  failed?: 'slow' | 'tool';
+}
+
+/** What went wrong and what helps, in the person's words. Null when there is nothing more to say than that it failed. */
+export function failureNote({ failed }: SubscriptionPromptResult, { subscription }: CommandModelChoice): string | null {
+  const { name } = SUBSCRIPTION_META[subscription];
+  if (failed === 'slow') return `${name} took too long. A lower thinking level or a faster model in AI models helps.`;
+  if (failed === 'tool') return `${name} tried to use a tool on this computer, so Oasis stopped it. Asking again, or another model in AI models, helps.`;
+  return null;
 }
 
 /** `window.oasisDesktop.subscriptions` in the Mac app. Absent in a browser, which can't start programs. */

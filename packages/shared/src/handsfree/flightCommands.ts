@@ -1,4 +1,5 @@
-import { AXIS_META } from '../spatial/axisUtils';
+import { AXIS_META, VERTICAL_LABELS } from '../spatial/axisUtils';
+import type { MosaicItem } from '../types';
 import { FLIGHT_VERBS, type FlightCommand, type FlightVerb, type NumberedCard } from './flightTypes';
 import type { FreeFallOperatingMode } from './handsfreeTypes';
 
@@ -16,6 +17,7 @@ const MAX_REFS_PER_CMD = 12;
 const MAX_TEXT_CHARS = 240;
 const MAX_STREAM_COMMANDS = 24;
 const MAX_CARD_TITLE_CHARS = 40;
+const MAX_CARD_PLACE_CHARS = 32;
 
 const SPOKEN_NUMBER_WORDS: ReadonlyMap<string, number> = new Map<string, number>([
   ['one', 1], ['two', 2], ['three', 3], ['four', 4], ['five', 5],
@@ -45,6 +47,7 @@ const EXACT_INSTANT_PHRASES: ReadonlyMap<string, InstantMatch> = new Map<string,
   ['only step free', { verb: 'filter', args: { name: 'step_free', value: 'on' } }],
   ['only pets', { verb: 'filter', args: { name: 'pets', value: 'on' } }],
   ['only fast wifi', { verb: 'filter', args: { name: 'fast_wifi', value: 'on' } }],
+  ...[...MODE_BY_ALIAS].map(([alias, mode]): [string, InstantMatch] => [`mode ${alias}`, { verb: 'mode', args: { mode } }]),
 ]);
 
 const SINGLE_REF_AFFIXES: ReadonlyArray<{ prefix: string; suffix?: string; verb: FlightVerb }> = [
@@ -166,6 +169,12 @@ export function parseFlightLine(line: string): FlightCommand | null {
   }
 }
 
+/** A line and the JSON that runs on after its words, if any. Models don't always start a new line for it. */
+export function splitAtJson(line: string): [words: string, json: string] {
+  const at = line.search(/\{\s*"/);
+  return at < 0 ? [line, ''] : [line.slice(0, at), line.slice(at)];
+}
+
 function isContractBoundary(line: string): boolean {
   const trimmed = line.trimStart();
   return trimmed.startsWith('{') || trimmed.startsWith('```') || trimmed.startsWith('~~~');
@@ -208,11 +217,13 @@ export class FlightStream {
       this.buffer = '';
       return;
     }
-    const cmd = parseFlightLine(line);
-    if (!cmd) return;
-    out.push(cmd);
-    this.emittedCount += 1;
-    if (cmd.verb === 'stop' || cmd.verb === 'done' || this.emittedCount >= MAX_STREAM_COMMANDS) {
+    const [words, json] = splitAtJson(line);
+    const cmd = parseFlightLine(words);
+    if (cmd) {
+      out.push(cmd);
+      this.emittedCount += 1;
+    }
+    if (json || cmd?.verb === 'stop' || cmd?.verb === 'done' || this.emittedCount >= MAX_STREAM_COMMANDS) {
       this.finished = true;
       this.buffer = '';
     }
@@ -301,15 +312,30 @@ function sanitizeCardText(value: string): string {
   return value.replace(/[|"#]/g, '').replace(/\s+/g, ' ').trim();
 }
 
-export function describeCards(cards: readonly NumberedCard[], maxChars = 1200): string[] {
+/** What a question about a card is usually about. A pasted place comes with a made-up rating, which stays out. */
+export function cardFacts({ id, vertical, location, rating }: Pick<MosaicItem, 'id' | 'vertical' | 'location' | 'rating'>) {
+  return { type: VERTICAL_LABELS[vertical], place: location, rating: id.startsWith('intake-') ? undefined : rating };
+}
+
+const cut = (value: string, max: number) => sanitizeCardText(value).slice(0, max).trimEnd();
+
+/** One line for each card, as a model reads it: `#2 Glass Villa | Cabin | Turks & Caicos | $410 | 4.96 stars`. */
+export function describeCards(cards: readonly NumberedCard[], maxChars = 2000): string[] {
   if (maxChars <= 0) return [];
   const out: string[] = [];
   let usedChars = 0;
 
   for (const card of cards) {
-    const cleanTitle = sanitizeCardText(card.title).slice(0, MAX_CARD_TITLE_CHARS).trimEnd();
-    const cleanReason = card.reason !== null ? sanitizeCardText(card.reason) : '';
-    const line = `#${card.n}${cleanTitle ? ` ${cleanTitle}` : ''} | $${Math.round(card.price)}${cleanReason ? ` | ${cleanReason}` : ''}`;
+    // A catalogue title ends in " · Place #12", which looks like a card number.
+    const title = cut(card.title.split(' · ')[0], MAX_CARD_TITLE_CHARS);
+    const line = [
+      `#${card.n}${title ? ` ${title}` : ''}`,
+      card.type,
+      cut(card.place ?? '', MAX_CARD_PLACE_CHARS),
+      `$${Math.round(card.price)}`,
+      card.rating && card.rating > 0 && `${Number(card.rating.toFixed(2))} stars`,
+      sanitizeCardText(card.reason ?? ''),
+    ].filter(Boolean).join(' | ');
     const nextTotal = out.length === 0 ? line.length : usedChars + 1 + line.length;
     if (nextTotal > maxChars) break;
     out.push(line);

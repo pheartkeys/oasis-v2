@@ -1,6 +1,13 @@
 import { fileURLToPath } from 'node:url';
 import type { IpcMain, IpcMainInvokeEvent } from 'electron';
-import { SUBSCRIPTION_IDS, type CommandModelChoice, type SubscriptionId, type SubscriptionPromptRequest } from '@oasis/shared';
+import {
+  COMMAND_KINDS,
+  SUBSCRIPTION_IDS,
+  type CommandKind,
+  type CommandModelChoice,
+  type SubscriptionId,
+  type SubscriptionPromptRequest,
+} from '@oasis/shared';
 import { defaultCliCommandRunner, type CliCommandRunner } from '../ai/providerDrivers';
 import { isJson } from './acpClient';
 import { programDirs } from './programs';
@@ -30,12 +37,19 @@ function parseId(value: unknown): SubscriptionId {
   return id;
 }
 
+function parseKind(value: unknown): CommandKind {
+  const kind = COMMAND_KINDS.find((k) => k === value);
+  if (!kind) throw new Error('Unknown kind of command');
+  return kind;
+}
+
 function parseChoice(value: unknown): CommandModelChoice {
   if (!isJson(value)) throw new Error('Bad model choice');
   return {
     subscription: parseId(value.subscription),
     modelId: parseString(value.modelId, 'model', 300),
     ...(value.effort === undefined ? {} : { effort: parseString(value.effort, 'effort', 300) }),
+    ...(value.kind === undefined ? {} : { kind: parseKind(value.kind) }),
   };
 }
 

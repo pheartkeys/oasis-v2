@@ -1,3 +1,4 @@
+import { splitAtJson } from '../handsfree/flightCommands';
 import { FLIGHT_VERBS } from '../handsfree/flightTypes';
 import { ALL_AXIS_KEYS } from '../spatial/axisUtils';
 import type { MosaicPriority, TierYSpatialSteerResult, TierZDecisionResult } from '../types';
@@ -7,11 +8,12 @@ import {
   DEFAULT_STEER_CONFIDENCE,
   type GovernanceModelExecutor,
 } from './governanceDagExecutor';
-import type {
-  CommandKind,
-  CommandModelChoice,
-  SubscriptionPromptRequest,
-  SubscriptionPromptResult,
+import {
+  failureNote,
+  type CommandKind,
+  type CommandModelChoice,
+  type SubscriptionPromptRequest,
+  type SubscriptionPromptResult,
 } from './subscriptions';
 import { WEB_ADDRESS } from './untrustedSandbox';
 
@@ -37,7 +39,7 @@ export function createSubscriptionExecutor(deps: {
       return { note: 'I couldn’t reach your model.' };
     }
     if (!result.ok || !result.text.trim()) {
-      return { note: 'Your model didn’t reply.' };
+      return { note: failureNote(result, choice) ?? 'Your model didn’t reply.' };
     }
 
     const fields = readReply(tier, result.text);
@@ -129,18 +131,20 @@ function splitReply(text: string) {
   const prose: string[] = [];
   let spoken = '';
   for (let i = 0; i < lines.length; i++) {
-    const line = lines[i].trim();
-    if (line.startsWith('{') || line.startsWith('```') || line.startsWith('~~~')) break;
+    const [words, json] = splitAtJson(lines[i]);
+    const line = words.trim();
+    if (!line && json || line.startsWith('{') || line.startsWith('```') || line.startsWith('~~~')) break;
     const command = line.replace(/^[->]\s+/, '').replace(/\.$/, '');
     const [verb, arg] = command.split(/\s+/, 2);
     const commandArgs = !arg || /^[#"]/.test(arg) || /^(axis|filter|zoom|pan|mode)$/.test(verb);
     if (commandArgs && FLIGHT_VERBS.some((v) => v === verb)) {
       const match = /^(?:say|done)\s+"((?:[^"\\]|\\.)*)"$/.exec(command);
       if (match) spoken = match[1].replace(/\\"/g, '"').trim();
-      lines[i] = '';
-      continue;
+      lines[i] = json;
+    } else {
+      prose.push(words);
     }
-    prose.push(lines[i]);
+    if (json) break;
   }
   return { object: lastObject(lines.join('\n')), prose: prose.join('\n').trim(), spoken };
 }

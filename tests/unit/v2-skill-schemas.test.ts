@@ -153,27 +153,19 @@ describe('V2 Skill Mount, JSON Schemas & Branded Privacy Types', () => {
     };
     expect(validateTierX!(sampleX), JSON.stringify(validateTierX!.errors)).toBe(true);
 
-    const sampleY: TierYSpatialSteerResult = {
-      intentMode: 'spatial_steer',
-      velocityMode: 'campaign',
-      scarcityAnchor: 'club_or_villa_window',
-      activeTraits: ['vacation_ownership'],
-      subTriggers: ['club_points_active', 'lock_off_unit_available'],
-      spatialSteer: { xAxis: 'effectiveCost', yAxis: 'rating', effectiveCostMode: true, searchMode: 'reflow' },
+    // Only what a model is asked for. The built-in engine fills in the rest.
+    const sampleY: Partial<TierYSpatialSteerResult> = {
       needsFrontierEscalation: false,
-      escalationReason: null,
-      shortReply: 'Sorted Maui villas by Net Effective Cost and rating.',
+      shortReply: 'Two of these villas are under $400.',
       confidence: 0.91,
-      hasConstraintConflict: false,
     };
-    expect(validateTierY!(sampleY), JSON.stringify(validateTierY!.errors)).toBe(true);
+    for (const sample of [sampleY, (outputContractsSchema as { $defs: Record<string, { examples: unknown[] }> }).$defs.TierYSpatialSteerResult.examples[0]]) {
+      expect(validateTierY!(sample), JSON.stringify(validateTierY!.errors)).toBe(true);
+    }
 
     const sampleZ: TierZDecisionResult = {
       decisionKind: 'arbitrage_synthesis',
       summary: 'Sun–Thu Abound Club points plus 2-night Bonvoy bridge saves 1,400 points.',
-      recommendations: [{ option: 'Option B', netSavingsUsd: 640 }],
-      mcpActions: [{ tool: 'compare_items', ids: ['mvc-maui-ocean-club', 'bonvoy-ritz-carlton-maui'] }],
-      stagedCommsDrafts: [],
       tier3GateRequired: false,
       tier3Reason: null,
       confidence: 0.93,
