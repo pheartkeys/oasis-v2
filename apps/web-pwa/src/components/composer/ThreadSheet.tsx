@@ -276,7 +276,7 @@ export const ThreadSheet = React.memo(function ThreadSheet({ open, onClose }: Th
       </div>
       {showsReply && (
         // Shares the sheet with the messages: on a short screen each part scrolls.
-        <div className="oasis-scroll relative min-h-0 overflow-y-auto px-3">
+        <div className="oasis-scroll @container relative min-h-0 overflow-y-auto px-3">
           <ReplyArea showSuggested className="mb-2 rounded-xl border border-line bg-surface py-1.5 pl-3 pr-1.5" />
         </div>
       )}

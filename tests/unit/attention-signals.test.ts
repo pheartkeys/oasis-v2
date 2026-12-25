@@ -3,7 +3,7 @@ import {
   CATALOG_ITEMS, commandBus, type AttentionSignal, type CrdtActor, type LayoutRect, type MosaicItem, type TripDnaV2,
 } from '@oasis/shared';
 import { startingCamera } from '../../apps/web-pwa/src/components/canvas/cameraHelpers';
-import { bestDay, splitCardActions } from '../../apps/web-pwa/src/components/cards/CardActionRow';
+import { bestDay, iconsThatFit, splitCardActions } from '../../apps/web-pwa/src/components/cards/CardActionRow';
 import { tripLayoutLruCache } from '../../apps/web-pwa/src/runtime/lruLayoutCache';
 import { useTripRegistryStore } from '../../apps/web-pwa/src/runtime/tripRegistry';
 import { buildAttentionContext, reasonToShow, useSkillPriorities } from '../../apps/web-pwa/src/state/attentionSignals';
@@ -371,6 +371,12 @@ describe('One-tap actions on a card', () => {
     for (const actions of [['shortlist', 'compare', 'dismiss'], ['shortlist']] as const) {
       expect(splitCardActions(actions, 400, 1, 60)).toMatchObject({ labelled: [], icons: ['shortlist', 'compare', 'dismiss'] });
     }
+  });
+
+  it('shows only whole round buttons, further apart on touch', () => {
+    expect([27, 28, 59, 60, 156].map((px) => iconsThatFit(px, false))).toEqual([0, 1, 1, 2, 5]);
+    expect([35, 36, 75, 76, 196].map((px) => iconsThatFit(px, true))).toEqual([0, 1, 1, 2, 5]);
+    expect(iconsThatFit(-50, true)).toBe(0);
   });
 
   it('finds the cheapest day near the trip dates and what it saves', () => {

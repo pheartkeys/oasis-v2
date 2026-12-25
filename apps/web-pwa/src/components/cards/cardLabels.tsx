@@ -18,7 +18,21 @@ export function cardTint(vertical: Vertical): React.CSSProperties {
   return { '--tint': tint, '--tint-edge': edge } as React.CSSProperties;
 }
 
+/** How far the shade behind a card's words reaches over its photo: further on a bigger photo, so its edge never shows. */
+export const fadePx = (px: number) => ({ '--fade': `${Math.max(72, Math.round(px))}px` }) as React.CSSProperties;
+
 const PILL = 'inline-flex items-center gap-1 whitespace-nowrap rounded-full border px-2 py-px text-[11px] font-semibold';
+
+/** One line of labels. One that has no room moves to the next line, out of sight, so none is ever cut in half. */
+export const LABEL_ROW = 'flex h-[21px] min-w-0 flex-wrap gap-1 overflow-hidden before:-mr-1 before:h-[21px] before:w-0';
+
+/** How wide a bold price is at a text size of 1px, by its widest font: small San Francisco. All digits have one width. */
+export const priceWidth = (price: string) => [...price].reduce((px, c) => px + (/[.,\s]/.test(c) ? 0.36 : 0.685), 0);
+/** The biggest text size, up to `max`, that shows a price whole in this room. 0 when that is under 10px: then the opened card has it. */
+export const priceSize = (price: string, roomPx: number, max: number) => {
+  const px = Math.min(max, Math.floor(roomPx / priceWidth(price)));
+  return px >= 10 ? px : 0;
+};
 
 /** What kind of option this is, in that kind's own colour. */
 export function VerticalPill({ vertical }: { vertical: Vertical }) {

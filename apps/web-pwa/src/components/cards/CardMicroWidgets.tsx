@@ -228,6 +228,9 @@ export function TraitPhysicsSpecRow({ item }: { item: MosaicItem }) {
   );
 }
 
+/** Looks the same on touch, with 28px to tap around each sign. */
+const STEPPER = 'flex items-center justify-center text-muted cursor-pointer pointer-coarse:-my-1.5 pointer-coarse:size-7';
+
 export function AttributionSteeringRow({
   attributions,
   onNudge,
@@ -239,7 +242,7 @@ export function AttributionSteeringRow({
   return (
     <div
       onClick={(e) => e.stopPropagation()}
-      className="flex h-[23px] shrink-0 flex-wrap items-center gap-1 overflow-hidden"
+      className="flex h-[23px] shrink-0 flex-wrap items-center gap-1 overflow-hidden pointer-coarse:-my-[2.5px] pointer-coarse:h-7 pointer-coarse:gap-y-2 pointer-coarse:py-[2.5px]"
     >
       {attributions.slice(0, 2).map((chip) => (
         <span
@@ -252,7 +255,7 @@ export function AttributionSteeringRow({
             type="button"
             aria-label={`Boost ${chip.label}`}
             onClick={() => onNudge(chip.dimension, 0.2)}
-            className="text-muted hover:text-emerald-800 cursor-pointer"
+            className={`${STEPPER} hover:text-emerald-800`}
           >
             <Plus className="h-2.5 w-2.5" />
           </button>
@@ -260,7 +263,7 @@ export function AttributionSteeringRow({
             type="button"
             aria-label={`Lower ${chip.label}`}
             onClick={() => onNudge(chip.dimension, -0.2)}
-            className="text-muted hover:text-rose-800 cursor-pointer"
+            className={`${STEPPER} pointer-coarse:-ml-1 hover:text-rose-800`}
           >
             <X className="h-2.5 w-2.5" />
           </button>

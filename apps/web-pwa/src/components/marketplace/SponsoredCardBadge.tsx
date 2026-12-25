@@ -11,6 +11,8 @@ import { useSpatialStore } from '../../state/useSpatialStore';
 export interface SponsoredCardBadgeProps {
   itemId: string;
   compact?: boolean;
+  /** Only the label, in this many px. A label too long for a tiny card reads "Ad", so it is never cut. */
+  labelOnlyPx?: number;
 }
 
 function getBadgeStyle(meta: SponsoredCardMetadata): string {
@@ -34,6 +36,7 @@ function renderIcon(meta: SponsoredCardMetadata) {
 export const SponsoredCardBadge = React.memo(function SponsoredCardBadge({
   itemId,
   compact = true,
+  labelOnlyPx,
 }: SponsoredCardBadgeProps) {
   const whyId = useId();
 
@@ -62,9 +65,19 @@ export const SponsoredCardBadge = React.memo(function SponsoredCardBadge({
 
   const promoLabel = meta.transferBonusLabel ?? (meta.promoDiscountUsd ? `-$${meta.promoDiscountUsd}` : null);
 
+  const pill = `inline-flex items-center gap-1 whitespace-nowrap rounded-full border font-semibold ${compact ? 'px-1.5 py-0.5 fine' : 'px-2.5 py-0.5 text-[12px]'} ${getBadgeStyle(meta)}`;
+  if (labelOnlyPx !== undefined) {
+    const labelPx = meta.disclosureLabel.length * 6 + 14;
+    return (
+      <div data-testid="sponsored-card-badge" className="flex shrink-0" title={meta.disclosureLabel}>
+        <span className={pill}>{labelOnlyPx >= labelPx + 14 && renderIcon(meta)}<span>{labelOnlyPx >= labelPx ? meta.disclosureLabel : 'Ad'}</span></span>
+      </div>
+    );
+  }
+
   return (
     <div data-testid="sponsored-card-badge" onClick={(e) => e.stopPropagation()} className="relative inline-flex flex-wrap items-center gap-1">
-      <span className={`inline-flex items-center gap-1 rounded-full border font-semibold ${compact ? 'px-1.5 py-0.5 fine' : 'px-2.5 py-0.5 text-[12px]'} ${getBadgeStyle(meta)}`}>
+      <span className={pill}>
         {renderIcon(meta)}
         <span>{meta.disclosureLabel}</span>
         {promoLabel && !compact && <span className="font-mono-tabular opacity-90">· {promoLabel}</span>}

@@ -21,6 +21,7 @@ import { reasonToShow } from '../../state/attentionSignals';
 import { useLayer4Store } from '../../state/useLayer4Store';
 import { useLayer6Store } from '../../state/useLayer6Store';
 import { useLayer8Store } from '../../state/useLayer8Store';
+import { useLayer10Store } from '../../state/useLayer10Store';
 import { useSpatialStore } from '../../state/useSpatialStore';
 import {
   AttributionSteeringRow,
@@ -30,8 +31,8 @@ import {
   TraitPhysicsSpecRow,
   WalkTransitDriveMiniMap,
 } from './CardMicroWidgets';
-import { actionRowsPx, CardActionIcons, CardActionRow, useCardActions } from './CardActionRow';
-import { MemberPill, StatusPill, VerticalPill } from './cardLabels';
+import { actionRowsPx, CardActionIcons, CardActionRow, iconsThatFit, useCardActions } from './CardActionRow';
+import { fadePx, LABEL_ROW, MemberPill, priceWidth, StatusPill, VerticalPill } from './cardLabels';
 import { DecodedGlassImage } from './DecodedGlassImage';
 import { SponsoredCardBadge } from '../marketplace/SponsoredCardBadge';
 import {
@@ -117,13 +118,15 @@ export const CardLod2Knapsack = React.memo(function CardLod2Knapsack({
 
   const frame = computeCardFrame(widthPx, heightPx);
   const reason = reasonToShow(rect.attention);
+  const paid = useLayer10Store((s) => s.sponsoredEntries.some((e) => e.item.id === item.id));
+  const extraLinesPx = (reason ? 26 : 0) + (paid ? 30 : 0);
   const actions = useCardActions(
-    item, rect.attention, frame.panelWidthPx - 26, frame.panelHeightPx - (frame.photoBeside ? 140 : 84) - (reason ? 26 : 0),
+    item, rect.attention, frame.panelWidthPx - 26, frame.panelHeightPx - (frame.photoBeside ? 140 : 84) - extraLinesPx,
   );
   const addInRow = actions.labelled.includes('add_to_trip');
   const handlers = { item, isPinned, isShortlisted, isInCompareTray, onToggleCompare, onEliminate, onQuickPin };
   // The details pack into what the reason and the action row leave. Under a photo, height is shared with that photo.
-  const reserved = (actionRowsPx(actions.rows) + (reason ? 26 : 0)) / (frame.photoBeside ? 1 : 0.62);
+  const reserved = (actionRowsPx(actions.rows) + extraLinesPx) / (frame.photoBeside ? 1 : 0.62);
   const packH = heightPx - reserved;
   const packW = frame.photoBeside ? widthPx : Math.min(widthPx, packH * 1.59);
   const allocation = useMemo(
@@ -131,8 +134,13 @@ export const CardLod2Knapsack = React.memo(function CardLod2Knapsack({
     [packW, packH, cardStage, item, saliencePolicy, archetypeId, viewMode, subTriggers],
   );
 
-  const displayPrice = Math.max(0, (effectiveCostMode ? item.effectiveCost : item.price) - (actions.previewed?.saving ?? 0));
+  const priceText = `$${Math.max(0, (effectiveCostMode ? item.effectiveCost : item.price) - (actions.previewed?.saving ?? 0)).toLocaleString()}`;
+  // What a long price leaves on its line. The day and the rating show whole or not at all.
+  const besidePrice = frame.panelWidthPx - 26 - (addInRow ? 0 : 105) - priceWidth(priceText) * 16;
+  const showDay = actions.previewed !== null && besidePrice >= 68;
   const showCompareText = widthPx >= (frame.photoBeside ? 480 : 380);
+  const icons = actions.icons.filter((id) => id !== 'add_to_trip')
+    .slice(0, iconsThatFit((frame.photoBeside ? frame.photoPx : widthPx) - 20 - (showCompareText ? 60 : 0)));
   const kindPills = (
     <>
       <VerticalPill vertical={item.vertical} />
@@ -147,8 +155,8 @@ export const CardLod2Knapsack = React.memo(function CardLod2Knapsack({
   );
   const price = (
     <span className="whitespace-nowrap font-mono-tabular text-[16px] font-bold text-ink">
-      ${displayPrice.toLocaleString()}
-      {actions.previewed && <span className="ml-1 text-[12px] font-medium text-ink-soft">on {actions.previewed.label}</span>}
+      {priceText}
+      {showDay && <span className="ml-1 text-[12px] font-medium text-ink-soft">on {actions.previewed!.label}</span>}
     </span>
   );
   const why = reason && (
@@ -172,14 +180,16 @@ export const CardLod2Knapsack = React.memo(function CardLod2Knapsack({
     </button>
   );
   return (
-    <div className={`on-photo relative flex h-full w-full overflow-hidden ${frame.photoBeside ? 'flex-row-reverse' : 'flex-col'}`}>
-      <DecodedGlassImage src={activePhoto} alt={item.title} fallbackGradient={item.fallbackGradient} widthPx={Math.max(widthPx, heightPx * 1.5)} />
+    <div className={`on-photo relative flex h-full w-full overflow-hidden ${frame.photoBeside ? 'flex-row-reverse' : 'flex-col'}`}
+      style={fadePx(frame.photoBeside ? frame.photoPx * 0.55 : heightPx * 0.3)}
+    >
+      <DecodedGlassImage src={activePhoto} alt={item.title} fallbackGradient={item.fallbackGradient} widthPx={Math.max(widthPx, heightPx * 1.5)} first={rect.attention?.lead} />
       <div
         className="relative z-10 flex shrink-0 flex-col justify-between gap-1.5 overflow-hidden"
         style={frame.photoBeside ? { width: frame.photoPx } : { flex: `1 0 ${frame.photoPx}px`, minHeight: 0 }}
       >
         <div className={`flex gap-1.5 p-2.5 ${frame.photoBeside ? 'flex-col-reverse items-end' : 'items-start justify-between'}`}>
-          <div className={`flex min-w-0 flex-wrap items-center gap-1 overflow-hidden ${frame.photoBeside ? 'justify-end' : ''}`}>
+          <div className={`${LABEL_ROW} ${frame.photoBeside ? 'justify-end' : ''}`}>
             {!frame.photoBeside && kindPills}
             {isShortlisted && (
               <StatusPill testId="card-shortlisted-badge" tone="bg-chip text-ink">
@@ -205,13 +215,12 @@ export const CardLod2Knapsack = React.memo(function CardLod2Knapsack({
             {membershipPerkPills.map((pill) => (
               <StatusPill key={pill} testId="card-membership-perk-pill" tone="bg-chip text-emerald-900">{pill}</StatusPill>
             ))}
-            <SponsoredCardBadge itemId={item.id} compact />
           </div>
 
           <div className="flex shrink-0 items-center gap-1">
             <CardActionIcons
               handlers={handlers}
-              actions={{ ...actions, icons: actions.icons.filter((id) => id !== 'add_to_trip') }}
+              actions={{ ...actions, icons }}
               compareText={showCompareText}
             />
           </div>
@@ -225,7 +234,8 @@ export const CardLod2Knapsack = React.memo(function CardLod2Knapsack({
       </div>
 
       <div className={`photo-fade flex min-w-0 flex-col gap-2 p-3 ${frame.photoBeside ? 'photo-fade-side flex-1' : 'shrink-0 pt-2'}`}>
-        {frame.photoBeside && <div className="flex h-[22px] shrink-0 flex-wrap gap-1 overflow-hidden">{kindPills}</div>}
+        {paid && <div className="shrink-0"><SponsoredCardBadge itemId={item.id} compact /></div>}
+        {frame.photoBeside && <div className={`${LABEL_ROW} shrink-0`}>{kindPills}</div>}
         {frame.photoBeside ? (
           <div className="shrink-0">
             <h3 className="truncate text-[17px] font-semibold leading-tight text-ink">{item.title}</h3>
@@ -249,7 +259,7 @@ export const CardLod2Knapsack = React.memo(function CardLod2Knapsack({
           data-testid="knapsack-widget-stack"
           data-used-height={allocation.usedHeightPx}
           data-usable-height={allocation.usableHeightPx}
-          className="flex min-h-0 flex-col gap-1.5 overflow-hidden empty:hidden"
+          className="flex min-h-0 flex-col gap-1.5 overflow-hidden empty:hidden pointer-coarse:-my-[3px] pointer-coarse:py-[3px]"
         >
           {allocation.widgetIds.has('OnTripQrPass') && <ScannableQrPassWidget item={item} sizePx={56} />}
           {allocation.widgetIds.has('LocalLanguageTaxiCard') && <LocalLanguageTaxiCard item={item} />}
@@ -277,7 +287,7 @@ export const CardLod2Knapsack = React.memo(function CardLod2Knapsack({
             <div className="flex items-center gap-2.5">
               {addToTrip}
               {price}
-              {rating}
+              {besidePrice - (showDay ? 68 : 0) >= 56 && rating}
             </div>
             {actionRow}
           </div>
