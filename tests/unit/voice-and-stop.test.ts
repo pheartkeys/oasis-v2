@@ -31,6 +31,8 @@ let say: (event: { type: string; text?: string; onDevice?: boolean }) => Promise
 let cards: NumberedCard[];
 const prewarm = vi.fn(async () => {});
 const stopListening = vi.fn(async () => {});
+const startListening = vi.fn(async () => ({ ok: true }));
+const hear = vi.fn(async (_on: boolean) => {});
 const prompt = vi.fn(async (req: SubscriptionPromptRequest) => ({
   ok: true, text: '{"shortReply":"The first one."}', modelId: req.choice.modelId, stopReason: 'end_turn', firstTokenMs: 1, totalMs: 2,
 }));
@@ -51,8 +53,9 @@ beforeEach(async () => {
       subscriptions: { prompt, prewarm, cancel: async () => {}, onChunk: () => () => {} },
       speech: {
         available: async () => true,
-        start: async () => ({ ok: true }),
+        start: startListening,
         stop: stopListening,
+        hear,
         onEvent: (h: (event: object) => void) => (handlers.add(h), () => handlers.delete(h)),
       },
     },
@@ -82,14 +85,86 @@ afterEach(async () => {
   host.remove();
 });
 
-async function openVoiceBar(onDevice = true) {
-  await render(createElement(VoiceHuddleBar));
+async function openVoiceBar(onDevice = true, page: ReactElement = createElement(VoiceHuddleBar)) {
+  await render(page);
   await act(async () => useLayer5Store.getState().setVoiceBarOpen(true));
   await settle();
   await say({ type: 'ready', onDevice });
 }
 
+const button = (name: string) => host.querySelector<HTMLButtonElement>(`[aria-label="${name}"]`);
+const click = (name: string) => act(async () => button(name)!.click());
+/** Oasis reads its answer to the end. */
+const finishSpeaking = async () => { await act(async () => synth.speak.mock.lastCall![0].onend()); await settle(300); };
+
 describe('talking to Oasis', () => {
+  it('stays live after one press, and does not listen to its own voice', async () => {
+    await openVoiceBar();
+    await say({ type: 'final', text: 'which of these is quietest' });
+    await settle();
+    expect(synth.speak).toHaveBeenCalledTimes(1);
+    expect(hear.mock.calls).toEqual([[false]]);
+    await say({ type: 'final', text: 'the first one' }); // its own words
+    expect(prompt).toHaveBeenCalledTimes(1);
+    await finishSpeaking();
+    expect(hear.mock.calls).toEqual([[false], [true]]);
+    expect(host.textContent).toContain('Listening.');
+    await say({ type: 'ready', onDevice: true });
+    await say({ type: 'final', text: 'and which is nearest' });
+    await settle();
+    expect(prompt).toHaveBeenCalledTimes(2);
+    expect(prompt.mock.calls[1][0].text).toBe('and which is nearest');
+    expect(startListening).toHaveBeenCalledTimes(1);
+    expect(stopListening).not.toHaveBeenCalled();
+  });
+
+  it('can be interrupted with the microphone button, and stays live', async () => {
+    await openVoiceBar();
+    await say({ type: 'final', text: 'which of these is quietest' });
+    await settle();
+    expect(host.textContent).toContain('Press the microphone to interrupt');
+    synth.cancel.mockClear();
+    await click('Interrupt Oasis');
+    expect(synth.cancel).toHaveBeenCalled();
+    expect(hear).toHaveBeenLastCalledWith(true);
+    expect(useReplyStore.getState()).toMatchObject({ status: 'done', text: 'The first one.' });
+    await click('Stop listening');
+    expect(stopListening).toHaveBeenCalledTimes(1);
+  });
+
+  it('puts a question back together when a pause cut it in two', async () => {
+    prompt.mockImplementationOnce(() => new Promise(() => {}));
+    await openVoiceBar();
+    await say({ type: 'final', text: 'find me a cabin' });
+    await say({ type: 'final', text: 'under five hundred' });
+    await settle();
+    expect(prompt.mock.calls[1][0].text).toBe('find me a cabin under five hundred');
+    await finishSpeaking();
+    await say({ type: 'ready', onDevice: true });
+    await say({ type: 'final', text: 'and by the sea' });
+    await settle();
+    expect(prompt.mock.calls[2][0].text).toBe('and by the sea');
+  });
+
+  it('ignores an "um", and leaves what the person is typing alone', async () => {
+    prompt.mockImplementationOnce(() => new Promise(() => {}));
+    await openVoiceBar();
+    await say({ type: 'final', text: 'which of these is quietest' });
+    synth.cancel.mockClear();
+    await say({ type: 'partial', text: 'Um' });
+    await say({ type: 'final', text: 'Um, hmm.' });
+    expect(prompt).toHaveBeenCalledTimes(1);
+    expect(synth.cancel).not.toHaveBeenCalled();
+    const field = host.querySelector<HTMLTextAreaElement>('#voice-text')!;
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')!.set!.call(field, 'a hotel in');
+      field.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    await say({ type: 'final', text: 'open two' });
+    expect(useSpatialStore.getState().focusedItemId).toBe(cards[1].itemId);
+    expect(field.value).toBe('a hotel in');
+  });
+
   it('gets the voice model ready as soon as the bar opens, and says truthfully where the sound goes', async () => {
     await openVoiceBar(true);
     expect(prewarm).toHaveBeenCalledWith({ subscription: 'gemini', modelId: 'flash', kind: 'voice' });
@@ -114,11 +189,9 @@ describe('talking to Oasis', () => {
     expect(synth.speak.mock.calls[0][0].text).toBe('The first one.');
 
     synth.cancel.mockClear();
-    await act(async () => host.querySelector<HTMLButtonElement>('[aria-label="Read answers aloud"]')!.click());
+    await click('Read answers aloud');
     expect(synth.cancel).toHaveBeenCalled();
     expect(localStorage.getItem('oasis-voice-muted')).toBe('1');
-    await act(async () => host.querySelector<HTMLButtonElement>('[aria-label="Start listening"]')!.click());
-    await settle();
     await say({ type: 'ready', onDevice: true });
     await say({ type: 'final', text: 'and which is nearest' });
     await settle();
@@ -127,16 +200,16 @@ describe('talking to Oasis', () => {
   });
 
   it.each([
-    ['starts talking again', '[aria-label="Start listening"]'],
-    ['closes the voice bar', '[aria-label="Close voice"]'],
-  ])('keeps a late answer to itself when the person %s', async (_what, button) => {
+    ['starts talking again', () => say({ type: 'partial', text: 'what about' })],
+    ['closes the voice bar', () => click('Close voice')],
+  ])('keeps a late answer to itself when the person %s', async (_what, takeOver) => {
     let finish = () => {};
     prompt.mockImplementationOnce((req) => new Promise((resolve) => {
       finish = () => resolve({ ok: true, text: 'Late words.', modelId: req.choice.modelId, stopReason: 'end_turn', firstTokenMs: 1, totalMs: 2 });
     }));
     await openVoiceBar();
     await say({ type: 'final', text: 'which of these is quietest' });
-    await act(async () => host.querySelector<HTMLButtonElement>(button)!.click());
+    await takeOver();
     await act(async () => finish());
     await settle();
     expect(useReplyStore.getState().text).toBe('Late words.');
@@ -187,55 +260,45 @@ describe('talking to Oasis', () => {
     expect(useSpatialStore.getState().focusedItemId).toBeNull();
     await pass(300);
     expect(useSpatialStore.getState().focusedItemId).toBe(cards[1].itemId);
-    expect(stopListening).toHaveBeenCalled();
+    expect(hear.mock.calls).toEqual([[true]]); // on to the next phrase
+    await say({ type: 'final', text: 'open two' });
+    expect(stopListening).not.toHaveBeenCalled();
     expect(prompt).not.toHaveBeenCalled();
   });
 
-  it('"stop" ends an answer at once, then listening after the pause', async () => {
+  it('"stop" ends an answer at once and stays live', async () => {
     neverAnswers();
     await openVoiceBar();
     await say({ type: 'final', text: 'which of these is quietest' });
-    await act(async () => host.querySelector<HTMLButtonElement>('[aria-label="Start listening"]')!.click());
-    await settle();
-    await say({ type: 'ready', onDevice: true });
-    stopListening.mockClear();
     holdClock();
     await say({ type: 'partial', text: 'Stop' });
     expect(useReplyStore.getState().status).toBe('stopped');
     expect(host.textContent).toContain('Stopped');
-    expect(stopListening).not.toHaveBeenCalled();
     await pass(900);
-    expect(stopListening).toHaveBeenCalled();
+    expect(hear.mock.calls).toEqual([[true]]);
+    await say({ type: 'ready', onDevice: true });
+    await say({ type: 'final', text: 'Stop.' });
+    expect(stopListening).not.toHaveBeenCalled();
+    expect(button('Stop listening')).not.toBeNull();
+    expect(prompt).toHaveBeenCalledTimes(1);
   });
 
-  it('"stop" while Oasis is speaking silences it at once and leaves the answer to read', async () => {
+  it.each(['stop listening', 'stop everything'])('"%s" turns the microphone off', async (words) => {
     await openVoiceBar();
-    await say({ type: 'final', text: 'which of these is quietest' });
-    await settle();
-    await act(async () => host.querySelector<HTMLButtonElement>('[aria-label="Start listening"]')!.click());
-    await settle();
-    await say({ type: 'ready', onDevice: true });
-    synth.cancel.mockClear();
-    await say({ type: 'partial', text: 'stop' });
-    expect(synth.cancel).toHaveBeenCalled();
-    await say({ type: 'final', text: 'stop' });
-    expect(useReplyStore.getState()).toMatchObject({ status: 'done', text: 'The first one.' });
-    expect(prompt).toHaveBeenCalledTimes(1);
+    await say({ type: 'final', text: words });
+    expect(stopListening).toHaveBeenCalledTimes(1);
+    expect(button('Start listening')).not.toBeNull();
+    expect(prompt).not.toHaveBeenCalled();
   });
 
   it('closing the bar turns off the microphone and the voice, and the answer goes on above the message box with Stop', async () => {
     neverAnswers();
-    await render(createElement('div', null, createElement(VoiceHuddleBar), createElement(OmniComposer)));
-    await act(async () => useLayer5Store.getState().setVoiceBarOpen(true));
-    await settle();
-    await say({ type: 'ready', onDevice: true });
+    await openVoiceBar(true, createElement('div', null, createElement(VoiceHuddleBar), createElement(OmniComposer)));
     await say({ type: 'final', text: 'which of these is quietest' });
-    await act(async () => host.querySelector<HTMLButtonElement>('[aria-label="Start listening"]')!.click());
-    await settle();
     const pills = () => host.querySelectorAll('[data-testid="reply-pill"]');
     expect(pills()).toHaveLength(1);
     vi.clearAllMocks();
-    await act(async () => host.querySelector<HTMLButtonElement>('[aria-label="Close voice"]')!.click());
+    await click('Close voice');
     expect(stopListening).toHaveBeenCalled();
     expect(synth.cancel).toHaveBeenCalled();
     expect(host.querySelector('[data-testid="voice-huddle-bar"]')).toBeNull();
@@ -254,6 +317,8 @@ describe('talking to Oasis', () => {
     expect(locked()).toBe(true);
     await say({ type: 'final', text: 'unlock timeline' });
     expect(locked()).toBe(false);
+    await say({ type: 'final', text: 'Lock what I need now.' });
+    expect(locked()).toBe(true);
   });
 
   it('still runs its own commands, but a question that only mentions one is a question', async () => {
@@ -262,9 +327,6 @@ describe('talking to Oasis', () => {
     expect(useTripRegistryStore.getState().viewMode).toBe('on_trip');
     await act(async () => useTripRegistryStore.getState().setViewMode('planning'));
     expect(prompt).not.toHaveBeenCalled();
-    await act(async () => host.querySelector<HTMLButtonElement>('[aria-label="Start listening"]')!.click());
-    await settle();
-    await say({ type: 'ready', onDevice: true });
     await say({ type: 'final', text: 'is there free cancellation on this one' });
     await settle();
     expect(prompt).toHaveBeenCalledTimes(1);
@@ -272,10 +334,7 @@ describe('talking to Oasis', () => {
 });
 
 describe('Esc twice', () => {
-  const Keys = () => {
-    useSpatialShortcuts({ searchInputRef: { current: null }, onStepZoom: () => {} });
-    return null;
-  };
+  const Keys = () => (useSpatialShortcuts({ searchInputRef: { current: null }, onStepZoom: () => {} }), null);
   const press = (repeat = false) => act(async () => void document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', repeat, bubbles: true })));
 
   it('stops everything within 600 ms, and one press or a held key does not', async () => {
@@ -298,10 +357,7 @@ describe('Esc twice', () => {
   });
 
   it('leaves a finished answer alone, and still turns the microphone off', async () => {
-    await render(createElement('div', null, createElement(Keys), createElement(VoiceHuddleBar)));
-    await act(async () => useLayer5Store.getState().setVoiceBarOpen(true));
-    await settle();
-    await say({ type: 'ready', onDevice: true });
+    await openVoiceBar(true, createElement('div', null, createElement(Keys), createElement(VoiceHuddleBar)));
     await act(async () => useReplyStore.setState({ status: 'done', text: 'The first one.' }));
     stopListening.mockClear();
     await press();

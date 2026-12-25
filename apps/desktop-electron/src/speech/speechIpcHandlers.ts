@@ -8,7 +8,7 @@ import type { App, IpcMain, IpcMainInvokeEvent, WebContents } from 'electron';
 export type SpeechEvent =
   | { type: 'ready'; onDevice: boolean }
   | { type: 'partial' | 'final'; text: string }
-  | { type: 'error'; code: 'not-allowed' | 'audio-capture' | 'no-speech' | 'unavailable' };
+  | { type: 'error'; code: 'not-allowed' | 'audio-capture' | 'unavailable' };
 
 export interface RegisterSpeechIpcHandlersParams {
   ipcMain: Pick<IpcMain, 'handle'>;
@@ -28,7 +28,8 @@ function findHelper(): string {
 
 /**
  * Runs the `oasis-listen` helper, one at a time, for `window.oasisDesktop.speech`:
- *  - `oasis:speech:available` / `start` / `stop`, and `oasis:speech:event` back to the page.
+ * It hears phrase after phrase until it is stopped.
+ *  - `oasis:speech:available` / `start` / `hear` / `stop`, and `oasis:speech:event` back to the page.
  * What people say is passed straight through and never logged.
  */
 export function registerSpeechIpcHandlers({
@@ -39,6 +40,7 @@ export function registerSpeechIpcHandlers({
 }: RegisterSpeechIpcHandlersParams): void {
   const helper = helperPath ?? findHelper();
   let stopCurrent: (() => void) | null = null;
+  let tell: ((line: string) => void) | null = null;
   const stop = () => stopCurrent?.();
 
   const start = (sender: WebContents, locale: string) => {
@@ -48,11 +50,11 @@ export function registerSpeechIpcHandlers({
       Readable,
       null
     >;
-    let answered = false;
+    let failed = false;
     let buffer = '';
     const forward = (event: SpeechEvent) => {
       if (stopCurrent !== end || sender.isDestroyed()) return;
-      if (event.type === 'final' || event.type === 'error') answered = true;
+      if (event.type === 'error') failed = true;
       sender.send('oasis:speech:event', event);
     };
     // A crash, a reload or a new page drops the listener, so the microphone must not stay on.
@@ -65,12 +67,13 @@ export function registerSpeechIpcHandlers({
       sender.removeListener('did-start-navigation', onNavigate);
     };
     const end = () => {
-      if (stopCurrent === end) stopCurrent = null;
+      if (stopCurrent === end) stopCurrent = tell = null;
       detach();
       child.stdin.end();
       child.kill();
     };
     stopCurrent = end;
+    tell = (line) => child.stdin.write(`${line}\n`);
     sender.once('destroyed', end);
     sender.once('render-process-gone', end);
     sender.on('did-start-navigation', onNavigate);
@@ -91,8 +94,8 @@ export function registerSpeechIpcHandlers({
       }
     });
     child.on('close', () => {
-      if (!answered) forward({ type: 'error', code: 'unavailable' });
-      if (stopCurrent === end) stopCurrent = null;
+      if (!failed) forward({ type: 'error', code: 'unavailable' });
+      if (stopCurrent === end) stopCurrent = tell = null;
       detach();
     });
   };
@@ -109,6 +112,7 @@ export function registerSpeechIpcHandlers({
       return { ok: false, code: 'unavailable' };
     }
   });
+  ipcMain.handle('oasis:speech:hear', (_event: IpcMainInvokeEvent, on: unknown) => tell?.(on === true ? 'next' : 'pause'));
   ipcMain.handle('oasis:speech:stop', () => stop());
   app.on('before-quit', stop);
 }

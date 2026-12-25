@@ -195,6 +195,7 @@ export interface OasisDesktopBridge {
     available: () => Promise<boolean>;
     start: (locale: string) => Promise<{ ok: boolean; code?: string }>;
     stop: () => Promise<void>;
+    hear: (on: boolean) => Promise<void>;
     onEvent: (handler: (event: SpeechEvent) => void) => () => void;
   };
   onDeepLink: (handler: (url: string) => void) => () => void;
@@ -367,6 +368,7 @@ const bridge: OasisDesktopBridge = {
     available: () => ipcRenderer.invoke('oasis:speech:available'),
     start: (locale) => ipcRenderer.invoke('oasis:speech:start', locale),
     stop: () => ipcRenderer.invoke('oasis:speech:stop'),
+    hear: (on) => ipcRenderer.invoke('oasis:speech:hear', on),
     onEvent: (handler) => {
       const listener = (_ev: Electron.IpcRendererEvent, event: SpeechEvent) => handler(event);
       ipcRenderer.on('oasis:speech:event', listener);
