@@ -10,7 +10,7 @@
 
 ## 3. Spatial Axis & Knapsack Priorities
 - Default to `Group View` using Least-Misery consensus (preventing majority-rule averages from hiding one traveler's misery) plus Cross-Day Fairness Ledger turn-taking boosts.
-- Pack `MultiOriginSpreadBadge`, `VillaBedroomEquityBadge`, and `InlineMicroPoll` on `LOD 2B`; use `guide_highlight` to surface Pareto Bridge options without seizing peer cameras.
+- Pack `MultiOriginSpreadBadge`, `VillaBedroomEquityBadge`, and `InlineMicroPoll` on `LOD 2B`; use the `highlight` command to surface Pareto Bridge options without seizing peer cameras.
 
 ## 4. Edge-Case Failure Modes & Recovery Rules
 - **Deadlock -> Bridge or Split-and-Rejoin:** Never force binary win/lose votes when energy diverges (e.g., 7 AM hike vs. slow spa morning). Propose (1) a single **Pareto Bridge** venue satisfying both camps, or (2) a **Split-and-Rejoin** 2–4h parallel track anchored to a shared meal reunion, backed by a blind ranked-choice tie-breaker.

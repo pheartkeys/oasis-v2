@@ -148,17 +148,17 @@ describe('useCommandModelsStore', () => {
   it('uses suggestions until the person chooses, then saves the choice', async () => {
     const s = await loadStore({ bridge: fakeBridge([CHATGPT]) });
     await s.state().refresh();
-    expect(s.getChoice('voice')).toEqual({ subscription: 'chatgpt', modelId: 'gpt-5.6-luna' });
+    expect(s.getChoice('voice')).toEqual({ subscription: 'chatgpt', modelId: 'gpt-5.6-luna', kind: 'voice' });
     expect(s.resolveChoices(s.state().subscriptions, s.state().saved).voice.source).toBe('suggested');
 
     const pick: CommandModelChoice = { subscription: 'chatgpt', modelId: 'gpt-6-astra', effort: 'high' };
     s.state().setChoice('voice', pick);
-    expect(s.getChoice('voice')).toEqual(pick);
+    expect(s.getChoice('voice')).toEqual({ ...pick, kind: 'voice' });
     expect(s.resolveChoices(s.state().subscriptions, s.state().saved).voice.source).toBe('chosen');
     expect(JSON.parse(s.data.get(KEY)!).voice).toEqual(pick);
 
     s.state().setChoice('voice', null);
-    expect(s.getChoice('voice')).toEqual({ subscription: 'chatgpt', modelId: 'gpt-5.6-luna' });
+    expect(s.getChoice('voice')).toEqual({ subscription: 'chatgpt', modelId: 'gpt-5.6-luna', kind: 'voice' });
     expect(JSON.parse(s.data.get(KEY)!).voice).toBeNull();
   });
 
@@ -171,8 +171,8 @@ describe('useCommandModelsStore', () => {
     const s = await loadStore({ saved, bridge: fakeBridge([claudeOff, CHATGPT]) });
     await s.state().refresh();
     const resolved = s.resolveChoices(s.state().subscriptions, s.state().saved);
-    expect(resolved.voice).toEqual({ choice: { subscription: 'chatgpt', modelId: 'gpt-5.6-luna' }, source: 'unavailable' });
-    expect(resolved.reasoning).toEqual({ choice: { subscription: 'chatgpt', modelId: 'gpt-6.3-astra' }, source: 'unavailable' });
+    expect(resolved.voice).toEqual({ choice: { subscription: 'chatgpt', modelId: 'gpt-5.6-luna', kind: 'voice' }, source: 'unavailable' });
+    expect(resolved.reasoning).toEqual({ choice: { subscription: 'chatgpt', modelId: 'gpt-6.3-astra', kind: 'reasoning' }, source: 'unavailable' });
     expect(resolved.utility.source).toBe('suggested');
     // The pick is kept, so it comes back when the subscription does.
     expect(JSON.parse(s.data.get(KEY)!)).toMatchObject(JSON.parse(saved));
@@ -275,7 +275,7 @@ describe('useCommandModelsStore', () => {
     });
     const s = await loadStore({ bridge });
     const all = s.state().refresh();
-    await vi.waitFor(() => expect(s.getChoice('voice')).toEqual({ subscription: 'chatgpt', modelId: 'gpt-5.6-luna' }));
+    await vi.waitFor(() => expect(s.getChoice('voice')).toEqual({ subscription: 'chatgpt', modelId: 'gpt-5.6-luna', kind: 'voice' }));
     expect([...new Set(asked)].sort()).toEqual(['chatgpt', 'cursor']); // Grok isn't connected, so its program is never started
     await vi.waitFor(() => expect(s.state().checking.chatgpt).toBe(false));
     expect(s.state().checking.cursor).toBe(true);

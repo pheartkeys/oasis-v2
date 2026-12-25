@@ -158,11 +158,12 @@ describe('Single Unified 4-Stage Model Governance Engine & Tier-Sliced Skill Ass
       expect(y.loadedFiles).toContain(file);
       expect(y.systemPrompt).toContain(nodeSkillLoader(file)!.trim());
     }
-    expect(y.systemPrompt).toContain(JSON.stringify(defs.TierYSpatialSteerResult));
+    const { examples, description } = defs.TierYSpatialSteerResult;
+    expect(y.systemPrompt).toContain(`## Final JSON\n${JSON.stringify(examples[0])}\n${description}`);
     // Nothing reads a `filters` field. Only the `filter` command changes what is on screen.
     expect(y.systemPrompt).not.toMatch(/[`"]filters[`"]/);
-    expect(y.systemPrompt).toContain('`filter` command');
-    const slice = JSON.parse(y.systemPrompt.split('## HUD Slice\n')[1]);
+    expect(y.systemPrompt).toContain('filter max_price 400');
+    const slice = JSON.parse(y.systemPrompt.split('## On screen now\n')[1]);
     expect(slice.cards).toEqual(cards);
     expect(slice).not.toHaveProperty('details');
     expect(slice).not.toHaveProperty('advisorBackstage');

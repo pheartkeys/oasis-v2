@@ -130,6 +130,11 @@ test.describe('AI models screen', () => {
     await expect(dialog.getByTestId('command-model-voice-picker')).toContainText('gemini-3.8-flash');
     await expect(dialog.getByTestId('command-model-utility-picker')).toContainText('gemini-4-neon');
     await expect(dialog.getByTestId('command-model-reasoning-picker')).toContainText('gpt-6.3-astra');
+    // So is how hard it thinks, and the screen shows the level that is really used.
+    await expect(dialog.getByTestId('command-model-utility-effort').locator('option:checked')).toHaveText('Low (suggested)');
+    await expect(dialog.getByTestId('command-model-reasoning-effort').locator('option:checked')).toHaveText('Medium (suggested)');
+    // On a wide screen a row stays one line high.
+    expect(await dialog.getByTestId('command-model-reasoning-try').evaluate((el) => (el as HTMLElement).offsetTop - (el.previousElementSibling as HTMLElement).offsetTop)).toBeLessThan(10);
 
     // The picker holds every model of every connected subscription, grouped, and can be searched with the keyboard.
     await dialog.getByTestId('command-model-utility-picker').click();

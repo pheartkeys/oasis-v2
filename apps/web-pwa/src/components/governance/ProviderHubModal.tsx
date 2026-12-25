@@ -80,7 +80,7 @@ export const ProviderHubModal = React.memo(function ProviderHubModal({
       onClick={(e) => {
         if (e.target === e.currentTarget) e.currentTarget.close();
       }}
-      className="smoke m-auto max-h-[88dvh] w-[calc(100%-1.5rem)] max-w-[680px] overflow-hidden rounded-2xl p-0 text-ink outline-none backdrop:bg-ink/35 backdrop:backdrop-blur-sm"
+      className="smoke m-auto max-h-[88dvh] w-[calc(100%-1.5rem)] max-w-[720px] overflow-hidden rounded-2xl p-0 text-ink outline-none backdrop:bg-ink/35 backdrop:backdrop-blur-sm"
     >
       <div className="flex max-h-[88dvh] flex-col">
         <div className="flex items-center justify-between gap-2 border-b border-line py-1.5 pl-3.5 pr-2">

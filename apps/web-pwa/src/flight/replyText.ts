@@ -1,7 +1,7 @@
-import { FLIGHT_VERBS } from '@oasis/shared';
+import { FLIGHT_VERBS, splitAtJson } from '@oasis/shared';
 
 const VERBS: ReadonlySet<string> = new Set(FLIGHT_VERBS);
-/** The reply's own words inside the closing JSON, as far as they have arrived. Stops before a cut-off escape. */
+/** The reply's own words inside JSON that is still arriving, or was cut off. Stops before a cut-off escape. */
 const JSON_WORDS = /"(?:shortReply|summary)"\s*:\s*"((?:[^"\\]|\\["\\/bfnrt]|\\u[0-9a-fA-F]{4})*)/;
 const SPOKEN = /^(?:say|done)\s+"((?:[^"\\]|\\.)*)/;
 
@@ -22,27 +22,29 @@ const couldBeCommand = (line: string) => {
 
 /** The closing JSON's own words, and the line after it. While it is still arriving, all the rest is JSON. */
 function readJson(lines: readonly string[], start: number): { words: string; next: number } {
-  let next = lines.length;
   for (let end = start + 1; end <= lines.length; end += 1) {
     if (!lines[end - 1].trimEnd().endsWith('}')) continue;
     try {
-      JSON.parse(lines.slice(start, end).join('\n'));
-      next = end;
-      break;
+      const { shortReply, summary } = JSON.parse(lines.slice(start, end).join('\n')) as Record<string, unknown>;
+      return { words: [shortReply, summary].find((w) => typeof w === 'string' && w.trim()) as string ?? '', next: end };
     } catch {
       /* not the end of it yet */
     }
   }
-  const words = JSON_WORDS.exec(lines.slice(start, next).join(' '))?.[1];
-  return { words: words ? (JSON.parse(`"${words.replace(/[\u0000-\u001f]/g, ' ')}"`) as string) : '', next };
+  const words = JSON_WORDS.exec(lines.slice(start).join(' '))?.[1];
+  return { words: words ? (JSON.parse(`"${words.replace(/[\u0000-\u001f]/g, ' ')}"`) as string) : '', next: lines.length };
 }
 
 /**
- * What a person may see of a reply that is still arriving: words only. Commands, half a command and the JSON
- * at the end are left out, so nothing flickers past that isn't meant for people.
+ * What a person may see of a reply: words only, never commands, half a command or JSON. The answer is what the
+ * closing JSON says. Loose words before it can be a model's notes to itself, so they wait until the reply has ended
+ * and only count when there is no such answer.
  */
-export function visibleReply(text: string): string {
-  const lines = text.split(/\r\n?|\n/);
+export function visibleReply(text: string, ended = false): string {
+  const lines = text.split(/\r\n?|\n/).flatMap((line) => {
+    const [words, json] = splitAtJson(line);
+    return json && words.trim() ? [words, json] : [line];
+  });
   const prose: string[] = [];
   let spoken = '';
   let json = '';
@@ -61,5 +63,5 @@ export function visibleReply(text: string): string {
     else if (bare && (COMMAND.test(bare) || (i === lines.length - 1 && couldBeCommand(bare)))) continue;
     else prose.push(trimmed);
   }
-  return (prose.join('\n').trim() || spoken || json).trim();
+  return (ended ? json || prose.join('\n').trim() || spoken : spoken || json).trim();
 }

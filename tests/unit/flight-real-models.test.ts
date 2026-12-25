@@ -30,8 +30,9 @@ describe('the words a person sees while an answer is still arriving', () => {
     expect(visibleReply(full)).toBe('Two are under budget.');
   });
 
-  it('grows plain prose, and the words inside a reply that is only JSON', () => {
-    expect(visibleReply('Here are tw')).toBe('Here are tw');
+  it('grows the words inside a reply that is only JSON, and keeps plain prose for the end', () => {
+    expect(visibleReply('Here are tw')).toBe('');
+    expect(visibleReply('Here are two.', true)).toBe('Here are two.');
     expect(visibleReply('{"spatialSteer":{},"shortReply":"The \\"Aria\\" is qui')).toBe('The "Aria" is qui');
     expect(visibleReply('{"summary":"Caf\\u00')).toBe('Caf');
     expect(visibleReply('ope')).toBe('');
@@ -70,7 +71,7 @@ describe('asking a real model', () => {
     useTripRegistryStore.getState().getActiveRuntime().tripDna.activeTraits = ['a', 'b', 'c', 'd', 'e', 'f'] as never;
     void ask('which of these is quietest', 'voice');
     await settle();
-    expect(mac.asked[0].req.system).toContain('Tier Y');
+    expect(mac.asked[0].req.system).toContain('quick answer');
     stopOasis();
   });
 
@@ -187,16 +188,16 @@ describe('asking a real model', () => {
     }
   });
 
-  it('never shortens or swaps the words a person has already read', async () => {
+  it('shows a long answer in full, as plain prose or as the closing JSON', async () => {
     const long = `Card one is the best deal. ${'It has a kitchen, a pool and free cancellation. '.repeat(6)}Book by Friday.`;
-    for (const [streamed, closing] of [[long, ''], ['Two of these have a pool.', '\n{"shortReply":"Sorted."}']]) {
+    for (const text of [long, JSON.stringify({ shortReply: long })]) {
       const done = ask('which of these is quietest');
       await settle();
       const asked = mac.asked.at(-1)!;
-      mac.chunk(asked.req.requestId, streamed);
-      asked.reply(streamed + closing);
-      expect((await done).replyText).toBe(streamed);
-      expect(reply().text).toBe(streamed);
+      mac.chunk(asked.req.requestId, text);
+      asked.reply(text);
+      expect((await done).replyText).toBe(long);
+      expect(reply().text).toBe(long);
     }
   });
 });

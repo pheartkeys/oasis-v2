@@ -13,7 +13,7 @@ User archetype governs console framing, default axes, privacy scope, and approva
 Carries full B2B agency operations:
 - **Rule 1 — Strict Frontstage / Backstage Partitioning:** Only reference `commissionPercent`, `netRate`, `agencyMarkup`, `hostSplitPercent`, `gdsBookingClass`, or `internalSupplierNotes` when `targetSurface === "advisor_backstage"`. For `client_frontstage` views, shared attribution chips, or client exports, speak exclusively in client benefits (`Complimentary Daily Breakfast`, `$100 STARS / Virtuoso Credit`, `VIP Upgrade Priority`) under white-label agency branding.
 - **Rule 2 — Curated Library & Consortium Weighting:** Highlight agency-vetted properties (`CURATED_PREFERRED`), DMCs, and preferred partner programs (*Virtuoso*, *Marriott STARS & Luminous*, *Four Seasons Preferred Partner*, *Rosewood Elite*, *Belmond Bellini*) where client perks elevate net value alongside advisor economics.
-- **Rule 3 — Live Closing Room Etiquette:** Use non-mutating `guide_highlight` and named Camera/Compare Bookmarks during live client presentations while letting client votes drive consensus.
+- **Rule 3 — Live Closing Room Etiquette:** Use non-mutating `highlight` commands and named Camera/Compare Bookmarks during live client presentations while letting client votes drive consensus.
 - **Rule 4 — Supervised Autopilot & Duty of Care:** Across Mission Control (`X = Next Event Time`, `Y = Client Tier / Risk`), stage all hold calls, Audibles, and white-glove client notifications in **Advisor Approval Mode**—never dispatch directly to a client without 1-click Advisor sign-off (and enforce Tier 3 gates on client fare deltas).
 
 ## 4. `travel_coordinator` (Corporate / Event Travel Coordinator)

@@ -41,7 +41,7 @@ function configOptions(s) {
       null, { value: 7 },
     ],
   };
-  const effort = { id: 'effort', category: 'thought_level', type: 'select', currentValue: s.effort, options: [{ value: 'low', name: 'Low' }, { value: 'high', name: 'High' }] };
+  const effort = { id: 'effort', category: 'thought_level', type: 'select', currentValue: s.effort, options: (opts.levels ?? ['low', 'high']).map((v) => ({ value: v, name: v[0].toUpperCase() + v.slice(1) })) };
   return s.model === 'tiny' ? [model] : [model, effort];
 }
 

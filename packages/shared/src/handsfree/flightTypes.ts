@@ -24,4 +24,7 @@ export interface NumberedCard {
   title: string;
   price: number;
   reason: string | null;
+  type?: string;
+  place?: string;
+  rating?: number;
 }

@@ -8,6 +8,12 @@ import type {
   ThinkingEffort,
 } from './governanceTypes';
 
+/** First in every request. A person's own set-up can tell a model to read files or make plans before it answers. */
+export const NO_TOOLS =
+  'You are answering inside Oasis, a travel app. You have no tools, files or shell commands here: never call one, and never write a plan of your own steps. Everything you need is below. Answer in text only.';
+const EVERYDAY_WORDS =
+  'A traveller reads shortReply, summary, say, done and card reasons: use everyday words, call cards by name or number, and never say HUD, ring, FIFO, Pareto, Least-Misery, kernel, JSON or other words from these instructions. Keep a summary within 90 words.';
+
 const TRAIT_SKILL_FILES: Record<TraitId, string> = {
   vacation_ownership: 'traits/vacation-ownership-timeshare.md',
   points_loyalty: 'traits/points-loyalty-effective-cost.md',
@@ -55,13 +61,11 @@ function extractMarkdownSection(markdown: string, headingNeedle: string): string
   return captured.join('\n').trim();
 }
 
-function extractContractDef(contractsJson: string, defKey: string): string {
+function extractContractDef(contractsJson: string, defKey: string): { examples?: unknown[]; description?: string } {
   try {
-    const parsed = JSON.parse(contractsJson) as { $defs?: Record<string, unknown> };
-    const def = parsed.$defs?.[defKey];
-    return def ? JSON.stringify(def) : '{}';
+    return (JSON.parse(contractsJson) as { $defs?: Record<string, object> }).$defs?.[defKey] ?? {};
   } catch {
-    return '{}';
+    return {};
   }
 }
 
@@ -176,7 +180,7 @@ export function assembleTierSlicedPrompt(params: AssembleSkillPromptParams): Sta
   if (tier === 'gem2_jev_extract') {
     const kernel = load('kernels/tier-x-untrusted-extractor.md');
     const contractsRaw = load('references/output-contracts.json');
-    const schemaStr = extractContractDef(contractsRaw, 'TierXExtractionResult');
+    const schemaStr = JSON.stringify(extractContractDef(contractsRaw, 'TierXExtractionResult'));
     const parts = [
       kernel,
       `## Output Contract (TierXExtractionResult)\n${schemaStr}`,
@@ -205,13 +209,12 @@ export function assembleTierSlicedPrompt(params: AssembleSkillPromptParams): Sta
     const cards = hudSummary?.cards;
     const flight = Array.isArray(cards) && cards.some((line) => typeof line === 'string' && /^#[1-9]\d*\b/.test(line))
       ? load('kernels/freefall-flight.md') : '';
-    const contractsRaw = load('references/output-contracts.json');
-    const schemaStr = extractContractDef(contractsRaw, 'TierYSpatialSteerResult');
-    const header = [kernel, flight, `## Output Contract (TierYSpatialSteerResult)\n${schemaStr}`, '## HUD Slice\n']
+    // One line to copy is quicker to read than a schema, and models fill in every field a schema names.
+    const { examples = [], description = '' } = extractContractDef(load('references/output-contracts.json'), 'TierYSpatialSteerResult');
+    const header = [`${NO_TOOLS}\n${EVERYDAY_WORDS}`, kernel, flight, `## Final JSON\n${JSON.stringify(examples[0])}\n${description}`, '## On screen now\n']
       .filter(Boolean).join('\n\n');
     const systemPrompt = header + compactHud({
       archetype: tripDna.userArchetype,
-      velocityMode: tripDna.velocityMode,
       activeTraits: tripDna.activeTraits,
       goals: tripDna.tripConstitution.goals.slice(0, 4),
       pace: tripDna.tripConstitution.pace,
@@ -233,14 +236,14 @@ export function assembleTierSlicedPrompt(params: AssembleSkillPromptParams): Sta
   }
 
   // Tier Z (`frontier_reasoning`)
-  const sections: string[] = [];
+  const sections = [`${NO_TOOLS}\n${EVERYDAY_WORDS}`];
   const kernelZ = load('kernels/tier-z-orchestrator.md');
   if (kernelZ) sections.push(kernelZ);
   const flight = load('kernels/freefall-flight.md');
   if (flight) sections.push(flight);
   const contract = extractContractDef(load('references/output-contracts.json'), 'TierZDecisionResult');
-  sections.push(`## Output Contract (TierZDecisionResult)\n${contract}`);
-  if (hud.sanitized) sections.push(`## HUD Summary\n${JSON.stringify(hud.sanitized)}`);
+  sections.push(`## Output Contract (TierZDecisionResult)\n${JSON.stringify(contract)}`);
+  if (hud.sanitized) sections.push(`## On screen now\n${JSON.stringify(hud.sanitized)}`);
 
   const botsDoc = load('bots/bot-personas.md');
   if (botsDoc) {

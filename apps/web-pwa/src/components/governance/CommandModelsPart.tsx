@@ -1,6 +1,8 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   COMMAND_KINDS,
+  NO_TOOLS,
+  suggestedEffort,
   type CommandKind,
   type CommandModelChoice,
   type SubscriptionEffort,
@@ -40,6 +42,8 @@ function KindRow({ kind, resolved, ready }: { kind: CommandKind; resolved: Resol
   const rowRef = useRef<HTMLLIElement>(null);
   const subscription = choice?.subscription;
   const modelId = choice?.modelId;
+  const pickedEffort = efforts.find((e) => e.id === choice?.effort);
+  const suggested = suggestedEffort(kind, efforts);
 
   useEffect(() => {
     setEfforts([]);
@@ -71,7 +75,7 @@ function KindRow({ kind, resolved, ready }: { kind: CommandKind; resolved: Resol
       const res = await bridge.prompt({
         requestId,
         choice: c,
-        system: 'This is a quick connection test. Reply with one short, friendly sentence.',
+        system: `${NO_TOOLS}\nThis is a quick connection test. Reply with one short, friendly sentence.`,
         text: 'Say hello.',
         timeoutMs: 30_000,
       });
@@ -116,13 +120,13 @@ function KindRow({ kind, resolved, ready }: { kind: CommandKind; resolved: Resol
               <select
                 aria-label={`${name} effort`}
                 data-testid={`command-model-${kind}-effort`}
-                value={choice.effort && efforts.some((e) => e.id === choice.effort) ? choice.effort : ''}
-                onChange={(e) => setChoice(kind, { subscription: choice.subscription, modelId: choice.modelId, ...(e.target.value ? { effort: e.target.value } : {}) })}
-                className="btn-glass h-8 max-w-[9rem] cursor-pointer px-2.5 text-[12px] pointer-coarse:h-10"
+                value={(pickedEffort ?? suggested)?.id ?? ''}
+                onChange={({ target: { value } }) => setChoice(kind, { subscription: choice.subscription, modelId: choice.modelId, ...(value && value !== suggested?.id ? { effort: value } : {}) })}
+                className="btn-glass h-8 max-w-[11rem] cursor-pointer px-2.5 text-[12px] pointer-coarse:h-10"
               >
-                <option value="">Usual effort</option>
+                {!suggested && <option value="">Usual effort</option>}
                 {efforts.map((e) => (
-                  <option key={e.id} value={e.id}>{e.name}</option>
+                  <option key={e.id} value={e.id}>{e.name}{e === suggested && ' (suggested)'}</option>
                 ))}
               </select>
             )}

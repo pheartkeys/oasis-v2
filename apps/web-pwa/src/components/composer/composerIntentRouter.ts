@@ -1,5 +1,6 @@
 import {
   AXIS_META,
+  cardFacts,
   describeCards,
   PUBLIC_CHANNELS,
   type ActiveBotId,
@@ -128,7 +129,7 @@ function cardsInView(attached: readonly EmbeddedCardTokenPayload[]): { cards: Nu
     let card = cards.find((c) => c.itemId === id);
     const item = card ? undefined : sp.items.find((i) => i.id === id);
     if (item) {
-      card = { n: Math.max(0, ...cards.map((c) => c.n)) + 1, itemId: id, title: item.title, price: item.price, reason: null };
+      card = { n: Math.max(0, ...cards.map((c) => c.n)) + 1, itemId: id, title: item.title, price: item.price, reason: null, ...cardFacts(item) };
       cards.push(card);
     }
     if (card) askingAbout.push(`#${card.n}`);
@@ -172,7 +173,7 @@ function buildGovernanceReq(
     activeBot,
     userInput,
     commandSource: more.commandSource,
-    hudSummary: { ...more.hudSummary, xAxis: sp.xAxis, yAxis: sp.yAxis, lodStage: sp.lodStage, totalItems: sp.items.length },
+    hudSummary: { ...more.hudSummary, xAxis: sp.xAxis, yAxis: sp.yAxis },
   };
 }
 

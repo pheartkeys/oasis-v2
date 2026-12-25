@@ -87,8 +87,10 @@ export function resolveChoices(
   const out = {} as Record<CommandKind, ResolvedChoice>;
   for (const kind of COMMAND_KINDS) {
     const pick = saved[kind];
-    if (pick && usable(pick)) out[kind] = { choice: pick, source: 'chosen' };
-    else out[kind] = { choice: suggested[kind], source: pick ? 'unavailable' : 'suggested' };
+    const own = pick && usable(pick) ? pick : null;
+    const choice = own ?? suggested[kind];
+    // With the kind, a prompt and the session opened ahead of it get the same thinking level.
+    out[kind] = { choice: choice && { ...choice, kind }, source: own ? 'chosen' : pick ? 'unavailable' : 'suggested' };
   }
   return out;
 }

@@ -19,7 +19,6 @@ vi.mock('../../apps/web-pwa/src/state/mosaicAttention', () => ({
 beforeEach(resetFlight);
 
 const highlighted = () => useGovernanceUiStore.getState().guideHighlightedIds;
-const modeNow = () => useGovernanceUiStore.getState().agentExecutionMode;
 /** Asks, lets the model stream `chunks`, then ends its reply. */
 async function answer(text: string, { chunks = [] as string[], ok = true } = {}) {
   const done = ask('help me pick one of these');
@@ -114,16 +113,14 @@ describe('undo takes back what the model did, and only that', () => {
     expect(reply()).toMatchObject({ did: [], offers: [] });
   });
 
-  it('puts back the mode, the open card, the comparison and the side panel', async () => {
+  it('puts back the open card, the comparison and the side panel', async () => {
     mode('drive');
     sp().setSidePanel(null);
     sp().openCompareOverlay([cards[2].itemId, cards[3].itemId]);
     const { tripSegments } = sp();
-    await answer('compare #1 #2\npin #1\nmode preview\nopen #3\n{"shortReply":"Here."}');
-    expect(modeNow()).toBe('dry_run');
+    await answer('compare #1 #2\npin #1\nopen #3\n{"shortReply":"Here."}');
     expect(reply().did).toHaveLength(3);
     undoFlight();
-    expect(modeNow()).toBe('drive');
     expect(sp()).toMatchObject({ compareOverlayOpen: true, compareItemIds: [cards[2].itemId, cards[3].itemId], sidePanel: null, tripSegments });
   });
 
@@ -141,7 +138,7 @@ describe('undo takes back what the model did, and only that', () => {
   it('counts only real changes', async () => {
     mode('drive');
     sp().updateFilters({ onlyRefundable: true });
-    await answer('filter refundable on\naxis x price\nmode do\n{"shortReply":"Already so.","mosaicPriorities":[{"ref":"#99","urgency":1,"reason":"x"}]}');
+    await answer('filter refundable on\naxis x price\n{"shortReply":"Already so.","mosaicPriorities":[{"ref":"#99","urgency":1,"reason":"x"}]}');
     expect(setMosaicPriorities).toHaveBeenCalled();
     expect(reply().did).toEqual([]);
   });
@@ -172,14 +169,14 @@ describe('labels hide nothing', () => {
 describe('words are only left out when they are commands', () => {
   it('keeps sentences that start like one, and what follows a code block', () => {
     const lines = ['next to the beach is Casa Azul', 'home to the best tacos', 'open to all guests', 'stop by the market', 'filter coffee is free'];
-    expect(visibleReply(`${lines.join('\n')}\n`)).toBe(lines.join('\n'));
-    expect(visibleReply('Try these:\n```\nDay 1: beach\nopen #2\n```\nThat leaves Sunday free.\n')).toBe('Try these:\nDay 1: beach\nThat leaves Sunday free.');
-    expect(visibleReply('Two fit.\n```json\n{\n "shortReply": "Short."\n}\n```\nHope that helps.\n')).toBe('Two fit.\nHope that helps.');
+    expect(visibleReply(`${lines.join('\n')}\n`, true)).toBe(lines.join('\n'));
+    expect(visibleReply('Try these:\n```\nDay 1: beach\nopen #2\n```\nThat leaves Sunday free.\n', true)).toBe('Try these:\nDay 1: beach\nThat leaves Sunday free.');
+    expect(visibleReply('Two fit.\n```json\n{\n "mosaicPriorities": []\n}\n```\nHope that helps.\n', true)).toBe('Two fit.\nHope that helps.');
   });
 
   it('still hides commands Oasis would refuse', () => {
     const lines = ['open 3', 'filter wifi on', 'axis x cheapness', 'mode turbo', 'ask_group 3', '> dismiss #2', '- next', 'search "x', 'undo.'];
-    for (const line of lines) expect(visibleReply(`${line}\nOK then.\n`), line).toBe('OK then.');
+    for (const line of lines) expect(visibleReply(`${line}\nOK then.\n`, true), line).toBe('OK then.');
   });
 
   it('a quoted command is a quotation', async () => {

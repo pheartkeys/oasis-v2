@@ -3,13 +3,14 @@ import {
   type CommandKind,
   type CommandModelAssignments,
   type CommandModelChoice,
+  type SubscriptionEffort,
   type SubscriptionInfo,
   type SubscriptionModel,
 } from './subscriptions';
 
 /** Words that mark a model as right for each kind of command, best first. */
 const SUGGESTION_WORDS: Record<CommandKind, readonly string[]> = {
-  voice: ['flash', 'luna', 'haiku', 'mini', 'fast', 'neon'],
+  voice: ['flash', 'hydrogen', 'luna', 'haiku', 'mini', 'fast', 'neon'],
   utility: ['neon', 'sonnet', 'sol', 'opus'],
   reasoning: ['astra', 'fable', 'carbon', 'opus'],
 };
@@ -34,6 +35,19 @@ function newestFirst(a: number[], b: number[]): number {
     if (diff !== 0) return diff;
   }
   return 0;
+}
+
+/** Thinking levels from least to most. Every provider lists its own in its own order, some with the highest first. */
+const LEVELS = ['none', 'off', 'minimal', 'low', 'medium', 'high', 'xhigh', 'extra', 'max', 'ultra'];
+const levelOf = (e: SubscriptionEffort): number => Math.max(...[...words(e.id), ...words(e.name)].map((w) => LEVELS.indexOf(w)), -1);
+
+/**
+ * How hard a model thinks when the person picked no level: as little as it can for quick answers, "medium" for deep
+ * thinking. `null` leaves it to the provider.
+ */
+export function suggestedEffort(kind: CommandKind, efforts: readonly SubscriptionEffort[]): SubscriptionEffort | null {
+  if (kind === 'reasoning') return efforts.find((e) => levelOf(e) === LEVELS.indexOf('medium')) ?? null;
+  return efforts.filter((e) => levelOf(e) >= 0).sort((a, b) => levelOf(a) - levelOf(b))[0] ?? null;
 }
 
 /** A sensible model for each kind of command from what the person has connected. `null` when nothing is ready. */

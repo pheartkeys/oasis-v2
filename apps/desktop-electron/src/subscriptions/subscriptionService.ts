@@ -11,7 +11,7 @@ import {
   type SubscriptionPromptResult,
 } from '@oasis/shared';
 import type { CliCommandRunner } from '../ai/providerDrivers';
-import { AcpError, isJson, shorten, STOPPED, type Json } from './acpClient';
+import { AcpError, isJson, shorten, STOPPED, TOO_SLOW, type Json } from './acpClient';
 import { AgentPool, isSignedOut, messageOf, type Limit, type Session } from './agentPool';
 import { downloadConnector } from './connectorDownload';
 import { stopAllGroups } from './processGroups';
@@ -144,6 +144,7 @@ export class SubscriptionService {
     let text = '';
     let notice = '';
     let firstTokenMs: number | null = null;
+    let failed: SubscriptionPromptResult['failed'];
     const result = (stopReason: string | null, error?: string): SubscriptionPromptResult => ({
       ok: !error,
       text,
@@ -152,6 +153,7 @@ export class SubscriptionService {
       firstTokenMs,
       totalMs: Date.now() - startedAt,
       ...(error ? { error } : {}),
+      ...(failed ? { failed } : {}),
     });
     if (this.running.get(id)?.connecting) return result(null, `Still connecting to ${name}. Try again in a moment.`);
     if (!this.connected.has(id)) return result(null, `Connect ${name} first.`);
@@ -168,13 +170,17 @@ export class SubscriptionService {
     stopped.catch(() => undefined);
     this.turns.set(requestId, stop);
     const limit = Math.min(req.timeoutMs ?? DEFAULT_TURN_MS, MAX_TURN_MS);
-    const timer = setTimeout(() => stop(new AcpError(`${name} took too long to answer.`)), limit);
+    const timer = setTimeout(() => {
+      failed = 'slow';
+      stop(new AcpError(`${name} took too long to answer.`));
+    }, limit);
 
     const onUpdate = (update: Json): void => {
       if (halted) return;
       const { sessionUpdate, content } = update;
       if (sessionUpdate === 'tool_call' || (sessionUpdate === 'tool_call_update' && update.kind)) {
         if (HARMLESS_TOOLS.includes(update.kind)) return;
+        failed = 'tool';
         stop(new AcpError(`${name} tried to use a tool on this computer, so Oasis stopped it.`));
       }
       if (sessionUpdate !== 'agent_message_chunk' || !isJson(content) || typeof content.text !== 'string') return;
@@ -211,6 +217,7 @@ export class SubscriptionService {
     } catch (err) {
       if (session && turn) this.pool.cancelTurn(session, turn);
       else if (halted) void this.pool.keep(choice, opening); // It may still open, for the next prompt.
+      if (messageOf(err) === TOO_SLOW) failed = 'slow';
       if (!isSignedOut(err)) return result(null, messageOf(err));
       if (this.generations.get(id) === generation) {
         this.pool.stopSubscription(id);

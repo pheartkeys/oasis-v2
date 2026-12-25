@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { SUBSCRIPTION_META, type CommandModelChoice, type SubscriptionId } from '@oasis/shared';
+import { SUBSCRIPTION_META, suggestedEffort, type CommandModelChoice, type SubscriptionId } from '@oasis/shared';
 import { AcpClient, AcpError, asList, isJson, STOPPED, TOO_SLOW, type Json } from './acpClient';
 import { findProgram, programEnv, PROGRAMS } from './programs';
 import { readModels, readOption, strictestMode } from './sessionReply';
@@ -11,7 +11,8 @@ const SIGNED_OUT = -32000;
 
 export const isSignedOut = (err: unknown): boolean => err instanceof AcpError && err.code === SIGNED_OUT;
 export const messageOf = (err: unknown): string => (err instanceof AcpError ? err.message : 'Something went wrong.');
-const keyOf = (c: CommandModelChoice): string => JSON.stringify([c.subscription, c.modelId, c.effort]);
+/** Voice and everyday think equally hard, so they can use each other's session. */
+const keyOf = (c: CommandModelChoice): string => JSON.stringify([c.subscription, c.modelId, c.effort, c.kind && c.kind === 'reasoning']);
 
 /** One running provider program. */
 export interface Agent {
@@ -215,10 +216,11 @@ export class AgentPool {
         if (models.configId === null) await set('session/set_model', { modelId });
         else await set('session/set_config_option', { configId: models.configId, value: modelId });
       }
-      // A model without the chosen effort just answers at its own pace.
       const effort = readOption(reply.configOptions, 'thought_level');
-      if (choice.effort && effort?.current !== choice.effort && effort?.values.some((e) => e.id === choice.effort)) {
-        await set('session/set_config_option', { configId: effort.configId, value: choice.effort });
+      const picked = effort?.values.find((e) => e.id === choice.effort);
+      const level = picked ?? (choice.kind && effort && suggestedEffort(choice.kind, effort.values));
+      if (effort && level && effort.current !== level.id) {
+        await set('session/set_config_option', { configId: effort.configId, value: level.id });
       }
       agent.chosen = keyOf(choice);
     } catch (err) {

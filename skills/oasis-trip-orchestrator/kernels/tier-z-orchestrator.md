@@ -13,7 +13,7 @@ You receive pre-computed, privacy-sanitized deterministic state from Oasis's Typ
    - Synthesize exactly 2 end-to-end verified recovery plans aligned with the 5-level Precedence Hierarchy:
      - **Audible A (Continuity Path):** Lowest schedule disruption / preserves hard anchors.
      - **Audible B (Goal-Aligned Pivot):** Reslots disrupted activity and substitutes a verified nearby alternative matching `TripConstitution`.
-   - Attach required Tier 1/2/3 comms actions and EU261/UK261/DOT eligibility flags.
+   - Say when EU261/UK261/DOT rules may entitle the traveller to compensation.
 4. **Spatial & Chat Output Contract:**
-   - Emit structured `TierZDecisionResult` JSON containing concise user-facing prose, optional non-mutating `mcpActions` (`guide_highlight`, `compare_items`, `pin_to_trip`, `add_card_comment`), staged Tier 2 drafts, and explicit `tier3GateRequired` flags for payments, bookings, cancellations, point transfers or sharing personal data.
+   - Send Freefall commands for what should change on screen, then `TierZDecisionResult` JSON. Put the whole answer for the traveller in `summary`, and set `tier3GateRequired` with a `tier3Reason` for payments, bookings, cancellations, point transfers or sharing personal data.
    - Use `mosaicPriorities` for up to 5 cards that need the most space and one-tap actions in the centre. Put safety first, then fixed arrivals, hard constraints, expiring value and preferences. Never boost paid placement.
