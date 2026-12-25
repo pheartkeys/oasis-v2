@@ -88,7 +88,7 @@ for (const [width, height] of [[390, 844], [844, 390], [1440, 900]]) {
 }
 
 test('right after a launch a question waits for ChatGPT to start, says so, and Stop ends the wait', async ({ page }) => {
-  await installFakeSubscriptions(page, [fakeInfo('chatgpt', 'ready', ['gpt-6.3-astra'])], { starting: true, slow: { chatgpt: 5000 } });
+  await installFakeSubscriptions(page, [fakeInfo('chatgpt', 'ready', ['gpt-6.3-astra'])], { starting: true, held: true });
   await page.goto('/');
   await expect(page.locator('[data-testid="spatial-world"] > [data-item-id]').first()).toBeVisible();
   const box = page.getByTestId('composer-input');
@@ -101,6 +101,7 @@ test('right after a launch a question waits for ChatGPT to start, says so, and S
   await box.fill('and which one is cheapest?');
   await box.press('Enter');
   await expect(pill).toHaveText('Starting ChatGPT …');
+  await page.evaluate(() => (window as unknown as { __fakeSubscriptionRelease: () => void }).__fakeSubscriptionRelease());
   await expect(pill).toContainText('Hello from gpt-6.3-astra.');
   await expect(page.getByTestId('reply-source')).toHaveText('gpt-6.3-astra');
   await expect(pill.getByRole('button', { name: /Connect your own AI/ })).toHaveCount(0);
