@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { afterEach, beforeEach } from 'vitest';
+import { afterEach, beforeEach, vi } from 'vitest';
 import type { SubscriptionId, SubscriptionInfo, SubscriptionPromptResult } from '@oasis/shared';
 import { registerSubscriptionsIpcHandlers } from '../../apps/desktop-electron/src/subscriptions/subscriptionsIpcHandlers';
 
@@ -110,11 +110,13 @@ export function useSubscriptions(): void {
     chunks = [];
     page = new FakePage();
     fs.mkdirSync(binDir);
+    vi.stubEnv('HOME', path.join(root, 'home')); // Never the person's own settings.
     register();
   });
   afterEach(async () => {
     registration.dispose();
     await until(() => !pids().some(alive));
     fs.rmSync(root, { recursive: true, force: true });
+    vi.unstubAllEnvs();
   });
 }

@@ -82,12 +82,16 @@ describe('the whole request', () => {
     expect(system.length).toBeLessThan(4500);
   });
 
-  it('asks deep thinking for nothing that is thrown away, and keeps the approval rules', async () => {
+  it('asks deep thinking for nothing that is thrown away or made up, and keeps the approval rules', async () => {
     await onScreen();
     const system = await systemFor(HARD);
     expect(system).not.toMatch(/recommendations|mcpActions|stagedCommsDrafts/);
     expect(system).toMatch(/"required":\[[^\]]*"tier3GateRequired"/);
     expect(system).toContain('"tier3Reason"');
+    expect(system).toMatch(/Never state a budget, limit, date, points balance or availability that isn't given below or in the question; say what is missing instead\./);
+    // Nothing that sounds as if there were a limit when none was given.
+    expect(system).not.toMatch(/under budget|Enforce anonymous/);
+    expect(system).toMatch(/if a room rule is given, reference ONLY that/);
   });
 });
 
@@ -166,6 +170,22 @@ describe('real replies', () => {
     expect(useGovernanceUiStore.getState().guideHighlightedIds).toHaveLength(2);
     await answerTo(`say "Here is a plan."\n{\n  "summary": "Split it evenly.",\n  "recommendations": [{"summary": "Not this one."}],\n  "confidence": 0.9\n}`, HARD);
     expect(reply().text).toBe('Split it evenly.');
+  });
+
+  it('an empty or missing answer never brings back the notes: a spoken line, or the usual words', async () => {
+    for (const closing of ['{"shortReply":""}', '{"shortReply":" ","confidence":0.9}', '{"shortReply":null}', '```json\n{\n  "confidence": 0.9\n}\n```']) {
+      await answerTo(`My private notes.\n${closing}\nMore notes.`);
+      expect(reply(), closing).toMatchObject({ text: 'I didn’t change anything.', model: 'Gemini 3.8 Flash' });
+      await answerTo(`My private notes.\nsay "Two fit."\n${closing}`);
+      expect(reply().text, closing).toBe('Two fit.');
+      await answerTo(`My private notes.\nhighlight #2\n${closing}`);
+      expect(reply().text, closing).toBe('I’ve pointed out the ones that fit.');
+    }
+    await answerTo('My private notes.\n{"summary":""}', HARD);
+    expect(reply()).toMatchObject({ model: null, note: 'I couldn’t read your model’s reply.' });
+    expect(reply().text).not.toContain('notes');
+    // Cut off, so there may have been an answer: the words that did arrive.
+    expect(visibleReply('Card two is quieter.\n{"shortReply":"', true)).toBe('Card two is quieter.');
   });
 
   it('a reply without JSON is shown as its words once it is whole, or as far as it got', async () => {

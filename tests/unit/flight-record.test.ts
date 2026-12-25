@@ -171,7 +171,7 @@ describe('words are only left out when they are commands', () => {
     const lines = ['next to the beach is Casa Azul', 'home to the best tacos', 'open to all guests', 'stop by the market', 'filter coffee is free'];
     expect(visibleReply(`${lines.join('\n')}\n`, true)).toBe(lines.join('\n'));
     expect(visibleReply('Try these:\n```\nDay 1: beach\nopen #2\n```\nThat leaves Sunday free.\n', true)).toBe('Try these:\nDay 1: beach\nThat leaves Sunday free.');
-    expect(visibleReply('Two fit.\n```json\n{\n "mosaicPriorities": []\n}\n```\nHope that helps.\n', true)).toBe('Two fit.\nHope that helps.');
+    expect(visibleReply('Two fit.\n```\n#2 and #3\n```\nHope that helps.\n', true)).toBe('Two fit.\n#2 and #3\nHope that helps.');
   });
 
   it('still hides commands Oasis would refuse', () => {

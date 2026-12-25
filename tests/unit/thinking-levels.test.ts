@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { suggestAssignments, suggestedEffort, type SubscriptionId, type SubscriptionInfo } from '@oasis/shared';
-import { call, connect, install, log, prompt, registration, sent, until, useSubscriptions } from '../fixtures/subscriptionsHarness';
+import { call, connect, install, log, prompt, registration, sent, starts, until, useSubscriptions } from '../fixtures/subscriptionsHarness';
 
 useSubscriptions();
 
@@ -47,6 +47,26 @@ describe('the thinking level when the person picked none', () => {
     await prompt('hello', smart({ kind: 'reasoning' }));
     expect(sent('session/prompt').at(-1)!.params!.sessionId).not.toBe('s3');
     expect(levels()).toEqual(['low', 'medium']);
+  });
+
+  it('goes back to the provider\'s own for deep thinking without a "medium", also after a quick question or a restart', async () => {
+    install('cursor-agent', { sharedModel: true, levels: ['low', 'high'] });
+    await connect('cursor');
+    const askAs = async (kind: string) => expect((await prompt('hello', { choice: { subscription: 'cursor', modelId: 'smart', kind } })).ok).toBe(true);
+    for (const kind of ['utility', 'reasoning', 'voice', 'reasoning', 'utility']) await askAs(kind);
+    registration.service.pool.stopSubscription('cursor');
+    await askAs('reasoning');
+    expect(starts()).toHaveLength(2);
+    expect(levels()).toEqual(['low', 'high', 'low', 'high', 'low', 'high']);
+  });
+
+  it('is not the last quick question\'s for another model either, where one level counts for all of them', async () => {
+    install('cursor-agent', { sharedModel: true, allLevels: true, levels: ['low', 'high'] });
+    await connect('cursor');
+    for (const [modelId, kind] of [['tiny', 'utility'], ['smart', 'reasoning'], ['tiny', 'voice'], ['smart', 'reasoning']]) {
+      expect((await prompt('hello', { choice: { subscription: 'cursor', modelId, kind } })).ok).toBe(true);
+    }
+    expect(levels()).toEqual(['low', 'high', 'low', 'high']);
   });
 
   it('refuses a kind it does not know', async () => {

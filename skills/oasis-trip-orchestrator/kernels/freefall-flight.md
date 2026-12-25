@@ -10,5 +10,5 @@ shortlist #3       compare #1 #3      pin #3                  dismiss #4        
 axis x price       axis y rating      filter refundable on    filter step_free off
 filter pets on     filter fast_wifi on   filter max_price 400   clear_filters
 search "quiet beach"   zoom in   zoom out   pan left|right|up|down   next   previous   home
-undo    stop    say "Two are under budget."    done "Sorted by price."
+undo    stop    say "Two have a pool."         done "Sorted by price."
 ```

@@ -20,25 +20,28 @@ const couldBeCommand = (line: string) => {
   return /^(?:[a-z_]*|[`~]{1,2})$/.test(line) || (VERBS.has(words[0]) && words.length <= 3);
 };
 
-/** The closing JSON's own words, and the line after it. While it is still arriving, all the rest is JSON. */
-function readJson(lines: readonly string[], start: number): { words: string; next: number } {
+/**
+ * The closing JSON's own words, the line after it, and whether it is whole. While it is still arriving, all the rest
+ * is JSON.
+ */
+function readJson(lines: readonly string[], start: number): { words: string; next: number; whole: boolean } {
   for (let end = start + 1; end <= lines.length; end += 1) {
     if (!lines[end - 1].trimEnd().endsWith('}')) continue;
     try {
       const { shortReply, summary } = JSON.parse(lines.slice(start, end).join('\n')) as Record<string, unknown>;
-      return { words: [shortReply, summary].find((w) => typeof w === 'string' && w.trim()) as string ?? '', next: end };
+      return { words: [shortReply, summary].find((w) => typeof w === 'string' && w.trim()) as string ?? '', next: end, whole: true };
     } catch {
       /* not the end of it yet */
     }
   }
   const words = JSON_WORDS.exec(lines.slice(start).join(' '))?.[1];
-  return { words: words ? (JSON.parse(`"${words.replace(/[\u0000-\u001f]/g, ' ')}"`) as string) : '', next: lines.length };
+  return { words: words ? (JSON.parse(`"${words.replace(/[\u0000-\u001f]/g, ' ')}"`) as string) : '', next: lines.length, whole: false };
 }
 
 /**
  * What a person may see of a reply: words only, never commands, half a command or JSON. The answer is what the
  * closing JSON says. Loose words before it can be a model's notes to itself, so they wait until the reply has ended
- * and only count when there is no such answer.
+ * and only count when there is no whole JSON, not even one without an answer in it.
  */
 export function visibleReply(text: string, ended = false): string {
   const lines = text.split(/\r\n?|\n/).flatMap((line) => {
@@ -48,11 +51,13 @@ export function visibleReply(text: string, ended = false): string {
   const prose: string[] = [];
   let spoken = '';
   let json = '';
+  let sawJson = false;
   for (let i = 0; i < lines.length; i += 1) {
     const trimmed = lines[i].trim();
     if (trimmed.startsWith('{')) {
-      const { words, next } = readJson(lines, i);
+      const { words, next, whole } = readJson(lines, i);
       json = words || json;
+      sawJson ||= whole;
       i = next - 1;
       continue;
     }
@@ -63,5 +68,5 @@ export function visibleReply(text: string, ended = false): string {
     else if (bare && (COMMAND.test(bare) || (i === lines.length - 1 && couldBeCommand(bare)))) continue;
     else prose.push(trimmed);
   }
-  return (ended ? json || prose.join('\n').trim() || spoken : spoken || json).trim();
+  return (ended ? json || (!sawJson && prose.join('\n').trim()) || spoken : spoken || json).trim();
 }

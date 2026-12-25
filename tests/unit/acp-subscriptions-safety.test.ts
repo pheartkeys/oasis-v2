@@ -33,7 +33,7 @@ describe('what a program gets to see', () => {
     vi.stubEnv('https_proxy', 'http://proxy.test:1');
     vi.stubEnv('LC_ALL', 'C');
     const kept = ['HOME', 'PATH', 'https_proxy', 'LC_ALL'];
-    const allowed = /^(HOME|USER|LOGNAME|SHELL|PATH|TMPDIR|LANG|LC_\w+|TERM|__CF_USER_TEXT_ENCODING|NODE_EXTRA_CA_CERTS|(https?|all|no)_proxy|(HTTPS?|ALL|NO)_PROXY|PWD|OLDPWD|SHLVL|_|FAKE_ACP|CODEX_PATH)$/;
+    const allowed = /^(HOME|USER|LOGNAME|SHELL|PATH|TMPDIR|LANG|LC_\w+|TERM|__CF_USER_TEXT_ENCODING|NODE_EXTRA_CA_CERTS|(https?|all|no)_proxy|(HTTPS?|ALL|NO)_PROXY|PWD|OLDPWD|SHLVL|_|FAKE_ACP|CODEX_PATH|CODEX_CONFIG)$/;
     const check = (names: string[]) => {
       expect(names).toEqual(expect.arrayContaining(kept));
       expect(names.filter((n) => !allowed.test(n))).toEqual([]);
@@ -278,7 +278,7 @@ describe('one slow or busy provider', () => {
   it("lets one Cursor request at a time choose the model, and keeps its settings apart from the person's own", async () => {
     install('cursor-agent', { sharedModel: true });
     await connect('cursor');
-    expect(starts()[0].settings).toBe(path.join(userDataDir, 'acp-settings', 'cursor'));
+    expect(path.dirname(path.dirname(starts()[0].settings))).toBe(path.join(userDataDir, 'acp-workspace'));
     expect(fs.statSync(starts()[0].settings).mode & 0o777).toBe(0o700);
     await call('prewarm', cursor('smart', 'low'));
     const answers = await Promise.all([
