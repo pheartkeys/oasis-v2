@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { _electron as electron, expect, test } from '@playwright/test';
-import { openPanelTab, openTools } from './e2ePanel';
+import { openPanelTab, worldAtRest, openTools } from './e2ePanel';
 import { runLayer10MarketplaceAndStudioE2e } from './e2eMarketplaceChecks';
 import { runLayer11LandingAndOnboardingE2e } from './e2eLandingOnboardingChecks';
 
@@ -95,6 +95,7 @@ test.describe('Oasis v2.0 — Desktop Web, Mobile PWA Offline & Electron E2E Flo
     await expect(page.getByTestId('director-hud-bar')).toBeHidden();
 
     // 6. Tactile click-card -> LOD 3 -> LOD 4 -> X / Esc exact pre-click camera return + Hold 5-way gestures
+    await worldAtRest(page); // The view still glides after the demo closes.
     const centerCardId = await page.evaluate(() => {
       const cards = Array.from(document.querySelectorAll('[data-testid="spatial-world"] > [data-item-id]')) as HTMLElement[];
       const pick = cards.find((el) => { // Its middle is in view and can be clicked. Zoomed in, a big card no longer fits whole.
@@ -120,7 +121,7 @@ test.describe('Oasis v2.0 — Desktop Web, Mobile PWA Offline & Electron E2E Flo
     await page.getByRole('button', { name: 'Close inspection deck' }).click();
     await expect(page.getByTestId('lod4-deck')).toBeHidden();
     await expect(page.getByTestId('lod3-workbench')).toBeHidden();
-    await page.waitForTimeout(340);
+    await worldAtRest(page);
     const afterReturnCam = await readWorldTransform();
     expect(afterReturnCam).not.toBeNull();
     expect(beforeClickCam).not.toBeNull();
@@ -128,7 +129,6 @@ test.describe('Oasis v2.0 — Desktop Web, Mobile PWA Offline & Electron E2E Flo
     expect(Math.abs(afterReturnCam!.y - beforeClickCam!.y)).toBeLessThan(1.5);
     expect(Math.abs(afterReturnCam!.deltaScale - beforeClickCam!.deltaScale)).toBeLessThan(0.01);
     expect(await page.getByTestId('lod-badge').innerText()).toBe(beforeLod);
-
     // Hold (>= 180ms) + Swipe Right -> Shortlist (1) pill & ShortlistDrawer
     const box = await targetCard.boundingBox();
     expect(box).not.toBeNull();

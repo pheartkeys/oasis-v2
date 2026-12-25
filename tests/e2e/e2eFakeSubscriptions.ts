@@ -27,6 +27,8 @@ export interface FakeSubscriptionsOptions {
   slow?: Partial<Record<SubscriptionId, number>>;
   /** Answer as the Mac app does right after launch: placeholder rows until each one's own `refresh` has looked. */
   starting?: boolean;
+  /** A `refresh` then ends only once the test calls `window.__fakeSubscriptionRelease()`. */
+  held?: boolean;
   /** How long a test prompt takes, in ms (default 250). */
   promptMs?: number;
   /** What a model answers, piece by piece, instead of the short hello. */
@@ -36,10 +38,12 @@ export interface FakeSubscriptionsOptions {
 /** Stands in for the Mac app: puts a pretend `window.oasisDesktop.subscriptions` on the page before it loads. */
 export async function installFakeSubscriptions(page: Page, infos: SubscriptionInfo[], options: FakeSubscriptionsOptions = {}): Promise<void> {
   await page.addInitScript(
-    ({ infos, catalog, failing, slow, promptMs, starting, stream }) => {
+    ({ infos, catalog, failing, slow, promptMs, starting, held, stream }) => {
       const looked = new Set<SubscriptionId>();
       const state = new Map(infos.map((i) => [i.id, i]));
       const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+      let release = () => {};
+      const released = new Promise<void>((r) => (release = r));
       const change = (patch: (id: SubscriptionId) => Partial<SubscriptionInfo>) => async (id: SubscriptionId) => {
         await wait(slow[id] ?? 250);
         if (failing.includes(id)) throw new Error('pretend failure with /Users/someone/secret-path');
@@ -53,6 +57,7 @@ export async function installFakeSubscriptions(page: Page, infos: SubscriptionIn
       const listeners = new Set<(event: { requestId: string; text: string }) => void>();
       Object.assign(window, {
         __fakeSubscriptionCalls: calls,
+        __fakeSubscriptionRelease: release,
         __fakeSubscriptionPrompts: prompts,
         oasisDesktop: {
           subscriptions: {
@@ -63,7 +68,7 @@ export async function installFakeSubscriptions(page: Page, infos: SubscriptionIn
                   : { id: i.id, connected: i.connected, status: 'available', models: [], defaultModelId: null, detail: `Looking for ${i.id} on this computer.`, checkedAt: 0 },
               ),
             refresh: async (id: SubscriptionId) => {
-              await wait(slow[id] ?? 250);
+              await (held ? released : wait(slow[id] ?? 250));
               looked.add(id);
               const now = state.get(id)!;
               // Connected with no models yet means it was still loading: this is where its models arrive.
@@ -99,6 +104,6 @@ export async function installFakeSubscriptions(page: Page, infos: SubscriptionIn
         },
       });
     },
-    { infos, catalog: options.catalog ?? {}, failing: options.failing ?? [], slow: options.slow ?? {}, promptMs: options.promptMs ?? 250, starting: options.starting ?? false, stream: options.stream },
+    { infos, catalog: options.catalog ?? {}, failing: options.failing ?? [], slow: options.slow ?? {}, promptMs: options.promptMs ?? 250, starting: options.starting ?? false, held: options.held ?? false, stream: options.stream },
   );
 }
