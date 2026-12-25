@@ -39,8 +39,8 @@ export const ConnectorsBotsTab = React.memo(function ConnectorsBotsTab() {
   return (
     <div data-testid="connectors-bots-tab" className="space-y-4">
       {/* Register Custom Bot Form */}
-      <form onSubmit={handleRegister} className="rounded-xl bg-black/45 border border-white/12 p-3.5 space-y-2.5">
-        <div className="text-[11px] font-semibold text-white">Register Custom @Bot</div>
+      <form onSubmit={handleRegister} className="rounded-xl bg-surface border border-line p-3.5 space-y-2.5">
+        <div className="text-[12px] font-semibold text-ink">Register Custom @Bot</div>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
           <input
             type="text"
@@ -49,7 +49,7 @@ export const ConnectorsBotsTab = React.memo(function ConnectorsBotsTab() {
             value={name}
             onChange={(e) => setName(e.target.value)}
             placeholder="Bot name (e.g. Dining Sommelier)"
-            className="rounded-xl bg-[#090A0F] border border-white/12 px-2.5 py-1.5 text-[11.5px] text-white placeholder:text-zinc-500 outline-none focus:border-amber-400/60"
+            className="rounded-xl bg-surface border border-line px-2.5 py-1.5 text-[13px] text-ink placeholder:text-muted outline-none focus:border-ink"
           />
           <input
             type="text"
@@ -58,7 +58,7 @@ export const ConnectorsBotsTab = React.memo(function ConnectorsBotsTab() {
             value={handle}
             onChange={(e) => setHandle(e.target.value)}
             placeholder="@handle (e.g. @sommelier)"
-            className="rounded-xl bg-[#090A0F] border border-white/12 px-2.5 py-1.5 font-mono-tabular text-[11.5px] text-amber-200 placeholder:text-zinc-500 outline-none"
+            className="rounded-xl bg-surface border border-line px-2.5 py-1.5 font-mono-tabular text-[13px] text-ink placeholder:text-muted outline-none"
           />
         </div>
 
@@ -67,7 +67,7 @@ export const ConnectorsBotsTab = React.memo(function ConnectorsBotsTab() {
             data-testid="bot-scope-select"
             value={channelScope}
             onChange={(e) => setChannelScope(e.target.value as BotChannelScope)}
-            className="rounded-xl bg-[#090A0F] border border-white/12 px-2.5 py-1.5 text-[11.5px] text-zinc-200 outline-none"
+            className="rounded-xl bg-surface border border-line px-2.5 py-1.5 text-[13px] text-ink outline-none"
           >
             <option value="public_thread">Channel: Public Thread</option>
             <option value="pairwise_dm">Channel: Pairwise DM</option>
@@ -79,7 +79,7 @@ export const ConnectorsBotsTab = React.memo(function ConnectorsBotsTab() {
             data-testid="bot-tier-select"
             value={tierCap}
             onChange={(e) => setTierCap(e.target.value as GovernanceTierLabel)}
-            className="rounded-xl bg-[#090A0F] border border-white/12 px-2.5 py-1.5 text-[11.5px] text-sky-200 outline-none"
+            className="rounded-xl bg-surface border border-line px-2.5 py-1.5 text-[13px] text-sky-800 outline-none"
           >
             <option value="Tier X">Cap: Tier X (Untrusted Extraction)</option>
             <option value="Tier Y">Cap: Tier Y (Fast Spatial Steer)</option>
@@ -93,11 +93,11 @@ export const ConnectorsBotsTab = React.memo(function ConnectorsBotsTab() {
           value={brief}
           onChange={(e) => setBrief(e.target.value)}
           placeholder="System brief (role, constraints, escalation rules)"
-          className="w-full rounded-xl bg-[#090A0F] border border-white/12 px-2.5 py-1.5 text-[11.5px] text-white placeholder:text-zinc-500 outline-none"
+          className="w-full rounded-xl bg-surface border border-line px-2.5 py-1.5 text-[13px] text-ink placeholder:text-muted outline-none"
         />
 
         {error && (
-          <div className="rounded-lg bg-rose-500/15 border border-rose-400/40 px-2.5 py-1.5 text-[11px] text-rose-200">
+          <div className="rounded-lg bg-rose-100 border border-rose-300 px-2.5 py-1.5 text-[12px] text-rose-800">
             {error}
           </div>
         )}
@@ -105,7 +105,7 @@ export const ConnectorsBotsTab = React.memo(function ConnectorsBotsTab() {
         <button
           type="submit"
           data-testid="bot-register-btn"
-          className="oasis-amber-btn inline-flex items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-[11.5px] cursor-pointer"
+          className="btn-primary inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[13px] cursor-pointer"
         >
           <Plus className="h-3.5 w-3.5" /> Register Custom Bot
         </button>
@@ -117,31 +117,31 @@ export const ConnectorsBotsTab = React.memo(function ConnectorsBotsTab() {
           <div
             key={bot.id}
             data-testid={`bot-card-${bot.id}`}
-            className="flex flex-wrap items-start justify-between gap-2 rounded-xl bg-white/[0.04] border border-white/10 px-3.5 py-2.5"
+            className="flex flex-wrap items-start justify-between gap-2 rounded-xl bg-sunk border border-line px-3.5 py-2.5"
           >
             <div className="min-w-0 flex-1 space-y-1">
               <div className="flex flex-wrap items-center gap-1.5">
-                <Bot className="h-3.5 w-3.5 text-amber-400 shrink-0" />
-                <span className="font-mono-tabular font-bold text-amber-300">{bot.handle}</span>
-                <span className="font-semibold text-white">{bot.name}</span>
-                <span className="rounded-full bg-sky-500/15 border border-sky-400/35 px-2 py-0.5 text-[9.5px] font-semibold text-sky-200">
+                <Bot className="h-3.5 w-3.5 text-ink-soft shrink-0" />
+                <span className="font-mono-tabular font-bold text-ink">{bot.handle}</span>
+                <span className="font-semibold text-ink">{bot.name}</span>
+                <span className="rounded-full bg-sky-100 border border-sky-300 px-2 py-0.5 text-[11px] font-semibold text-sky-800">
                   {bot.governanceTierCap}
                 </span>
                 {bot.isBuiltIn && (
-                  <span className="rounded-full bg-white/10 px-2 py-0.5 text-[9.5px] text-zinc-300">
+                  <span className="rounded-full bg-ink/[0.06] px-2 py-0.5 text-[11px] text-ink-soft">
                     Built-In
                   </span>
                 )}
                 {bot.muted && (
-                  <span className="rounded-full bg-rose-500/20 border border-rose-400/40 px-2 py-0.5 text-[9.5px] font-semibold text-rose-200">
+                  <span className="rounded-full bg-rose-100 border border-rose-300 px-2 py-0.5 text-[11px] font-semibold text-rose-800">
                     Paused
                   </span>
                 )}
               </div>
-              <p className="text-[11px] text-zinc-400 leading-snug">{bot.systemBrief}</p>
+              <p className="text-[12px] text-muted leading-snug">{bot.systemBrief}</p>
               <div className="flex flex-wrap gap-1">
                 {bot.channelScope.map((sc) => (
-                  <span key={sc} className="rounded-md bg-black/50 border border-white/10 px-1.5 py-0.5 font-mono-tabular text-[9.5px] text-zinc-400">
+                  <span key={sc} className="rounded-md bg-surface border border-line px-1.5 py-0.5 font-mono-tabular text-[11px] text-muted">
                     {sc}
                   </span>
                 ))}
@@ -153,9 +153,9 @@ export const ConnectorsBotsTab = React.memo(function ConnectorsBotsTab() {
                 type="button"
                 data-testid={`bot-mute-${bot.id}`}
                 onClick={() => toggleBotMuted(bot.id)}
-                className="inline-flex items-center gap-1 rounded-lg bg-white/10 hover:bg-white/15 border border-white/12 px-2.5 py-1 text-[10.5px] font-semibold text-zinc-200 cursor-pointer"
+                className="inline-flex items-center gap-1 rounded-full bg-ink/[0.06] hover:bg-ink/10 border border-line px-2.5 py-1 text-[12px] font-semibold text-ink cursor-pointer"
               >
-                {bot.muted ? <Play className="h-3 w-3 text-emerald-300" /> : <Pause className="h-3 w-3 text-amber-300" />}
+                {bot.muted ? <Play className="h-3 w-3 text-emerald-800" /> : <Pause className="h-3 w-3 text-ink" />}
                 {bot.muted ? 'Resume' : 'Mute'}
               </button>
               {!bot.isBuiltIn && (
@@ -164,7 +164,7 @@ export const ConnectorsBotsTab = React.memo(function ConnectorsBotsTab() {
                   data-testid={`bot-delete-${bot.id}`}
                   aria-label={`Delete ${bot.handle}`}
                   onClick={() => removeCustomBot(bot.id)}
-                  className="rounded-lg bg-white/[0.06] hover:bg-rose-500/20 p-1.5 text-zinc-400 hover:text-rose-200 cursor-pointer"
+                  className="rounded-full bg-sunk hover:bg-rose-100 p-1.5 text-muted hover:text-rose-800 cursor-pointer"
                 >
                   <Trash2 className="h-3.5 w-3.5" />
                 </button>

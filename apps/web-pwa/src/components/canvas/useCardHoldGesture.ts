@@ -180,7 +180,7 @@ export function executeCardGestureOutcome(
     if (nextTray.length === 1) {
       useSpatialStore.setState({ compareTrayIds: nextTray });
       useGestureStore.getState().triggerComparePillFlash();
-      sp.setToast('1/2 in Compare · Swipe another card left to compare');
+      sp.setToast('Pick one more card to compare');
     } else if (nextTray.length >= 2) {
       const cam = deps.physics ? { ...deps.physics.cameraRef.current } : { ...sp.camera };
       const committed = deps.physics ? deps.physics.committedScaleRef.current : sp.committedScale;

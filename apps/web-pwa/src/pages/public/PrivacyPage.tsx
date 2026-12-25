@@ -52,37 +52,37 @@ export const PrivacyPage = React.memo(function PrivacyPage() {
   return (
     <div
       data-testid="privacy-page"
-      className="h-screen w-screen overflow-y-auto oasis-scroll bg-[#090A0F] text-zinc-100"
+      className="h-screen w-screen overflow-y-auto oasis-scroll bg-ground text-ink"
     >
-      <header className="sticky top-0 z-20 border-b border-white/10 bg-[#090A0F]/85 backdrop-blur-xl">
+      <header className="sticky top-0 z-20 border-b border-line bg-surface backdrop-blur-xl">
         <div className="mx-auto max-w-5xl px-5 py-3 flex flex-wrap items-center justify-between gap-3">
           <button
             type="button"
             onClick={() => navigateRoute('landing')}
-            className="inline-flex items-center gap-1.5 rounded-full bg-white/[0.06] hover:bg-white/15 border border-white/12 px-3 py-1.5 text-[12px] text-zinc-200 cursor-pointer"
+            className="inline-flex items-center gap-1.5 rounded-full bg-sunk hover:bg-ink/10 border border-line px-3 py-1.5 text-[13px] text-ink cursor-pointer"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
             Back to Landing
           </button>
-          <nav className="flex flex-wrap items-center gap-2 text-[12px]">
+          <nav className="flex flex-wrap items-center gap-2 text-[13px]">
             <button
               type="button"
               onClick={() => navigateRoute('terms')}
-              className="rounded-full px-3 py-1.5 text-zinc-300 hover:bg-white/10 cursor-pointer"
+              className="rounded-full px-3 py-1.5 text-ink-soft hover:bg-ink/[0.06] cursor-pointer"
             >
               Terms
             </button>
             <button
               type="button"
               onClick={() => navigateRoute('consent')}
-              className="rounded-full px-3 py-1.5 text-zinc-300 hover:bg-white/10 cursor-pointer"
+              className="rounded-full px-3 py-1.5 text-ink-soft hover:bg-ink/[0.06] cursor-pointer"
             >
               Opt-In Consent Center
             </button>
             <button
               type="button"
               onClick={() => navigateRoute('app')}
-              className="rounded-full oasis-amber-btn px-3.5 py-1.5 text-[12px] cursor-pointer"
+              className="rounded-full btn-primary px-3.5 py-1.5 text-[13px] cursor-pointer"
             >
               Enter Canvas
             </button>
@@ -91,12 +91,12 @@ export const PrivacyPage = React.memo(function PrivacyPage() {
       </header>
 
       <div className="mx-auto max-w-5xl px-5 py-8 space-y-6">
-        <div className="oasis-glass rounded-[24px] p-6 space-y-2">
-          <div className="text-[10.5px] font-mono-tabular uppercase tracking-wider text-amber-300">
+        <div className="oasis-glass rounded-3xl p-6 space-y-2">
+          <div className="text-[12px] font-mono-tabular text-ink">
             Oasis v2 · Privacy Architecture · Policy 2026.12
           </div>
-          <h1 className="text-2xl font-bold text-white tracking-tight">Privacy Policy</h1>
-          <p className="text-[13px] text-zinc-400 max-w-2xl">
+          <h1 className="text-2xl font-bold text-ink tracking-tight">Privacy Policy</h1>
+          <p className="text-[14px] text-muted max-w-2xl">
             Built local-first so your travel plans, loyalty balances, credentials, and gaze signals
             remain under your explicit control.
           </p>
@@ -104,22 +104,22 @@ export const PrivacyPage = React.memo(function PrivacyPage() {
 
         <div className="grid md:grid-cols-2 gap-4">
           {PRIVACY_SECTIONS.map(({ icon: Icon, title, body }) => (
-            <article key={title} className="oasis-glass-subtle rounded-[20px] p-5 space-y-2">
+            <article key={title} className="oasis-glass-subtle rounded-3xl p-5 space-y-2">
               <div className="flex items-center gap-2.5">
-                <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-amber-400/15 border border-amber-400/30 text-amber-300">
+                <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-ink/[0.07] border border-line-strong text-ink">
                   <Icon className="h-4 w-4" />
                 </div>
-                <h2 className="text-[14px] font-semibold text-white">{title}</h2>
+                <h2 className="text-[15px] font-semibold text-ink">{title}</h2>
               </div>
-              <p className="text-[12.5px] text-zinc-300 leading-relaxed">{body}</p>
+              <p className="text-[14px] text-ink-soft leading-relaxed">{body}</p>
             </article>
           ))}
         </div>
 
-        <section className="oasis-glass rounded-[24px] p-6 space-y-4">
+        <section className="oasis-glass rounded-3xl p-6 space-y-4">
           <div>
-            <h2 className="text-[15px] font-semibold text-white">Your Data Controls</h2>
-            <p className="text-[12px] text-zinc-400">
+            <h2 className="text-[15px] font-semibold text-ink">Your Data Controls</h2>
+            <p className="text-[13px] text-muted">
               Export portable trip bundles (`.ics` / `.oasis`) or clear local browser preferences
               and lock your encrypted vault immediately.
             </p>
@@ -128,15 +128,15 @@ export const PrivacyPage = React.memo(function PrivacyPage() {
             <button
               type="button"
               onClick={handleOpenExport}
-              className="inline-flex items-center gap-1.5 rounded-full bg-white/10 hover:bg-white/20 border border-white/15 px-4 py-2 text-[12px] font-semibold text-white cursor-pointer"
+              className="inline-flex items-center gap-1.5 rounded-full bg-ink/[0.06] hover:bg-ink/10 border border-line-strong px-4 py-2 text-[13px] font-semibold text-ink cursor-pointer"
             >
-              <Download className="h-3.5 w-3.5 text-amber-300" />
+              <Download className="h-3.5 w-3.5 text-ink" />
               Export Trip Bundle
             </button>
             <button
               type="button"
               onClick={() => navigateRoute('consent')}
-              className="inline-flex items-center gap-1.5 rounded-full bg-white/[0.06] hover:bg-white/15 border border-white/12 px-4 py-2 text-[12px] text-zinc-200 cursor-pointer"
+              className="inline-flex items-center gap-1.5 rounded-full bg-sunk hover:bg-ink/10 border border-line px-4 py-2 text-[13px] text-ink cursor-pointer"
             >
               Manage Consent Toggles
             </button>
@@ -144,25 +144,25 @@ export const PrivacyPage = React.memo(function PrivacyPage() {
               <button
                 type="button"
                 onClick={() => setConfirmWipe(true)}
-                className="inline-flex items-center gap-1.5 rounded-full border border-rose-400/40 bg-rose-500/15 hover:bg-rose-500/25 px-4 py-2 text-[12px] font-semibold text-rose-200 cursor-pointer"
+                className="inline-flex items-center gap-1.5 rounded-full border border-rose-300 bg-rose-100 hover:bg-rose-100 px-4 py-2 text-[13px] font-semibold text-rose-800 cursor-pointer"
               >
                 <Trash2 className="h-3.5 w-3.5" />
                 Local Reset &amp; Wipe
               </button>
             ) : (
-              <div className="inline-flex items-center gap-2 rounded-full border border-rose-400/50 bg-rose-500/20 px-3 py-1.5 text-[11.5px]">
-                <span className="text-rose-100">Clear local data?</span>
+              <div className="inline-flex items-center gap-2 rounded-full border border-rose-500 bg-rose-100 px-3 py-1.5 text-[13px]">
+                <span className="text-rose-800">Clear local data?</span>
                 <button
                   type="button"
                   onClick={handleConfirmWipe}
-                  className="rounded-full bg-rose-400 px-2.5 py-0.5 font-bold text-[#090A0F] cursor-pointer"
+                  className="rounded-full bg-rose-400 px-2.5 py-0.5 font-bold text-ink cursor-pointer"
                 >
                   Confirm Wipe
                 </button>
                 <button
                   type="button"
                   onClick={() => setConfirmWipe(false)}
-                  className="text-zinc-200 hover:text-white px-1 cursor-pointer"
+                  className="text-ink hover:text-ink px-1 cursor-pointer"
                 >
                   Cancel
                 </button>

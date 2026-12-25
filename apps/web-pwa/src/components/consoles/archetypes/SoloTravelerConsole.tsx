@@ -22,34 +22,34 @@ export const SoloTravelerConsole = React.memo(function SoloTravelerConsole() {
     return (
       <div
         key={item.id}
-        className="flex items-center justify-between gap-2.5 rounded-xl bg-[#090A0F]/85 border border-white/12 px-3 py-2"
+        className="flex items-center justify-between gap-2.5 rounded-xl bg-surface border border-line px-3 py-2"
       >
         <button
           type="button"
           onClick={() => setFocusedItem(item.id, 3)}
           className="min-w-0 flex-1 text-left cursor-pointer group"
         >
-          <div className="truncate text-[12px] font-semibold text-white group-hover:text-amber-300 transition">
+          <div className="truncate text-[13px] font-semibold text-ink group-hover:text-ink transition">
             {item.title}
           </div>
-          <div className="flex flex-wrap items-center gap-1.5 text-[10.5px] text-zinc-400 font-mono-tabular">
+          <div className="flex flex-wrap items-center gap-1.5 text-[12px] text-muted font-mono-tabular">
             <span>{item.location}</span>
             <span>·</span>
-            <span className="text-emerald-300">${item.effectiveCost}</span>
+            <span className="text-emerald-800">${item.effectiveCost}</span>
             <span>·</span>
             <span>★ {item.rating.toFixed(2)}</span>
             <span>·</span>
-            <span className="text-amber-200">{metaLabel}</span>
+            <span className="text-ink">{metaLabel}</span>
           </div>
         </button>
         <button
           type="button"
           onClick={() => pinTripSegment(item)}
           data-testid={`solo-quick-pin-${item.id}`}
-          className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[10.5px] font-semibold shrink-0 cursor-pointer ${
+          className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[12px] font-semibold shrink-0 cursor-pointer ${
             isPinned
-              ? 'bg-emerald-500/20 border border-emerald-400/40 text-emerald-200'
-              : 'oasis-amber-btn text-[#090A0F]'
+              ? 'bg-emerald-100 border border-emerald-300 text-emerald-800'
+              : 'btn-primary text-ink'
           }`}
         >
           {isPinned ? <Check className="h-3 w-3" /> : <Pin className="h-3 w-3" />}
@@ -60,19 +60,19 @@ export const SoloTravelerConsole = React.memo(function SoloTravelerConsole() {
   };
 
   return (
-    <div data-testid="solo-traveler-console" className="space-y-3.5 text-[11.5px]">
+    <div data-testid="solo-traveler-console" className="space-y-3.5 text-[13px]">
       {/* Express Posture & Personal Taste-Drift Pill */}
-      <section className="rounded-2xl bg-black/45 border border-white/12 p-3.5 space-y-2">
+      <section className="rounded-2xl bg-surface border border-line p-3.5 space-y-2">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="inline-flex items-center gap-1.5 font-semibold text-white text-[12.5px]">
-            <Compass className="h-4 w-4 text-amber-400" /> Personal Velocity &amp; Taste Posture
+          <span className="inline-flex items-center gap-1.5 font-semibold text-ink text-[14px]">
+            <Compass className="h-4 w-4 text-ink-soft" /> Personal Velocity &amp; Taste Posture
           </span>
           <span
             data-testid="solo-express-posture-badge"
-            className={`rounded-full px-2.5 py-0.5 text-[10px] font-mono-tabular font-bold border ${
+            className={`rounded-full px-2.5 py-0.5 text-[11px] font-mono-tabular font-bold border ${
               state.expressModeRecommended
-                ? 'bg-amber-400/20 border-amber-400/45 text-amber-200'
-                : 'bg-sky-500/20 border-sky-400/40 text-sky-200'
+                ? 'bg-ink/[0.07] border-line-strong text-ink'
+                : 'bg-sky-100 border-sky-300 text-sky-800'
             }`}
           >
             {state.expressModeRecommended ? 'EXPRESS <=4-NIGHT POSTURE' : 'CAMPAIGN SOLO POSTURE'}
@@ -80,20 +80,20 @@ export const SoloTravelerConsole = React.memo(function SoloTravelerConsole() {
         </div>
         <div
           data-testid="solo-taste-drift-pill"
-          className="rounded-xl bg-[#090A0F]/90 border border-amber-400/30 px-3 py-2 text-[11px] text-amber-100 leading-relaxed"
+          className="rounded-xl bg-surface border border-line-strong px-3 py-2 text-[12px] text-ink leading-relaxed"
         >
-          <Sparkles className="inline h-3.5 w-3.5 text-amber-400 mr-1.5 -mt-0.5" />
+          <Sparkles className="inline h-3.5 w-3.5 text-ink-soft mr-1.5 -mt-0.5" />
           {state.tasteDriftSummary}
         </div>
       </section>
 
       {/* 1-Tap Express Quick Pin Picks */}
-      <section className="rounded-2xl bg-black/45 border border-white/12 p-3.5 space-y-2">
+      <section className="rounded-2xl bg-surface border border-line p-3.5 space-y-2">
         <div className="flex items-center justify-between">
-          <span className="font-semibold text-white text-[12px] flex items-center gap-1.5">
-            <Pin className="h-3.5 w-3.5 text-amber-400" /> 1-Tap Personal Quick-Pin Picks
+          <span className="font-semibold text-ink text-[13px] flex items-center gap-1.5">
+            <Pin className="h-3.5 w-3.5 text-ink-soft" /> 1-Tap Personal Quick-Pin Picks
           </span>
-          <span className="text-[10px] font-mono-tabular text-zinc-400">Zero clutter · Instant dock</span>
+          <span className="text-[11px] font-mono-tabular text-muted">Zero clutter · Instant dock</span>
         </div>
         <div className="space-y-1.5">
           {state.quickPinPicks.map((item) =>
@@ -103,12 +103,12 @@ export const SoloTravelerConsole = React.memo(function SoloTravelerConsole() {
       </section>
 
       {/* Single-Supplement Waiver Shortlist */}
-      <section className="rounded-2xl bg-black/45 border border-white/12 p-3.5 space-y-2">
+      <section className="rounded-2xl bg-surface border border-line p-3.5 space-y-2">
         <div className="flex items-center justify-between">
-          <span className="font-semibold text-emerald-200 text-[12px] flex items-center gap-1.5">
-            <Tag className="h-3.5 w-3.5 text-emerald-400" /> Single-Supplement Waiver Shortlist
+          <span className="font-semibold text-emerald-800 text-[13px] flex items-center gap-1.5">
+            <Tag className="h-3.5 w-3.5 text-emerald-700" /> Single-Supplement Waiver Shortlist
           </span>
-          <span className="text-[10px] font-mono-tabular text-emerald-300">
+          <span className="text-[11px] font-mono-tabular text-emerald-800">
             {state.singleSupplementWaiverItems.length} stays/cruises
           </span>
         </div>
@@ -121,12 +121,12 @@ export const SoloTravelerConsole = React.memo(function SoloTravelerConsole() {
       </section>
 
       {/* Safe Late-Night Arrival Picks */}
-      <section className="rounded-2xl bg-black/45 border border-white/12 p-3.5 space-y-2">
+      <section className="rounded-2xl bg-surface border border-line p-3.5 space-y-2">
         <div className="flex items-center justify-between">
-          <span className="font-semibold text-sky-200 text-[12px] flex items-center gap-1.5">
-            <Moon className="h-3.5 w-3.5 text-sky-400" /> Safe Late-Night Arrival Picks
+          <span className="font-semibold text-sky-800 text-[13px] flex items-center gap-1.5">
+            <Moon className="h-3.5 w-3.5 text-sky-700" /> Safe Late-Night Arrival Picks
           </span>
-          <span className="inline-flex items-center gap-1 text-[10px] font-mono-tabular text-sky-300">
+          <span className="inline-flex items-center gap-1 text-[11px] font-mono-tabular text-sky-800">
             <ShieldCheck className="h-3 w-3" /> 24/7 Concierge · &lt;=22m
           </span>
         </div>

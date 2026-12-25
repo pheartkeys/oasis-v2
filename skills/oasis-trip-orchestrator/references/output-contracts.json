@@ -105,107 +105,67 @@
       }
     },
     "TierYSpatialSteerResult": {
+      "description": "Leave out mosaicPriorities unless the question changes which cards matter most (5 at most). Set needsFrontierEscalation to true only for a deadlocked group, splitting a stay, comparing whole scenarios, or a disruption.",
+      "examples": [
+        {
+          "shortReply": "the answer in 160 characters or fewer",
+          "mosaicPriorities": [
+            {
+              "ref": "#3",
+              "urgency": 0.8,
+              "reason": "60 characters or fewer"
+            }
+          ],
+          "needsFrontierEscalation": false,
+          "confidence": 0.9
+        }
+      ],
       "type": "object",
       "additionalProperties": false,
       "required": [
-        "intentMode",
-        "velocityMode",
-        "scarcityAnchor",
-        "activeTraits",
-        "subTriggers",
+        "shortReply",
         "needsFrontierEscalation",
-        "confidence",
-        "hasConstraintConflict"
+        "confidence"
       ],
       "properties": {
-        "intentMode": {
+        "shortReply": {
           "type": "string",
-          "enum": [
-            "spatial_steer",
-            "ai_guide",
-            "group_message",
-            "compound_dag"
-          ]
+          "maxLength": 160
         },
-        "velocityMode": {
-          "type": "string",
-          "enum": [
-            "crisis_triage",
-            "express",
-            "campaign"
-          ]
-        },
-        "scarcityAnchor": {
-          "type": "string"
-        },
-        "activeTraits": {
+        "mosaicPriorities": {
           "type": "array",
+          "maxItems": 5,
           "items": {
-            "type": "string"
-          }
-        },
-        "subTriggers": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          }
-        },
-        "filters": {
-          "type": "object"
-        },
-        "spatialSteer": {
-          "type": "object",
-          "properties": {
-            "xAxis": {
-              "type": "string"
-            },
-            "yAxis": {
-              "type": "string"
-            },
-            "effectiveCostMode": {
-              "type": "boolean"
-            },
-            "searchMode": {
-              "type": "string",
-              "enum": [
-                "reflow",
-                "spotlight"
-              ]
-            },
-            "locationAnchorQuery": {
-              "type": [
-                "string",
-                "null"
-              ]
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "ref",
+              "urgency",
+              "reason"
+            ],
+            "properties": {
+              "ref": {
+                "type": "string"
+              },
+              "urgency": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "reason": {
+                "type": "string",
+                "maxLength": 60
+              }
             }
           }
         },
-        "salienceNudges": {
-          "type": "object"
-        },
         "needsFrontierEscalation": {
           "type": "boolean"
-        },
-        "escalationReason": {
-          "type": [
-            "string",
-            "null"
-          ]
-        },
-        "shortReply": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "maxLength": 160
         },
         "confidence": {
           "type": "number",
           "minimum": 0,
           "maximum": 1
-        },
-        "hasConstraintConflict": {
-          "type": "boolean"
         }
       }
     },
@@ -233,24 +193,6 @@
         "summary": {
           "type": "string"
         },
-        "recommendations": {
-          "type": "array",
-          "items": {
-            "type": "object"
-          }
-        },
-        "mcpActions": {
-          "type": "array",
-          "items": {
-            "type": "object"
-          }
-        },
-        "stagedCommsDrafts": {
-          "type": "array",
-          "items": {
-            "type": "object"
-          }
-        },
         "tier3GateRequired": {
           "type": "boolean"
         },
@@ -267,6 +209,33 @@
         },
         "hasConstraintConflict": {
           "type": "boolean"
+        },
+        "mosaicPriorities": {
+          "type": "array",
+          "maxItems": 5,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "ref",
+              "urgency",
+              "reason"
+            ],
+            "properties": {
+              "ref": {
+                "type": "string"
+              },
+              "urgency": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "reason": {
+                "type": "string",
+                "maxLength": 60
+              }
+            }
+          }
         }
       }
     }

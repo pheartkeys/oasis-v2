@@ -1,4 +1,5 @@
 import React, { useMemo } from 'react';
+import { ArrowUp } from 'lucide-react';
 import { AXIS_META, type AxisKey } from '@oasis/shared';
 import { useSpatialStore } from '../../state/useSpatialStore';
 import {
@@ -7,10 +8,13 @@ import {
   UNIFIED_AXIS_GROUPS,
 } from './axisRulerMath';
 
-/**
- * Left-Edge Vertical Y-Axis Ruler matching V1 `SpatialHud.tsx` (lines 1893–1923)
- * with unified V1 + V2 axis options and reversible CommandBus transactions.
- */
+/** The axes are loose chips over the photos, like v1: no strip behind them. */
+export const AXIS_CHIP =
+  'pointer-events-auto relative flex h-5 items-center gap-1 border border-line bg-chip px-2 text-[11px] font-semibold text-ink hover:border-line-strong focus-within:outline-2 focus-within:outline-ink';
+export const AXIS_SELECT = 'absolute inset-0 w-full cursor-pointer opacity-0 pointer-coarse:w-auto';
+export const TICK_CHIP = 'font-mono-tabular whitespace-nowrap rounded border border-line bg-[rgb(9_14_19/0.8)] px-1.5 backdrop-blur-md text-[11px] leading-4 text-ink';
+
+/** Left edge of the chart: what bottom-to-top means, with the value beside each point. */
 export const YAxisRuler = React.memo(function YAxisRuler() {
   const yBreakpoints = useSpatialStore((s) => s.layout.yBreakpoints);
   const layoutYAxis = useSpatialStore((s) => s.layout.yAxis);
@@ -33,37 +37,42 @@ export const YAxisRuler = React.memo(function YAxisRuler() {
   return (
     <div
       data-testid="y-axis-ruler"
-      className="pointer-events-none fixed left-2 top-24 sm:top-16 bottom-20 z-[25] flex flex-col items-start justify-between"
+      className="on-photo pointer-events-none fixed bottom-[calc(var(--zoom-y)+2.25rem)] left-0 top-(--hud-top) z-[25] flex flex-col items-start"
     >
-      <div className="pointer-events-auto oasis-glass-subtle rounded-xl px-2 py-1 text-[10px]">
-        <div className="text-[9px] uppercase tracking-wider text-zinc-400">Y-Axis ↑</div>
+      {/* A small chip with the short name; the real picker lies on top of it, a little bigger on touch screens. */}
+      <label className={`${AXIS_CHIP} ml-2 rounded-xl`}>
+        <ArrowUp className="h-3 w-3 shrink-0 text-muted" />
+        <span aria-hidden="true">{AXIS_META[yAxis].shortLabel}</span>
         <select
           data-testid="y-axis-ruler-select"
-          aria-label="Select Y axis attribute"
+          aria-label="Bottom to top: what the cards are sorted by"
+          title={`${AXIS_META[yAxis].label}: cards further up have more of this`}
           value={yAxis}
           onChange={(e) => applyUnifiedAxisSelection({ yAxis: e.target.value as AxisKey })}
-          className="max-w-[144px] bg-transparent text-[11px] font-semibold text-amber-300 focus:outline-none cursor-pointer"
+          className={`${AXIS_SELECT} pointer-coarse:-left-2 pointer-coarse:-right-3 pointer-coarse:-top-1.5 pointer-coarse:-bottom-5`}
         >
           {UNIFIED_AXIS_GROUPS.map((group) => (
-            <optgroup key={group.id} label={group.label} className="bg-zinc-900 text-zinc-400">
+            <optgroup key={group.id} label={group.label}>
               {group.keys.map((k) => (
-                <option key={k} value={k} className="bg-zinc-900 text-zinc-100">
-                  {AXIS_META[k].label}
-                </option>
+                <option key={k} value={k}>{AXIS_META[k].label}</option>
               ))}
             </optgroup>
           ))}
         </select>
-      </div>
+      </label>
 
-      <div data-testid="y-axis-ticks" className="flex flex-1 flex-col justify-evenly py-4">
+      {/* Numbers float at their height on the screen; the box starts under the picker (1.25rem) and clips any that would cover it. */}
+      <div data-testid="y-axis-ticks" className="relative w-24 flex-1 overflow-hidden">
         {ticks.map((tick) => (
-          <div key={`y-tick-${tick.index}`} className="flex items-center gap-1.5">
-            <div className="h-px w-2 bg-amber-400/60" />
-            <span className="rounded bg-black/70 px-1.5 py-0.5 font-mono-tabular text-[10px] text-zinc-200 backdrop-blur-md border border-white/10">
-              {tick.label}
-            </span>
-          </div>
+          <span
+            key={`y-tick-${tick.index}`}
+            style={{ top: `calc(${tick.fraction * viewportHeight}px - var(--hud-top) - 1.25rem)` }}
+            className="absolute left-0 flex -translate-y-1/2 items-center gap-1.5"
+          >
+            <i className="h-px w-2 bg-white/70" />
+            {/* A phone has no room beside the top card, so there the numbers would sit on its title. */}
+            <span className={`${TICK_CHIP} max-sm:hidden`}>{tick.label}</span>
+          </span>
         ))}
       </div>
     </div>

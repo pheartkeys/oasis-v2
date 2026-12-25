@@ -1,11 +1,107 @@
 @import "tailwindcss";
+@import "./cards.css";
+
+/* Oasis light palette. Every surface, line and text colour in the app comes from here. */
+@theme {
+  --color-ground: #e4eaf0;
+  --color-surface: #ffffff;
+  --color-sunk: #f1f5f8;
+  --color-line: #d6dee7;
+  --color-line-strong: #b4c0cd;
+  --color-ink: #14283a;
+  --color-ink-soft: #35495d;
+  --color-muted: #52657a;
+  /* Text on bright accents. Unlike ink, it stays dark on a photo. */
+  --color-night: #14283a;
+  /* Small labels and icon buttons; see-through dark on a photo. */
+  --color-chip: #ffffff;
+  /* The one main action in a view. Everything else is a neutral glass pill. */
+  --color-coral: #ff7a62;
+  --color-star: #ffc53d;
+  /* The option you've picked. */
+  --color-on: #20364a;
+  --color-on-ink: #ffffff;
+
+  --shadow-lift: 0 1px 2px rgb(20 40 58 / 0.1), 0 6px 16px -4px rgb(20 40 58 / 0.18);
+  --shadow-panel: 0 2px 6px rgb(20 40 58 / 0.08), 0 20px 48px -12px rgb(20 40 58 / 0.32);
+  --shadow-glow: 0 0 0 3px rgb(255 122 98 / 0.4);
+
+  /* Corners: 12px fields and rows, 16px menus, bars, panels and dialogs. Buttons, chips and tabs are pills. */
+  --radius-lg: 0.75rem;
+  --radius-3xl: 1rem;
+
+  --font-sans: 'Instrument Sans', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+/*
+ * The header floats 0.5rem in from the edges: one 38px row on wide windows, two below that. `--hud-bar` is where it
+ * ends; panels hang from `--hud-top` and stop at `--hud-bottom`, just above the bottom axis's numbers.
+ */
+:root {
+  --hud-bar: 4.875rem;
+  --hud-top: calc(var(--hud-bar) + 0.375rem);
+  --hud-bottom: 1.75rem;
+  /* Room the side panel takes, and how high the zoom buttons sit: above the message box, or beside it when there's room. */
+  --dock: 0rem;
+  /* What the message box takes beyond its one line, when it holds several. */
+  --message: 0px;
+  --zoom-y: calc(var(--hud-bottom) + 3rem + var(--message));
+  /* Where sheets, notes and the voice bar rest: above the message box, and above the zoom row when that sits on top of it. */
+  --hud-above: max(calc(var(--zoom-y) + 2.25rem), calc(var(--hud-bottom) + 3rem + var(--message)));
+  /* How tall Oasis's answer is while it floats there. Open cards, notes and a phone's side panel leave it free. */
+  --reply: 0px;
+  --panel-bottom: var(--hud-bottom);
+}
+
+@media (width < 40rem) {
+  :root {
+    --panel-bottom: calc(var(--hud-bottom) + min(var(--reply) * 99, var(--hud-above) - var(--hud-bottom) + var(--reply)));
+  }
+}
+
+/* Touch screens: the bottom axis's pickers get a full 40px row to tap in, and the header's two rows sit 12px apart. */
+@media (pointer: coarse) {
+  :root {
+    --hud-bar: 5.375rem;
+    --hud-bottom: 2.5rem;
+  }
+}
+
+@media (min-width: 80rem) {
+  :root {
+    --hud-bar: 2.875rem;
+  }
+}
+
+@media (min-width: 64rem) {
+  :root:has(#side-panel) {
+    --dock: 21.5rem;
+  }
+}
+
+@media (min-width: 80rem) {
+  :root:not(:has(#side-panel)) {
+    --zoom-y: calc(var(--hud-bottom) + 0.25rem);
+  }
+}
+
+/* A phone held sideways. */
+@custom-variant sideways (@media (40rem <= width < 64rem) and (height < 30rem));
+
+/* Things along the bottom that make way for the side panel. */
+@utility dock-center {
+  left: calc((100% - var(--dock)) / 2);
+  translate: -50% 0;
+  transition: left 200ms ease;
+}
+
+@utility dock-right {
+  right: calc(var(--dock) + 0.5rem);
+  transition: right 200ms ease;
+}
 
 @layer base {
-  :root {
-    --font-sans: 'Instrument Sans', -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Inter', sans-serif;
-    --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
-  }
-
   html,
   body,
   #root {
@@ -14,50 +110,158 @@
     margin: 0;
     padding: 0;
     overflow: hidden;
-    background-color: #090a0f;
+    background-color: var(--color-ground);
     font-family: var(--font-sans);
-    color: #f4f4f5;
+    color: var(--color-ink);
+    color-scheme: light;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-ink);
+    outline-offset: 2px;
   }
 }
 
+/* Figures line up in columns; labels keep the reading typeface. */
 .font-mono-tabular {
-  font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
 }
 
 .oasis-glass {
-  background: rgba(18, 20, 28, 0.75);
-  backdrop-filter: blur(40px) saturate(150%);
-  -webkit-backdrop-filter: blur(40px) saturate(150%);
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  box-shadow:
-    0 24px 64px rgba(0, 0, 0, 0.65),
-    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  background: var(--color-surface);
+  border: 1px solid var(--color-line);
+  box-shadow: var(--shadow-panel);
 }
 
 .oasis-glass-subtle {
-  background: rgba(18, 20, 28, 0.62);
-  backdrop-filter: blur(24px) saturate(140%);
-  -webkit-backdrop-filter: blur(24px) saturate(140%);
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: var(--color-surface);
+  border: 1px solid var(--color-line);
+  box-shadow: var(--shadow-lift);
 }
 
-.oasis-amber-btn {
-  background: linear-gradient(180deg, #fbbf24 0%, #f59e0b 100%);
-  color: #090a0f;
+/* Header menus. Without anchor support, or on phones, they open under the header's right edge. */
+.hud-menu {
+  position: fixed;
+  inset: var(--hud-top) 0.5rem auto auto;
+  margin: 0;
+  max-height: calc(100dvh - var(--hud-top) - 0.75rem);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+@supports (position-area: bottom span-left) {
+  @media (min-width: 48rem) {
+    .hud-menu {
+      inset: auto;
+      margin-top: 0.625rem;
+      position-area: bottom span-left;
+      position-try-fallbacks: flip-inline;
+    }
+  }
+}
+
+/* Mac desktop app: leave room for the window buttons, and let the bar move the window. */
+.mac-desktop .hud-bar {
+  padding-left: 5.25rem;
+  -webkit-app-region: drag;
+}
+
+.mac-desktop .hud-bar :is(button, a, input, select, label, [popover]) {
+  -webkit-app-region: no-drag;
+}
+
+.btn-primary,
+.btn-glass {
+  border-radius: 9999px;
   font-weight: 600;
-  box-shadow:
-    0 8px 24px rgba(245, 158, 11, 0.28),
-    inset 0 1px 0 rgba(255, 255, 255, 0.35);
-  transition: transform 140ms cubic-bezier(0.2, 0.8, 0.2, 1), filter 140ms ease;
+  transition: background-color 140ms ease, border-color 140ms ease, transform 140ms cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
-.oasis-amber-btn:hover {
-  filter: brightness(1.06);
+.btn-primary {
+  background: var(--color-coral);
+  border: 1px solid transparent;
+  color: var(--color-night);
 }
 
-.oasis-amber-btn:active {
+.btn-primary:hover {
+  background: #ff947f;
+}
+
+/* Every button that isn't the main action. Follows the ink, so it works on glass and on a page. */
+.btn-glass {
+  background: color-mix(in srgb, var(--color-ink) 9%, transparent);
+  border: 1px solid var(--color-line-strong);
+  color: var(--color-ink);
+}
+
+.btn-glass:hover {
+  background: color-mix(in srgb, var(--color-ink) 16%, transparent);
+}
+
+:is(.btn-primary, .btn-glass):active {
   transform: scale(0.98);
+}
+
+:is(.btn-primary, .btn-glass):disabled {
+  opacity: 0.45;
+}
+
+/*
+ * The one material: clear smoked glass for everything that floats over the photo wall (header, axes, panels,
+ * menus, dialogs, toasts). It also switches its contents to white-on-glass colours; see `.smoke` in cards.css.
+ * In the components layer so a utility on the same element (a warning border, say) still wins.
+ */
+@layer components {
+  .smoke {
+    background: rgb(22 34 45 / 0.72); /* the lightest that keeps the soft text colours at 4.5:1 over a white page or a snow photo */
+    border: 1px solid rgb(255 255 255 / 0.16);
+    box-shadow: 0 8px 24px -12px rgb(0 0 0 / 0.4);
+    backdrop-filter: blur(14px) saturate(1.4);
+  }
+
+  /* One blurred layer per panel: glass inside glass is a flat raised surface. Menus open on top, so they keep theirs. */
+  .smoke .smoke:not([popover]) {
+    background: var(--color-surface);
+    border-color: var(--color-line);
+    box-shadow: none;
+    backdrop-filter: none;
+  }
+
+  /* Touch screens: small buttons keep their looks and get a 40px place to tap. Add `tap` to one that isn't a `btn-` or on glass.
+     The places must not overlap: neighbours need 40px from centre to centre (`pointer-coarse:gap-3` between 28px buttons). */
+  @media (pointer: coarse) {
+    :is(.btn-primary, .btn-glass, .tap, .smoke :is(button, summary)) {
+      position: relative;
+    }
+
+    :is(.btn-primary, .btn-glass, .tap, .smoke :is(button, summary))::after {
+      content: '';
+      position: absolute;
+      inset: 50% auto auto 50%;
+      width: max(100%, 2.5rem);
+      height: max(100%, 2.5rem);
+      translate: -50% -50%;
+    }
+
+    .smoke select {
+      min-height: 2.5rem;
+    }
+  }
+}
+
+/* The message box's menu opens upwards from its + button. */
+.composer-menu {
+  inset: auto auto calc(var(--hud-bottom) + 3rem) 0.5rem;
+  max-height: calc(100dvh - 7.5rem);
+}
+
+@supports (position-area: top span-right) {
+  .composer-menu {
+    inset: auto;
+    margin: 0 0 0.5rem;
+    position-area: top span-right;
+    position-try-fallbacks: none;
+  }
 }
 
 @keyframes glassShimmer {
@@ -70,19 +274,14 @@
 }
 
 .oasis-shimmer {
-  background: linear-gradient(
-    110deg,
-    rgba(255, 255, 255, 0.02) 25%,
-    rgba(255, 255, 255, 0.09) 45%,
-    rgba(255, 255, 255, 0.02) 65%
-  );
+  background: linear-gradient(110deg, #dbe3ea 25%, #edf2f6 45%, #dbe3ea 65%);
   background-size: 220% 100%;
   animation: glassShimmer 1.6s linear infinite;
 }
 
 .oasis-scroll::-webkit-scrollbar {
-  width: 5px;
-  height: 5px;
+  width: 8px;
+  height: 8px;
 }
 
 .oasis-scroll::-webkit-scrollbar-track {
@@ -90,6 +289,40 @@
 }
 
 .oasis-scroll::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.16);
+  background: var(--color-line-strong);
+  border: 2px solid var(--color-surface);
   border-radius: 9999px;
+}
+
+/* The bottom edge of a scrolling text fades while more of it follows. */
+@property --more {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+
+@keyframes moreBelow {
+  0%,
+  95% {
+    --more: 10px;
+  }
+  100% {
+    --more: 0px;
+  }
+}
+
+.more-below {
+  mask-image: linear-gradient(to top, transparent, #000 var(--more));
+  animation: moreBelow linear both;
+  animation-timeline: scroll(self);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }

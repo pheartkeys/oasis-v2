@@ -1,12 +1,5 @@
-import React, { useState } from 'react';
-import {
-  Cpu,
-  MessageSquare,
-  Plus,
-  Send,
-  Sparkles,
-  X,
-} from 'lucide-react';
+import React, { useEffect, useRef, useState } from 'react';
+import { ArrowUp, AudioLines, Cpu, ImagePlus, Link2, MessageSquare, Plus, X } from 'lucide-react';
 import {
   FREEFALL_MODE_META,
   FREEFALL_MODES,
@@ -18,17 +11,25 @@ import {
 } from '@oasis/shared';
 import { useTripRegistryStore } from '../../runtime/tripRegistry';
 import { useGovernanceUiStore } from '../../state/useGovernanceUiStore';
-import { useLayer9Store } from '../../state/useLayer9Store';
+import { useLayer5Store } from '../../state/useLayer5Store';
 import { useSpatialStore } from '../../state/useSpatialStore';
+import { closeHudMenu, HudMenu, PANEL_HEADING } from '../hud/HudMenu';
 import { ChatCardToken } from './ChatCardToken';
 import {
   OASIS_CARD_MIME,
   ROOM_PARTICIPANTS,
+  targetName,
   toCardTokenPayload,
 } from './cardChatBridge';
 import { submitOmniComposerInput } from './composerIntentRouter';
 import { ingestOmnichannelPayload, OMNICHANNEL_PRESETS } from './omnichannelIntake';
+import { ReplyDock } from './ReplyDock';
+import { useMessageText } from './useMessageText';
 
+const PICKER = 'h-7 w-full rounded-full border border-line-strong bg-surface px-3 text-[13px] text-ink cursor-pointer';
+const ROW = 'flex min-h-8 pointer-coarse:min-h-10 w-full items-center gap-2.5 rounded-xl px-2.5 text-left text-[13px] hover:bg-white/15 cursor-pointer';
+
+/** Ask Oasis or message the group. Everything beyond typing and talking is behind the + button. */
 export const OmniComposer = React.memo(function OmniComposer() {
   const activeTarget = useGovernanceUiStore((s) => s.activeComposerTarget);
   const setActiveTarget = useGovernanceUiStore((s) => s.setActiveComposerTarget);
@@ -40,21 +41,34 @@ export const OmniComposer = React.memo(function OmniComposer() {
   const stagedCardTokens = useGovernanceUiStore((s) => s.stagedCardTokens);
   const stageCardToken = useGovernanceUiStore((s) => s.stageCardToken);
   const unstageCardToken = useGovernanceUiStore((s) => s.unstageCardToken);
-  const guideHighlightedIds = useGovernanceUiStore((s) => s.guideHighlightedIds);
-  const guideRationale = useGovernanceUiStore((s) => s.guideRationale);
-  const clearGuideHighlights = useGovernanceUiStore((s) => s.clearGuideHighlights);
   const threadRevision = useGovernanceUiStore((s) => s.threadRevision);
+
+  const voiceOpen = useLayer5Store((s) => s.voiceBarOpen);
+  const setVoiceBarOpen = useLayer5Store((s) => s.setVoiceBarOpen);
+  // An open card keeps the message box in reach, and questions are about that card.
+  const openCard = useSpatialStore((s) => (s.focusedLod === 3 ? s.items.find((i) => i.id === s.focusedItemId) : undefined));
 
   const activeTripId = useTripRegistryStore((s) => s.activeTripId);
   const activeArchetype = useTripRegistryStore((s) => s.activeArchetype);
   const rt = useTripRegistryStore((s) => s.getActiveRuntime)();
   const user = useTripRegistryStore((s) => s.getActiveUser)();
-  const dryRunGhostDiffs = useLayer9Store((s) => s.dryRunGhostDiffs);
-  const clearDryRunDiffs = useLayer9Store((s) => s.clearDryRunDiffs);
 
-  const [input, setInput] = useState('');
-  const [presetsOpen, setPresetsOpen] = useState(false);
+  const message = useMessageText();
   const [dropActive, setDropActive] = useState(false);
+
+  // `--message` is how much taller than one line the box is. Everything resting above it moves up by that much.
+  const box = useRef<HTMLFormElement>(null);
+  useEffect(() => {
+    if (!box.current || typeof ResizeObserver === 'undefined') return;
+    const el = box.current;
+    const root = document.documentElement.style;
+    const measure = new ResizeObserver(() => root.setProperty('--message', `${Math.max(0, el.offsetHeight - 42)}px`));
+    measure.observe(el);
+    return () => {
+      measure.disconnect();
+      root.removeProperty('--message');
+    };
+  }, []);
 
   void activeTripId;
   void threadRevision;
@@ -74,23 +88,18 @@ export const OmniComposer = React.memo(function OmniComposer() {
           : '#trip-general',
       ).length;
 
-  const placeholder =
-    activeTarget === 'grid:@oasis'
-      ? 'Steer grid ("x axis duration", "step-free"), ask @oasis, or paste shortlist...'
-      : activeTarget === 'dm:@oasis'
-        ? 'Private 1:1 DM @oasis (e.g. "My comfort cap is $420/nt" — zero public name leak)...'
-        : `Message ${activeTarget.startsWith('dm:') ? activeTarget.slice(3) : activeTarget} or tag @oasis / @scout...`;
+  const toOasis = activeTarget === 'grid:@oasis';
+  const placeholder = !toOasis
+    ? activeTarget === 'dm:@oasis' ? 'Just between us: my limit is $420 a night' : 'Write a message'
+    : openCard ? `Ask about ${openCard.title}` : 'Ask Oasis anything';
+  const canSend = message.text.trim() !== '' || stagedCardTokens.length > 0;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!input.trim() && stagedCardTokens.length === 0) return;
-    const text = input;
-    setInput('');
-    await submitOmniComposerInput({
-      text,
-      target: activeTarget,
-      stagedTokens: stagedCardTokens,
-    });
+    if (!canSend) return;
+    const { text, pasted, clear } = message;
+    clear();
+    await submitOmniComposerInput({ text, pasted, target: activeTarget, stagedTokens: stagedCardTokens });
   };
 
   const handleDropCard = (e: React.DragEvent) => {
@@ -116,10 +125,11 @@ export const OmniComposer = React.memo(function OmniComposer() {
     const id = sp.focusedItemId ?? sp.compareTrayIds[0];
     const item = (id ? sp.items.find((i) => i.id === id) : undefined) ?? sp.items[0];
     if (item) stageCardToken(toCardTokenPayload(item));
-    setPresetsOpen(false);
   };
 
   return (
+    <>
+    <ReplyDock />
     <div
       data-scroll-isolated="true"
       onDragOver={(e) => {
@@ -130,225 +140,154 @@ export const OmniComposer = React.memo(function OmniComposer() {
       }}
       onDragLeave={() => setDropActive(false)}
       onDrop={handleDropCard}
-      className="fixed bottom-[60px] left-1/2 -translate-x-1/2 z-30 w-[min(95vw,840px)] flex flex-col gap-1.5"
+      style={openCard && ({ '--dock': '0rem' } as React.CSSProperties)}
+      className={`dock-center fixed bottom-(--hud-bottom) flex w-[min(calc(100vw-var(--dock)-1rem),560px)] flex-col gap-1.5 ${openCard ? 'z-30 lg:bottom-5 lg:z-[45]' : 'z-30'}`}
     >
-      {/* Active Guide Spotlight Rationale Pill */}
-      {guideHighlightedIds.length > 0 && (
-        <div className="oasis-glass-subtle self-center rounded-full px-3.5 py-1 flex items-center gap-2 text-[11px] text-amber-200 border border-amber-400/35 max-w-full">
-          <Sparkles className="h-3.5 w-3.5 text-amber-400 shrink-0" />
-          <span className="truncate">
-            <strong>{guideHighlightedIds.length} spotlighted:</strong> {guideRationale ?? 'Pareto Guide Highlight'}
-          </span>
-          <button
-            type="button"
-            onClick={clearGuideHighlights}
-            className="rounded-full bg-white/10 hover:bg-white/20 px-2 py-0.5 text-[10px] text-zinc-200 cursor-pointer shrink-0"
-          >
-            Clear
-          </button>
-        </div>
-      )}
-
-      {/* FreeFall Dry-Run Ghost Diff Preview Pill */}
-      {agentExecutionMode === 'dry_run' && dryRunGhostDiffs.length > 0 && (
-        <div
-          data-testid="dryrun-ghost-diff-pill"
-          className="oasis-glass-subtle self-center rounded-full px-3.5 py-1 flex items-center gap-2 text-[11px] text-sky-200 border border-sky-400/40 max-w-full"
-        >
-          <span className="rounded-full bg-sky-400/20 px-1.5 py-0.5 font-mono-tabular text-[9.5px] font-bold text-sky-300 shrink-0">
-            DRY RUN ({dryRunGhostDiffs.length})
-          </span>
-          <span className="truncate">{dryRunGhostDiffs[0].summary}</span>
-          <button
-            type="button"
-            onClick={clearDryRunDiffs}
-            className="rounded-full bg-white/10 hover:bg-white/20 px-2 py-0.5 text-[10px] text-zinc-200 cursor-pointer shrink-0"
-          >
-            Clear
-          </button>
-        </div>
-      )}
-
-      {/* Share / Presets Popover */}
-      {presetsOpen && (
-        <div className="oasis-glass rounded-2xl p-3 space-y-2 text-[11.5px] self-start w-[min(90vw,420px)]">
-          <div className="flex items-center justify-between text-zinc-300 font-semibold">
-            <span>Omnichannel Tier X Intake &amp; Card Actions</span>
-            <button
-              type="button"
-              onClick={() => setPresetsOpen(false)}
-              className="rounded-full bg-white/10 p-1 text-zinc-300 cursor-pointer"
-            >
-              <X className="h-3 w-3" />
-            </button>
-          </div>
-          <div className="space-y-1.5">
-            {OMNICHANNEL_PRESETS.map((preset) => (
-              <button
-                key={preset.id}
-                type="button"
-                onClick={() => {
-                  ingestOmnichannelPayload({
-                    sourceKind: preset.sourceKind,
-                    rawText: preset.rawText,
-                    sourceUrl: preset.sourceUrl,
-                    keyframeCaptions: preset.keyframeCaptions,
-                    sourceLabel: preset.label,
-                  });
-                  setPresetsOpen(false);
-                  setThreadSheetOpen(true);
-                }}
-                className="w-full rounded-xl bg-black/50 hover:bg-white/10 border border-white/12 px-3 py-2 flex items-center justify-between text-left cursor-pointer"
-              >
-                <span className="font-semibold text-white">{preset.label}</span>
-                <span className="rounded-full bg-amber-400/15 border border-amber-400/35 px-2 py-0.5 text-[10px] text-amber-300">
-                  {preset.badge}
-                </span>
-              </button>
-            ))}
-          </div>
-          <div className="flex items-center justify-between gap-2 pt-1 border-t border-white/10">
-            <button
-              type="button"
-              onClick={stageFocusedOrTopCard}
-              className="rounded-xl bg-white/10 hover:bg-white/15 px-2.5 py-1.5 text-[11px] font-semibold text-zinc-100 cursor-pointer"
-            >
-              + Stage Focused Card
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setPresetsOpen(false);
-                setProviderHubOpen(true);
-              }}
-              className="inline-flex items-center gap-1 rounded-xl bg-amber-400/15 border border-amber-400/35 px-2.5 py-1.5 text-[11px] font-semibold text-amber-200 cursor-pointer"
-            >
-              <Cpu className="h-3.5 w-3.5" /> BYOS Pool &amp; 6D Hub
-            </button>
-          </div>
-        </div>
-      )}
-
-      {/* Main Unified Liquid-Glass Bar */}
-      <div
-        className={`oasis-glass rounded-2xl px-3 py-2 space-y-2 transition ${
-          dropActive ? 'ring-2 ring-amber-400' : ''
-        }`}
+      <form
+        ref={box}
+        onSubmit={(e) => void handleSubmit(e)}
+        className={`smoke rounded-[21px] p-1 ${dropActive ? 'ring-2 ring-coral' : ''}`}
       >
         {stagedCardTokens.length > 0 && (
-          <div className="flex flex-wrap items-center gap-1.5 pb-1 border-b border-white/10">
+          <div className="flex flex-wrap items-center gap-1.5 px-1.5 pb-2 pt-1">
             {stagedCardTokens.map((tok) => (
               <ChatCardToken key={tok.itemId} token={tok} onUnstage={unstageCardToken} compact />
             ))}
           </div>
         )}
 
-        <form onSubmit={(e) => void handleSubmit(e)} className="flex flex-wrap sm:flex-nowrap items-center gap-2">
-          {/* + Share / Presets */}
-          <button
-            type="button"
-            aria-label="Open Omnichannel Intake Presets"
-            onClick={() => setPresetsOpen((v) => !v)}
-            className="rounded-xl bg-white/10 hover:bg-white/15 border border-white/12 p-2 text-amber-300 cursor-pointer shrink-0"
+        <div className="flex items-center gap-1.5">
+          <HudMenu
+            id="composer-menu"
+            label="Add something, or choose who this goes to"
+            testId="composer-plus-btn"
+            triggerTitle="Add, message someone, options"
+            className="composer-menu smoke w-[min(calc(100vw-1rem),330px)]"
+            triggerClassName="btn-glass flex h-8 w-8 shrink-0 items-center justify-center cursor-pointer"
+            trigger={<><Plus className="h-4 w-4" /><span className="sr-only">Add and options</span></>}
           >
-            <Plus className="h-4 w-4" />
-          </button>
+            <div className="space-y-3">
+              <section>
+                <h2 className={PANEL_HEADING}>Add something you found</h2>
+                {OMNICHANNEL_PRESETS.map((preset) => (
+                  <button
+                    key={preset.id}
+                    type="button"
+                    onClick={(e) => {
+                      closeHudMenu(e);
+                      ingestOmnichannelPayload({
+                        sourceKind: preset.sourceKind,
+                        rawText: preset.rawText,
+                        sourceUrl: preset.sourceUrl,
+                        keyframeCaptions: preset.keyframeCaptions,
+                        sourceLabel: preset.label,
+                      });
+                      setThreadSheetOpen(true);
+                    }}
+                    className={ROW}
+                  >
+                    <Link2 className="h-4 w-4 shrink-0" />
+                    <span className="min-w-0 leading-snug">{preset.label}</span>
+                  </button>
+                ))}
+                <button type="button" onClick={(e) => { closeHudMenu(e); stageFocusedOrTopCard(); }} className={ROW}>
+                  <ImagePlus className="h-4 w-4 shrink-0" /> Attach the open card
+                </button>
+              </section>
 
-          {/* Target Chip Selector */}
-          <select
-            aria-label="Composer Target"
-            value={activeTarget}
-            onChange={(e) => setActiveTarget(e.target.value as ComposerTargetId)}
-            className="rounded-xl bg-[#12141C] border border-white/15 px-2.5 py-1.5 text-[11.5px] font-semibold text-amber-200 outline-none max-w-[175px] shrink-0 cursor-pointer"
-          >
-            <option value="grid:@oasis">Grid + @oasis</option>
-            <optgroup label="Public & Cohort Channels">
-              {PUBLIC_CHANNELS.map((ch) => (
-                <option key={ch} value={ch}>
-                  {ch}
-                </option>
-              ))}
-            </optgroup>
-            <optgroup label="Isolated 1:1 DMs (Pairwise Y.Doc)">
-              {ROOM_PARTICIPANTS.filter((p) => p.id !== user.id).map((p) => (
-                <option key={p.id} value={`dm:${p.id}`}>
-                  1:1 {p.name}
-                </option>
-              ))}
-            </optgroup>
-          </select>
+              <label className="block">
+                <span className={`block ${PANEL_HEADING}`}>Send to</span>
+                <select
+                  data-testid="composer-target-select"
+                  value={activeTarget}
+                  onChange={(e) => setActiveTarget(e.target.value as ComposerTargetId)}
+                  className={PICKER}
+                >
+                  <option value="grid:@oasis">Oasis</option>
+                  <optgroup label="Everyone on the trip">
+                    {PUBLIC_CHANNELS.map((ch) => (
+                      <option key={ch} value={ch}>{ch}</option>
+                    ))}
+                  </optgroup>
+                  <optgroup label="Private messages">
+                    {ROOM_PARTICIPANTS.filter((p) => p.id !== user.id).map((p) => (
+                      <option key={p.id} value={`dm:${p.id}`}>{p.name}</option>
+                    ))}
+                  </optgroup>
+                </select>
+              </label>
 
-          {/* Text Command / Message Input */}
-          <input
-            type="text"
-            value={input}
-            onChange={(e) => setInput(e.target.value)}
+              <label className="block">
+                <span className={`block ${PANEL_HEADING}`}>What Oasis may do on its own</span>
+                <select
+                  data-testid="composer-freefall-mode-select"
+                  value={agentExecutionMode}
+                  onChange={(e) => setAgentExecutionMode(e.target.value as AgentExecutionMode)}
+                  className={PICKER}
+                >
+                  {FREEFALL_MODES.map((m) => (
+                    <option key={m} value={m}>{FREEFALL_MODE_META[m].label}</option>
+                  ))}
+                </select>
+                <span className="mt-1.5 block text-[12px] text-ink-soft">{FREEFALL_MODE_META[agentExecutionMode].description}</span>
+              </label>
+
+              <section className="border-t border-line pt-2">
+                <button type="button" onClick={(e) => { closeHudMenu(e); setThreadSheetOpen(!threadSheetOpen); }} className={ROW}>
+                  <MessageSquare className="h-4 w-4 shrink-0" /> {threadSheetOpen ? 'Hide messages' : 'Messages'} ({messageCount})
+                </button>
+                <button type="button" onClick={(e) => { closeHudMenu(e); setProviderHubOpen(true); }} className={ROW}>
+                  <Cpu className="h-4 w-4 shrink-0" /> AI models
+                </button>
+              </section>
+            </div>
+          </HudMenu>
+
+          {/* Only shown when it isn't going to Oasis, so nobody writes to the wrong people. */}
+          {!toOasis && (
+            <span className="flex h-6 min-w-0 max-w-[45%] shrink-0 items-center rounded-full bg-on pl-2.5 text-[12px] font-semibold text-on-ink">
+              <span className="truncate">To {targetName(activeTarget)}</span>
+              <button
+                type="button"
+                aria-label="Send to Oasis instead"
+                onClick={() => setActiveTarget('grid:@oasis')}
+                className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full cursor-pointer"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            </span>
+          )}
+
+          <textarea
+            {...message.field}
+            id="message-text"
+            data-testid="composer-input"
             placeholder={placeholder}
-            aria-label="OmniComposer command and messaging input"
-            className="min-w-[180px] flex-1 bg-transparent px-2 py-1.5 text-[12.5px] text-white placeholder:text-zinc-400 outline-none"
+            aria-label="Ask Oasis or message your group"
+            aria-keyshortcuts="M"
+            className="quiet-scroll max-h-24 min-w-0 flex-1 resize-none bg-transparent px-1.5 py-1.5 text-[13px] leading-5 text-ink outline-none not-placeholder-shown:field-sizing-content placeholder:truncate placeholder:text-ink-soft pointer-coarse:-my-1 pointer-coarse:py-2 pointer-coarse:text-[16px] pointer-coarse:leading-6"
           />
 
-          {/* FreeFall 4-Mode Execution Selector */}
-          <select
-            data-testid="composer-freefall-mode-select"
-            aria-label="FreeFall execution mode"
-            value={agentExecutionMode}
-            onChange={(e) => setAgentExecutionMode(e.target.value as AgentExecutionMode)}
-            title={FREEFALL_MODE_META[agentExecutionMode].description}
-            className={`rounded-xl px-2 py-1.5 text-[11px] font-semibold border outline-none cursor-pointer shrink-0 ${
-              agentExecutionMode === 'drive'
-                ? 'bg-emerald-500/20 border-emerald-400/45 text-emerald-200'
-                : agentExecutionMode === 'guide'
-                  ? 'bg-amber-400/20 border-amber-400/50 text-amber-200'
-                  : agentExecutionMode === 'background'
-                    ? 'bg-sky-500/20 border-sky-400/45 text-sky-200'
-                    : 'bg-[#12141C] border-white/15 text-zinc-200'
-            }`}
-          >
-            {FREEFALL_MODES.map((m) => (
-              <option key={m} value={m} className="bg-[#12141C] text-white">
-                {FREEFALL_MODE_META[m].shortLabel}
-              </option>
-            ))}
-          </select>
-
-          {/* Thread Drawer Toggle */}
-          <button
-            type="button"
-            onClick={() => setThreadSheetOpen(!threadSheetOpen)}
-            aria-label="Toggle Thread Drawer"
-            className={`inline-flex items-center gap-1 rounded-xl px-2.5 py-1.5 text-[11px] font-semibold border cursor-pointer shrink-0 ${
-              threadSheetOpen
-                ? 'bg-amber-400 text-[#090A0F] border-amber-300'
-                : 'bg-white/[0.07] border-white/12 text-zinc-200 hover:text-white'
-            }`}
-          >
-            <MessageSquare className="h-3.5 w-3.5" />
-            <span className="font-mono-tabular">{messageCount}</span>
-          </button>
-
-          {/* AI Hub Trigger */}
-          <button
-            type="button"
-            onClick={() => setProviderHubOpen(true)}
-            aria-label="Open AI Governance Hub"
-            title="Multi-Model Governance & BYOS Pool"
-            className="rounded-xl bg-white/[0.07] hover:bg-white/15 border border-white/12 p-1.5 text-zinc-200 cursor-pointer shrink-0"
-          >
-            <Cpu className="h-3.5 w-3.5 text-amber-400" />
-          </button>
-
-          {/* Primary Submit */}
-          <button
-            type="submit"
-            aria-label="Send command or message"
-            className="oasis-amber-btn inline-flex items-center gap-1 rounded-xl px-3 py-1.5 text-[11.5px] cursor-pointer shrink-0"
-          >
-            <Send className="h-3.5 w-3.5" />
-            Send
-          </button>
-        </form>
-      </div>
+          {canSend ? (
+            <button type="submit" aria-label="Send" className="btn-primary flex h-8 w-8 shrink-0 items-center justify-center cursor-pointer">
+              <ArrowUp className="h-4 w-4" />
+            </button>
+          ) : (
+            <button
+              type="button"
+              data-testid="composer-voice-btn"
+              aria-label="Talk to Oasis"
+              aria-pressed={voiceOpen}
+              title="Talk to Oasis"
+              onClick={() => setVoiceBarOpen(!voiceOpen)}
+              className="btn-glass flex h-8 w-8 shrink-0 items-center justify-center cursor-pointer"
+            >
+              <AudioLines className="h-4 w-4" />
+            </button>
+          )}
+        </div>
+      </form>
     </div>
+    </>
   );
 });

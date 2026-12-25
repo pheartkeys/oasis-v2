@@ -193,7 +193,7 @@ export const useAuthVaultStore = create<AuthVaultStoreState>((set, get) => {
       try {
         const { email: inboxEmail } = await authService.requestPasswordReset(email);
         set({ devInbox: [...authService.getDevInbox()], authError: null });
-        useSpatialStore.getState().setToast(`Password reset token delivered to Dev Inbox (${inboxEmail.to})`);
+        useSpatialStore.getState().setToast(`Reset link ready in the test inbox for ${inboxEmail.to}`);
         return inboxEmail;
       } catch (err) {
         set({ authError: err instanceof Error ? err.message : 'Password reset request failed' });
@@ -210,7 +210,7 @@ export const useAuthVaultStore = create<AuthVaultStoreState>((set, get) => {
           set({ currentSession: null });
         }
         set({ authError: null });
-        useSpatialStore.getState().setToast(`Password updated · Revoked ${res.revokedSessionCount} prior session(s)`);
+        useSpatialStore.getState().setToast('Password changed. Other devices were signed out');
         return { revokedSessionCount: res.revokedSessionCount };
       } catch (err) {
         set({ authError: err instanceof Error ? err.message : 'Password reset confirmation failed' });
@@ -229,7 +229,7 @@ export const useAuthVaultStore = create<AuthVaultStoreState>((set, get) => {
         vaultEnvelopes: guest.envelopes, vaultTotalSavingsEstimateUsd: 0, authError: null,
       });
       get().syncVaultToEffectiveCost();
-      useSpatialStore.getState().setToast('Signed out · Returned to local guest workspace');
+      useSpatialStore.getState().setToast('Signed out');
     },
 
     createTripInvite: async ({ role, recipientEmail, tripId }) => {
@@ -241,7 +241,7 @@ export const useAuthVaultStore = create<AuthVaultStoreState>((set, get) => {
       });
       void getDesktopAuthVaultBridge()?.invites?.save?.(record).catch(() => {});
       set((s) => ({ invites: [record, ...s.invites], authError: null }));
-      useSpatialStore.getState().setToast(`Generated ${role} invite for ${targetTripId}`);
+      useSpatialStore.getState().setToast(`${role} invite ready`);
       return record;
     },
 
@@ -261,7 +261,7 @@ export const useAuthVaultStore = create<AuthVaultStoreState>((set, get) => {
         enrollAcceptedPeerInRuntime(targetRt, res);
         void getDesktopAuthVaultBridge()?.invites?.accept?.({ inviteId: res.inviteId, userId: res.actor.peerId }).catch(() => {});
         set({ lastInviteAcceptance: res, pendingInviteToken: null, authError: null });
-        useSpatialStore.getState().setToast(`Joined ${res.tripId} as ${res.role} (${res.grantedScopes.join(', ')})`);
+        useSpatialStore.getState().setToast(`You joined the trip as ${res.role}`);
       } else {
         set({ lastInviteAcceptance: res, authError: res.reason ?? 'Invite rejected' });
       }
@@ -288,7 +288,7 @@ export const useAuthVaultStore = create<AuthVaultStoreState>((set, get) => {
         } catch {
           // Ignore Layer 8 flush errors during unlock
         }
-        useSpatialStore.getState().setToast('Zero-Knowledge Vault unlocked (AES-256-GCM)');
+        useSpatialStore.getState().setToast('Vault unlocked');
       } catch (err) {
         set({ vaultError: err instanceof Error ? err.message : 'Failed to unlock vault' });
         throw err;
@@ -299,7 +299,7 @@ export const useAuthVaultStore = create<AuthVaultStoreState>((set, get) => {
       vaultService.lock();
       set({ vaultUnlocked: false, vaultItems: [], vaultTotalSavingsEstimateUsd: 0, vaultError: null });
       get().syncVaultToEffectiveCost();
-      useSpatialStore.getState().setToast('Vault locked · Decrypted keys purged from memory');
+      useSpatialStore.getState().setToast('Vault locked');
     },
 
     addLoginItem: async (input) => {
@@ -315,14 +315,14 @@ export const useAuthVaultStore = create<AuthVaultStoreState>((set, get) => {
     addGiftCardItem: async (input) => {
       const saved = (await vaultService.addItem(buildGiftCardVaultItem(input))) as VaultGiftCardItem;
       commitVaultChange(saved);
-      useSpatialStore.getState().setToast('Gift card added · Effective Cost recalculated');
+      useSpatialStore.getState().setToast('Gift card added. Prices updated');
       return saved;
     },
     addLoyaltyItem: async (input) => {
       const saved = (await vaultService.addItem(buildLoyaltyVaultItem(input))) as VaultLoyaltyItem;
       syncLoyaltyToLayer4Wallet(saved);
       commitVaultChange(saved);
-      useSpatialStore.getState().setToast(`${saved.programName} synced to Effective Cost & Watchers`);
+      useSpatialStore.getState().setToast(`${saved.programName} added. Prices updated`);
       return saved;
     },
     deleteVaultItem: (id) => {
@@ -335,7 +335,7 @@ export const useAuthVaultStore = create<AuthVaultStoreState>((set, get) => {
       if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) void navigator.clipboard.writeText(secret).catch(() => {});
       if (clipboardTimer) clearInterval(clipboardTimer);
       set({ clipboardClearCountdownSec: CLIPBOARD_CLEAR_SECONDS, clipboardClearLabel: label });
-      useSpatialStore.getState().setToast(`Copied ${label} · Auto-clearing clipboard in ${CLIPBOARD_CLEAR_SECONDS}s`);
+      useSpatialStore.getState().setToast(`Copied ${label}. The clipboard clears in ${CLIPBOARD_CLEAR_SECONDS} seconds`);
       clipboardTimer = setInterval(() => {
         const next = get().clipboardClearCountdownSec - 1;
         if (next <= 0) {
@@ -343,7 +343,7 @@ export const useAuthVaultStore = create<AuthVaultStoreState>((set, get) => {
           clipboardTimer = null;
           if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) void navigator.clipboard.writeText('').catch(() => {});
           set({ clipboardClearCountdownSec: 0, clipboardClearLabel: null });
-          useSpatialStore.getState().setToast('Clipboard auto-cleared for zero-knowledge hygiene');
+          useSpatialStore.getState().setToast('Clipboard cleared');
         } else {
           set({ clipboardClearCountdownSec: next });
         }

@@ -16,7 +16,8 @@ import { useSpatialStore } from '../../state/useSpatialStore';
 export const UNIFIED_AXIS_GROUPS = AXIS_MODE_GROUPS;
 export const UNIFIED_AXIS_OPTIONS = ALL_AXIS_KEYS;
 
-export const X_RULER_FRACTIONS = [0.1, 0.3, 0.5, 0.7, 0.9] as const;
+/** Share of the window width; starts right of the X picker so every tick can sit under the cards it describes. */
+export const X_RULER_FRACTIONS = [0.38, 0.51, 0.64, 0.77, 0.9] as const;
 export const Y_RULER_FRACTIONS = [0.16, 0.34, 0.52, 0.7, 0.86] as const;
 
 export interface AxisRulerTick {
@@ -134,7 +135,7 @@ function syncRuntimeAxes(
 
 /**
  * Single reversible CommandBus entry point shared by `XAxisRuler`, `YAxisRuler`,
- * and `HudAxisModePod` so every picker & Effective Cost toggle stays in lockstep
+ * and the Filters menu so every picker & Effective Cost toggle stays in lockstep
  * per `tripId` and reverses atomically on `Cmd+Z` / `Cmd+Shift+Z`.
  */
 export function applyUnifiedAxisSelection(params: {

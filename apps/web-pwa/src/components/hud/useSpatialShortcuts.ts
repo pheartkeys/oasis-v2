@@ -1,30 +1,35 @@
 import { useEffect } from 'react';
-import { commandBus } from '@oasis/shared';
 import { directorChoreographer } from '../../demo/directorChoreographer';
+import { stopOasis } from '../../flight/askOasis';
 import { useTripRegistryStore } from '../../runtime/tripRegistry';
 import { useLayer6Store } from '../../state/useLayer6Store';
 import { useLayer9Store } from '../../state/useLayer9Store';
 import { useSpatialStore } from '../../state/useSpatialStore';
+import { messageBox } from '../composer/cardChatBridge';
 
 interface SpatialShortcutsOptions {
   searchInputRef: React.RefObject<HTMLInputElement | null>;
   onStepZoom: (direction: -1 | 1) => void;
 }
 
+const DOUBLE_ESC_MS = 600;
+
 /**
  * Global Oasis v2 Spatial Keyboard Shortcuts:
  *  - `Cmd+K` or `/`: focus search bar
+ *  - `M`: go to the message box
  *  - `Cmd+N`: create new concurrent trip workspace
  *  - `Cmd+1..5`: instant <16ms switch across active user's trips (3-trip hot LRU)
  *  - `[` / `]`: monotonic zoom step out / in
  *  - `Cmd+Z` / `Cmd+Shift+Z`: per-trip transactional Undo / Redo
- *  - `Esc`: break Follow mode immediately (and halt glides on double-Esc)
+ *  - `Esc`: break Follow mode immediately; twice within 600 ms stops the model, the voice and any motion
  */
 export function useSpatialShortcuts({
   searchInputRef,
   onStepZoom,
 }: SpatialShortcutsOptions): void {
   useEffect(() => {
+    let lastEsc = -Infinity;
     const onKeyDown = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement | null;
       const inInput = Boolean(target?.closest('input, textarea, select'));
@@ -44,7 +49,7 @@ export function useSpatialShortcuts({
         const clean = directorChoreographer.toggleCleanCaptureChrome();
         useSpatialStore
           .getState()
-          .setToast(clean ? 'Clean Capture Chrome ON (Cmd+Shift+H to restore)' : 'Clean Capture Chrome OFF');
+          .setToast(clean ? 'Controls hidden. Press ⇧⌘H to bring them back' : 'Controls are back');
         return;
       }
 
@@ -57,6 +62,13 @@ export function useSpatialShortcuts({
       if (!mod && !inInput && e.key === '/') {
         e.preventDefault();
         searchInputRef.current?.focus();
+        return;
+      }
+
+      // The box is behind any open dialog, so the key waits until that is closed.
+      if (!mod && !e.altKey && !inInput && e.key.toLowerCase() === 'm' && !document.querySelector('[aria-modal="true"]')) {
+        e.preventDefault();
+        messageBox()?.focus();
         return;
       }
 
@@ -93,7 +105,10 @@ export function useSpatialShortcuts({
         if (reg.followingPeerId) {
           reg.setFollowingPeerId(null);
         }
-        commandBus.handleEscapePress();
+        if (e.repeat) return;
+        const twice = performance.now() - lastEsc <= DOUBLE_ESC_MS;
+        lastEsc = twice ? -Infinity : performance.now();
+        if (twice) stopOasis();
         return;
       }
 
@@ -118,7 +133,7 @@ export function useSpatialShortcuts({
       const reg = useTripRegistryStore.getState();
       if (reg.followingPeerId) {
         reg.setFollowingPeerId(null);
-        useSpatialStore.getState().setToast('Follow mode released on human input');
+        useSpatialStore.getState().setToast('You have control again');
       }
     };
     window.addEventListener('pointerdown', onGlobalPointer, { passive: true });

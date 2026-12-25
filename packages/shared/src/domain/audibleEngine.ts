@@ -157,7 +157,7 @@ export function synthesizeDisruptionAudibles(params: {
     if (idx !== safeIdx) return { ...ext };
     return { ...ext, isFlight: ext.isFlight ?? params.kind === 'flight_delay', departIso: shiftIso(ext.departIso ?? seg.checkIn, delayMinutes, 11), arriveIso: shiftIso(ext.arriveIso ?? seg.checkOut, delayMinutes, 16) };
   });
-  const baseDate = (primarySeg?.checkIn ?? '2026-08-12').slice(0, 10);
+  const baseDate = (primarySeg?.checkIn ?? '2027-08-12').slice(0, 10);
   const busyHold: IcsBusyWindow[] = rippleChain.length >= 2 ? [{
     id: 'busy-downstream-hold', title: rippleChain[rippleChain.length - 1].title,
     startIso: `${baseDate}T16:30:00Z`, endIso: `${baseDate}T19:30:00Z`,

@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { _electron as electron, expect, test } from '@playwright/test';
+import { openPanelTab, worldAtRest, openTools } from './e2ePanel';
 import { runLayer10MarketplaceAndStudioE2e } from './e2eMarketplaceChecks';
 import { runLayer11LandingAndOnboardingE2e } from './e2eLandingOnboardingChecks';
 
@@ -22,7 +23,7 @@ test.describe('Oasis v2.0 — Desktop Web, Mobile PWA Offline & Electron E2E Flo
     await expect(page.locator('[data-testid="spatial-world"] > [data-item-id]').first()).toBeVisible();
 
     // 1. Multi-trip switch (<16ms hot LRU via Cmd+2 -> Cmd+1)
-    const switcher = page.getByTestId('workspace-switcher-btn');
+    const switcher = page.getByTestId('hud-trip-btn');
     const initialTripLabel = await switcher.innerText();
     await page.keyboard.press('Meta+2');
     await page.waitForTimeout(120);
@@ -40,7 +41,6 @@ test.describe('Oasis v2.0 — Desktop Web, Mobile PWA Offline & Electron E2E Flo
       await page.waitForTimeout(260);
     }
     await expect(page.getByTestId('lod-badge')).toContainText(/LOD 2[AB]/);
-
     // Open CompareWorkbenchOverlay via MCP bridge (2 flagship items) & verify 6-row matrix + Esc exit
     const cmpRes = await page.evaluate(async () => {
       const mcp = (window as unknown as {
@@ -60,26 +60,25 @@ test.describe('Oasis v2.0 — Desktop Web, Mobile PWA Offline & Electron E2E Flo
       return { toolCount: mcp.listTools().length, ids };
     });
     expect(cmpRes.toolCount).toBe(31);
-    await expect(page.getByText('1. Net Effective Cost & Fees')).toBeVisible();
+    await expect(page.getByText('What you pay', { exact: true })).toBeVisible();
     await page.keyboard.press('Escape');
-    await expect(page.getByText('1. Net Effective Cost & Fees')).toBeHidden();
+    await expect(page.getByText('What you pay', { exact: true })).toBeHidden();
 
     // 3. OmniComposer spatial steer
-    const composerInput = page.locator('input[placeholder*="Steer grid"]');
+    const composerInput = page.getByTestId('composer-input');
     await composerInput.fill('step-free');
     await composerInput.press('Enter');
     await page.waitForTimeout(180);
 
     // 4. Advisor Pro: Mission Control (14 clients) + Backstage <-> Client Frontstage zero-leak
-    await page.getByRole('button', { name: 'Pro', exact: true }).click();
+    await page.getByRole('button', { name: 'Advisor', exact: true }).click();
     await page.waitForTimeout(150);
-    await page.getByRole('button', { name: 'Closing', exact: true }).click();
-    await expect(page.getByText(/Duty of Care Mission Control/i)).toBeVisible();
-    await page.getByRole('button', { name: /Exit to Closing Room/i }).click();
-    await page.waitForTimeout(150);
-
-    await page.getByRole('button', { name: 'Backstage', exact: true }).click();
-    await expect(page.getByRole('button', { name: 'Client View', exact: true })).toBeVisible();
+    await page.getByRole('button', { name: 'Mission control (14)', exact: true }).click();
+    await expect(page.getByRole('heading', { name: 'Mission control: 14 client trips' })).toBeVisible();
+    await page.getByRole('button', { name: 'Back to closing room' }).click();
+    await expect(page.getByTestId('mission-control-mosaic')).toBeHidden();
+    await page.getByRole('button', { name: 'Client view', exact: true }).click();
+    await expect(page.getByRole('button', { name: 'Client view', exact: true })).toHaveAttribute('aria-pressed', 'true');
     const frontstageBody = await page.evaluate(() => document.body.innerText);
     expect(frontstageBody).not.toMatch(/% comm · Net \$|commissionPercent|agencyMarkup|internalSupplierNotes/i);
 
@@ -96,12 +95,13 @@ test.describe('Oasis v2.0 — Desktop Web, Mobile PWA Offline & Electron E2E Flo
     await expect(page.getByTestId('director-hud-bar')).toBeHidden();
 
     // 6. Tactile click-card -> LOD 3 -> LOD 4 -> X / Esc exact pre-click camera return + Hold 5-way gestures
+    await worldAtRest(page); // The view still glides after the demo closes.
     const centerCardId = await page.evaluate(() => {
       const cards = Array.from(document.querySelectorAll('[data-testid="spatial-world"] > [data-item-id]')) as HTMLElement[];
-      const pick = cards.find((el) => {
-        const r = el.getBoundingClientRect();
-        return r.left >= 120 && r.right <= window.innerWidth - 120 && r.top >= 130 && r.bottom <= window.innerHeight - 160 && r.width >= 90 && r.height >= 70;
-      }) ?? cards[0];
+      const pick = cards.find((el) => { // Its middle is in view and can be clicked. Zoomed in, a big card no longer fits whole.
+        const r = el.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
+        return x >= 120 && x <= window.innerWidth - 120 && y >= 130 && y <= window.innerHeight - 160 && r.width >= 90 && r.height >= 70 && el.contains(document.elementFromPoint(x, y));
+      });
       return pick?.getAttribute('data-item-id') ?? '';
     });
     expect(centerCardId).toBeTruthy();
@@ -116,12 +116,12 @@ test.describe('Oasis v2.0 — Desktop Web, Mobile PWA Offline & Electron E2E Flo
     const beforeLod = await page.getByTestId('lod-badge').innerText();
     await targetCard.click();
     await expect(page.getByTestId('lod3-workbench')).toBeVisible();
-    await page.getByRole('button', { name: /360° & Floorplan \(LOD 4\)/i }).click();
+    await page.getByRole('button', { name: 'Look around in 360°' }).click();
     await expect(page.getByTestId('lod4-deck')).toBeVisible();
     await page.getByRole('button', { name: 'Close inspection deck' }).click();
     await expect(page.getByTestId('lod4-deck')).toBeHidden();
     await expect(page.getByTestId('lod3-workbench')).toBeHidden();
-    await page.waitForTimeout(340);
+    await worldAtRest(page);
     const afterReturnCam = await readWorldTransform();
     expect(afterReturnCam).not.toBeNull();
     expect(beforeClickCam).not.toBeNull();
@@ -129,7 +129,6 @@ test.describe('Oasis v2.0 — Desktop Web, Mobile PWA Offline & Electron E2E Flo
     expect(Math.abs(afterReturnCam!.y - beforeClickCam!.y)).toBeLessThan(1.5);
     expect(Math.abs(afterReturnCam!.deltaScale - beforeClickCam!.deltaScale)).toBeLessThan(0.01);
     expect(await page.getByTestId('lod-badge').innerText()).toBe(beforeLod);
-
     // Hold (>= 180ms) + Swipe Right -> Shortlist (1) pill & ShortlistDrawer
     const box = await targetCard.boundingBox();
     expect(box).not.toBeNull();
@@ -141,11 +140,10 @@ test.describe('Oasis v2.0 — Desktop Web, Mobile PWA Offline & Electron E2E Flo
     await expect(page.getByTestId('card-gesture-compass')).toBeVisible();
     await page.mouse.move(cx + 110, cy, { steps: 6 });
     await page.mouse.up();
-    await expect(page.getByTestId('hud-shortlist-pill')).toContainText('Shortlist (1)');
-    await page.getByTestId('hud-shortlist-pill').click();
+    await expect(page.getByTestId('hud-shortlist-pill')).toHaveText('Shortlist 1');
+    await openPanelTab(page, 'panel-tab-shortlist');
     await expect(page.getByTestId('shortlist-drawer')).toBeVisible();
-    await page.getByRole('button', { name: 'Close shortlist drawer' }).click();
-
+    await page.getByRole('button', { name: 'Close panel' }).click();
     // Hold (>= 180ms) + Swipe Down -> ThreadDropDock + active thread drop
     await page.mouse.move(cx, cy);
     await page.mouse.down();
@@ -189,6 +187,7 @@ test.describe('Oasis v2.0 — Desktop Web, Mobile PWA Offline & Electron E2E Flo
     await page.getByRole('button', { name: 'Close authentication modal' }).click();
 
     const beforeVaultTicks = await page.getByTestId('x-axis-ticks').innerText();
+    await openTools(page);
     await page.getByTestId('open-vault-modal-btn').click();
     await expect(page.getByTestId('vault-modal')).toBeVisible();
     await page.getByTestId('vault-demo-passphrase-btn').click();
@@ -215,7 +214,7 @@ test.describe('Oasis v2.0 — Desktop Web, Mobile PWA Offline & Electron E2E Flo
     expect(afterVaultTicks).not.toBe(beforeVaultTicks);
 
     // 8. Layer 8: ConnectorsHubModal (all 4 tabs + AwardWallet sync) & ScoutBotPipMonitor Local <-> Cloud toggle
-    await page.getByRole('button', { name: 'Intel' }).click();
+    await openTools(page);
     await page.getByTestId('intel-connectors-hub-btn').click();
     await expect(page.getByTestId('connectors-hub-modal')).toBeVisible();
     await page.getByTestId('connectors-tab-bots').click();
@@ -225,9 +224,8 @@ test.describe('Oasis v2.0 — Desktop Web, Mobile PWA Offline & Electron E2E Flo
     await page.getByTestId('connectors-tab-programs').click();
     await expect(page.getByTestId('connectors-hub-modal')).toContainText(/Priority Pass/i);
     await page.getByRole('button', { name: 'Close Connectors Hub' }).click();
-
-    await page.getByRole('button', { name: 'Intel' }).click();
-    await page.getByRole('button', { name: /Scout Bot PIP Monitor/i }).click();
+    await openTools(page);
+    await page.getByTestId('intel-scout-pip-btn').click();
     await expect(page.getByTestId('scout-bot-pip')).toBeVisible();
     await page.getByTestId('scout-pip-node-toggle').click();
     await expect(page.getByTestId('scout-bot-pip')).toContainText(/Cloud/i);
@@ -252,7 +250,8 @@ test.describe('Oasis v2.0 — Desktop Web, Mobile PWA Offline & Electron E2E Flo
     });
     expect(gazeShortlisted).toBe(true);
     await expect(page.getByTestId('handsfree-focus-ring')).toBeVisible();
-    await expect(page.getByTestId('hud-shortlist-pill')).toContainText(/Shortlist \([12]\)/);
+    await expect(page.getByTestId('hud-shortlist-pill')).toHaveText(/^Shortlist [12]$/);
+    await page.getByTestId('composer-plus-btn').click();
     await page.getByTestId('composer-freefall-mode-select').selectOption('dry_run');
     const dryRunRes = await page.evaluate(async () => {
       const mcp = (window as unknown as { __OASIS_MCP__?: { callTool: (n: string, a?: Record<string, unknown>) => Promise<{ status: string }> } }).__OASIS_MCP__;
@@ -260,7 +259,7 @@ test.describe('Oasis v2.0 — Desktop Web, Mobile PWA Offline & Electron E2E Flo
     });
     expect(dryRunRes?.status).toBe('dry_run_preview');
     await expect(page.getByTestId('dryrun-ghost-diff-pill')).toBeVisible();
-    await page.getByRole('button', { name: 'Mem', exact: true }).click();
+    await page.getByRole('button', { name: 'Memories', exact: true }).click();
     await expect(page.getByTestId('memories-journal-view')).toBeVisible();
     await expect(page.getByTestId('memories-optin-toggle')).toBeVisible();
     await page.getByRole('button', { name: 'Plan', exact: true }).click();
@@ -329,12 +328,14 @@ test.describe('Oasis v2.0 — Desktop Web, Mobile PWA Offline & Electron E2E Flo
       await mcp.callTool('set_now_locked', { enabled: true });
     });
 
-    // Enable Airplane / Offline Sim from Intel menu
-    await page.getByRole('button', { name: 'Intel' }).click();
-    await page.getByRole('button', { name: /Offline Sim: OFF/i }).click();
-
+    // Enable Airplane / Offline Sim from the Tools menu
+    await openTools(page);
+    await expect(page.getByTestId('intel-offline-toggle')).not.toBeChecked();
+    await page.getByTestId('intel-offline-toggle').click();
+    await expect(page.getByTestId('intel-offline-toggle')).toBeChecked();
+    await page.getByRole('button', { name: 'Close panel' }).click();
     await expect(page.getByTestId('now-locked-bar')).toBeVisible();
-    await expect(page.getByTestId('now-locked-bar')).toContainText('OFFLINE VAULT');
+    await expect(page.getByTestId('now-locked-bar')).toContainText('Offline copy');
     await page.getByTestId('now-locked-expand-pass').click();
 
     const qrSvgCount = await page.getByTestId('now-locked-bar').locator('svg').count();
@@ -345,7 +346,7 @@ test.describe('Oasis v2.0 — Desktop Web, Mobile PWA Offline & Electron E2E Flo
     await context.close();
   });
 
-  test('Electron Desktop (_electron.launch): preload bridge, SQLite v10 WAL, 25 packaged skills & 0 renderer errors', async () => {
+  test('Electron Desktop (_electron.launch): preload bridge, SQLite v10 WAL, 26 packaged skills & 0 renderer errors', async () => {
     const tmpUserData = fs.mkdtempSync(path.join(os.tmpdir(), 'oasis-e2e-electron-'));
     const errors: string[] = [];
     const mainEntry = path.join(ROOT_DIR, 'dist-electron/main.mjs');
@@ -388,7 +389,7 @@ test.describe('Oasis v2.0 — Desktop Web, Mobile PWA Offline & Electron E2E Flo
       expect(desktopInfo?.dbMeta.userVersion).toBe(10);
       expect(desktopInfo?.dbMeta.journalMode).toBe('wal');
       expect(desktopInfo?.skillsInfo.exists).toBe(true);
-      expect(desktopInfo?.skillsInfo.fileCount).toBe(25);
+      expect(desktopInfo?.skillsInfo.fileCount).toBe(26);
       expect(errors).toEqual([]);
     } finally {
       await electronApp.close();

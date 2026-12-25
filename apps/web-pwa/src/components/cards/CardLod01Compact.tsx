@@ -1,6 +1,11 @@
 import React from 'react';
-import { ArrowLeftRight, MapPin, Pin, Plane, Star, Thermometer, X } from 'lucide-react';
-import { VERTICAL_LABELS, type LayoutRect, type MosaicItem, type ViewMode } from '@oasis/shared';
+import { Pin, Star, Zap } from 'lucide-react';
+import { type LayoutRect, type MosaicItem, type ViewMode } from '@oasis/shared';
+import { reasonToShow } from '../../state/attentionSignals';
+import { useLayer10Store } from '../../state/useLayer10Store';
+import { SponsoredCardBadge } from '../marketplace/SponsoredCardBadge';
+import { actionRowsPx, CardActionIcons, CardActionRow, iconsThatFit, TOUCH, useCardActions } from './CardActionRow';
+import { fadePx, LABEL_ROW, MemberPill, priceSize, StatusPill, VerticalPill } from './cardLabels';
 import { DecodedGlassImage } from './DecodedGlassImage';
 import { LiveCountdownEtaRow } from './OnTripCardWidgets';
 
@@ -8,6 +13,8 @@ export interface CardLod01CompactProps {
   item: MosaicItem;
   rect: LayoutRect;
   showLod1: boolean;
+  widthPx: number;
+  heightPx: number;
   viewMode?: ViewMode;
   effectiveCostMode: boolean;
   isPinned: boolean;
@@ -15,16 +22,16 @@ export interface CardLod01CompactProps {
   isInCompareTray: boolean;
   onToggleCompare: (itemId: string) => void;
   onEliminate: (itemId: string) => void;
+  onQuickPin: (item: MosaicItem) => void;
 }
 
-/**
- * Memoized LOD 0 / LOD 1 Compact Grid Card Shell.
- * Keeps macro pan/zoom frames ultra-lightweight with crisp 11px-16px Retina typography.
- */
+/** LOD 0 / LOD 1 card: the photo is the card; name, rating and price sit on a soft shade at its edge. */
 export const CardLod01Compact = React.memo(function CardLod01Compact({
   item,
   rect,
   showLod1,
+  widthPx,
+  heightPx,
   viewMode,
   effectiveCostMode,
   isPinned,
@@ -32,131 +39,118 @@ export const CardLod01Compact = React.memo(function CardLod01Compact({
   isInCompareTray,
   onToggleCompare,
   onEliminate,
+  onQuickPin,
 }: CardLod01CompactProps) {
-  const displayPrice = effectiveCostMode ? item.effectiveCost : item.price;
   const savings = Math.max(0, item.price - item.effectiveCost);
-
-  const ringBadge =
-    item.ring === 1
-      ? { label: 'Abound Villa', cls: 'bg-amber-400/90 text-[#090A0F]' }
-      : item.ring === 2
-        ? { label: 'Bonvoy Bridge', cls: 'bg-sky-400/85 text-[#090A0F]' }
-        : { label: 'Open Market', cls: 'bg-white/12 text-zinc-200 border border-white/15' };
+  const beside = widthPx >= 240 && widthPx / heightPx > 1.75;
+  const roomy = widthPx >= 200 && heightPx >= 150;
+  const { rank = Infinity, lead = false } = rect.attention ?? {};
+  const featured = rank <= 9;
+  const paid = useLayer10Store((s) => s.sponsoredEntries.some((e) => e.item.id === item.id));
+  const reason = roomy ? reasonToShow(rect.attention) : null;
+  // What is left under a photo tall enough to enjoy, once the name, place, price and reason have their lines.
+  const spare = heightPx - (beside ? 150 : 185) - (reason ? 20 : 0);
+  const actions = useCardActions(item, rect.attention, (beside ? widthPx * (featured ? 0.66 : 0.6) : widthPx) - 24, spare);
+  const handlers = { item, isPinned, isShortlisted, isInCompareTray, onToggleCompare, onEliminate, onQuickPin };
+  const price = `$${Math.max(0, (effectiveCostMode ? item.effectiveCost : item.price) - (actions.previewed?.saving ?? 0)).toLocaleString()}`;
+  const longCard = showLod1 && widthPx >= 230 && heightPx >= 210;
+  // The card without its edge, a one-line title and the lines that must show. The photo, the price (21px) and the 8px under it share the rest.
+  const spareH = heightPx - 26 - actionRowsPx(actions.rows)
+    - (showLod1 && roomy ? 22 : 0) - (longCard ? 22 : 0) - (reason ? 20 : 0) - (paid ? 24 : 0) - (viewMode === 'on_trip' && roomy ? 26 : 0);
+  const twoLineTitle = beside ? heightPx >= 100 && spareH >= 47 : heightPx >= 190;
+  const labelByTitle = beside && heightPx >= 118 && spareH >= 72;
+  const priceRoomH = spareH - (twoLineTitle ? 18 : 0) - (labelByTitle && !paid ? 25 : 0);
+  // The part of the photo that the words leave free. Buttons stay inside it, in one row.
+  const photoW = beside ? Math.floor(widthPx * (featured ? 0.34 : 0.4)) : widthPx;
+  const textW = widthPx - (beside ? photoW : 0);
+  const photoH = beside ? heightPx : priceRoomH - 29;
+  // "$19,020" cut to "$19,0" is another price. So a price gets smaller in a small card, and is left out before it is ever cut.
+  const sidePx = widthPx < 80 ? 4 : 10;
+  const wordsW = textW - 2 * sidePx - 2;
+  // A low card's lines close up, for 4px more, or 6px with an ad label.
+  const tight = priceRoomH < 23;
+  const priceAndEdgeH = priceRoomH + (tight ? (paid ? 6 : 4) : 0);
+  const priceH = Math.min(21, priceAndEdgeH - 2);
+  const maxSize = Math.min(15, Math.floor(priceH / 1.22));
+  const rated = widthPx >= 125 && priceSize(price, wordsW - 52, maxSize) >= Math.min(13, maxSize);
+  const pricePx = priceSize(price, wordsW - (rated ? 52 : 0), maxSize);
+  const showActions = (showLod1 || featured) && widthPx >= 110 && photoH >= (TOUCH ? 48 : 40);
+  const buttonsStay = TOUCH || lead || isInCompareTray || isShortlisted;
+  const badges = Number(isPinned) + Number(isShortlisted);
+  const fits = iconsThatFit(photoW - 16);
+  // Buttons that share the labels' line fade the labels out on hover. Buttons that always show leave room for the small ones only.
+  const shareTop = showActions && !((beside || TOUCH) && photoH >= 72) && (beside || widthPx < 190 + 32 * Math.min(fits, actions.icons.length) + (badges > 1 ? 68 : 0));
+  const icons = actions.icons.slice(0, shareTop && buttonsStay ? iconsThatFit(photoW - 16 - 34 * badges) : fits);
 
   return (
-    <div className="relative h-full w-full overflow-hidden">
-      <DecodedGlassImage
-        src={item.imageUrl}
-        alt={item.title}
-        fallbackGradient={item.fallbackGradient}
-      />
+    <div className={`on-photo relative flex h-full w-full overflow-hidden ${beside ? 'flex-row-reverse' : 'flex-col'}`}
+      style={beside ? undefined : fadePx(photoH / 2)}
+    >
+      <DecodedGlassImage src={item.imageUrl} alt={item.title} fallbackGradient={item.fallbackGradient} widthPx={Math.max(widthPx, heightPx * 1.5)} first={lead} />
+      <div className={`relative z-10 ${beside ? 'shrink-0' : 'min-h-0 flex-1'}`} style={beside ? { width: photoW } : undefined}>
 
-      <div className="relative z-10 flex h-full w-full flex-col justify-between p-2.5 gap-1.5 min-h-0">
-        <div className="flex items-start justify-between gap-1 shrink-0">
-          <div className="flex flex-wrap items-center gap-1 min-w-0">
-            <span className="rounded-full bg-[#12141C]/80 px-2 py-0.5 text-[10px] font-medium text-zinc-200 border border-white/12 backdrop-blur-md">
-              {VERTICAL_LABELS[item.vertical]}
-            </span>
-            {showLod1 && (
-              <span className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${ringBadge.cls}`}>
-                {ringBadge.label}
-              </span>
-            )}
-            {isShortlisted && (
-              <span
-                data-testid="card-shortlisted-badge"
-                className="inline-flex items-center gap-0.5 rounded-full bg-amber-400/25 border border-amber-400/65 px-1.5 py-0.5 text-[10px] font-semibold text-amber-200"
-              >
-                ★ Shortlisted
-              </span>
-            )}
-            {isPinned && (
-              <span className="inline-flex items-center gap-0.5 rounded-full bg-amber-400 px-1.5 py-0.5 text-[10px] font-semibold text-[#090A0F]">
-                <Pin className="h-2.5 w-2.5" /> Pinned
-              </span>
-            )}
-          </div>
-
-          {showLod1 && (
-            <div className="flex items-center gap-1 shrink-0">
-              <button
-                type="button"
-                aria-label={isInCompareTray ? `Remove ${item.title} from compare` : `Add ${item.title} to compare`}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onToggleCompare(item.id);
-                }}
-                className={`inline-flex items-center gap-1 rounded-full px-1.5 py-0.5 text-[10px] font-semibold border transition cursor-pointer ${
-                  isInCompareTray
-                    ? 'bg-sky-400 text-[#090A0F] border-sky-300'
-                    : 'bg-black/55 text-zinc-200 border-white/15 hover:border-sky-400/70'
-                }`}
-              >
-                <ArrowLeftRight className="h-2.5 w-2.5" />
-                <span>{isInCompareTray ? 'Queued' : '+Cmp'}</span>
-              </button>
-              <button
-                type="button"
-                aria-label={`Dismiss ${item.title}`}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onEliminate(item.id);
-                }}
-                className="rounded-full bg-black/55 p-1 text-zinc-300 border border-white/12 hover:border-rose-400/60 hover:text-rose-200 cursor-pointer"
-              >
-                <X className="h-2.5 w-2.5" />
-              </button>
-            </div>
+        {photoH >= 30 && <div className={`${LABEL_ROW} m-2 ${beside ? 'justify-end' : ''} ${shareTop ? 'transition-opacity duration-150 pointer-fine:group-hover:opacity-0' : ''}`}>
+          {isPinned && <StatusPill tone="bg-emerald-300 text-night"><Pin className="h-3 w-3" /> <span className={shareTop && buttonsStay ? 'sr-only' : ''}>In trip</span></StatusPill>}
+          {isShortlisted && (
+            <StatusPill testId="card-shortlisted-badge" tone="bg-chip text-ink">
+              <Star className="h-3 w-3 fill-star text-star" /> {roomy && !shareTop && photoW >= 108 ? 'Shortlisted' : <span className="sr-only">Shortlisted</span>}
+            </StatusPill>
           )}
+          {!labelByTitle && !badges && !(shareTop && buttonsStay) && (widthPx >= 130 || !showActions) && <VerticalPill vertical={item.vertical} />}
+          {roomy && !beside && !(shareTop && buttonsStay) && <MemberPill item={item} />}
+        </div>}
+
+        {showActions && (
+          <div
+            className={`absolute right-2 z-10 flex gap-1 ${beside ? 'bottom-2' : 'pointer-fine:top-2 pointer-coarse:bottom-2'} transition-opacity duration-150 focus-within:opacity-100 group-hover:opacity-100 pointer-coarse:opacity-100 ${
+              buttonsStay ? 'opacity-100' : 'opacity-0'
+            }`}
+          >
+            <CardActionIcons handlers={handlers} actions={{ ...actions, icons }} />
+          </div>
+        )}
+      </div>
+
+      <div
+        className={`photo-fade min-w-0 ${beside ? 'photo-fade-side flex flex-1 flex-col justify-center' : 'shrink-0'} ${tight ? 'pt-0.5' : beside ? 'gap-1 pt-1' : 'space-y-0.5 pt-1'}`}
+        style={{ paddingInline: sidePx, paddingBottom: Math.max(2, Math.min(8, priceAndEdgeH - 21)) }}
+      >
+        {paid && <SponsoredCardBadge itemId={item.id} labelOnlyPx={textW - 2 * sidePx} />}
+        {labelByTitle && !paid && <div className={LABEL_ROW}><VerticalPill vertical={item.vertical} /><MemberPill item={item} /></div>}
+        {viewMode === 'on_trip' && roomy && <LiveCountdownEtaRow item={item} />}
+        <div
+          className={`text-[14px] font-semibold leading-tight text-ink ${
+            twoLineTitle ? 'line-clamp-2' : 'truncate'
+          }`}
+        >
+          {item.title}
         </div>
-
-        <div className="min-w-0 space-y-1 shrink-0">
-          {viewMode === 'on_trip' && <LiveCountdownEtaRow item={item} />}
-          <div className="truncate text-[13px] font-semibold leading-tight text-white">
-            {item.title}
-          </div>
-          {showLod1 && (
-            <div className="flex items-center gap-2 text-[11px] text-zinc-300 truncate">
-              <span className="inline-flex items-center gap-0.5 truncate">
-                <MapPin className="h-2.5 w-2.5 text-amber-300 shrink-0" />
-                <span className="truncate">{item.location}</span>
-              </span>
-            </div>
-          )}
-          <div className="flex items-center justify-between gap-2 pt-0.5">
-            <div className="flex items-center gap-1.5 text-[11px] text-zinc-200 font-mono-tabular">
-              <span className="inline-flex items-center gap-0.5 text-amber-300 font-semibold">
-                <Star className="h-3 w-3 fill-amber-300" />
+        {showLod1 && roomy && <div className="truncate text-[13px] text-muted">{item.location}</div>}
+        {pricePx === 0 ? <span className="sr-only">{price}</span> : (
+          <div className="flex items-baseline justify-between gap-1.5 whitespace-nowrap" style={{ lineHeight: `${priceH}px` }}>
+            <span className={`${LABEL_ROW} items-baseline font-mono-tabular before:self-start`} style={{ height: priceH }}>
+              <span className="font-bold text-ink" style={{ fontSize: pricePx }}>{price}</span>
+              {actions.previewed && <span className="text-[12px] font-medium text-ink-soft">on {actions.previewed.label}</span>}
+              {showLod1 && roomy && textW >= 200 && effectiveCostMode && savings > 80 && !actions.previewed && (
+                <s className="text-[13px] font-normal text-muted"><span className="sr-only">Before perks </span>{`$${item.price.toLocaleString()}`}</s>
+              )}
+            </span>
+            {rated && (
+              <span className="inline-flex items-center gap-1 font-mono-tabular text-[13px] font-medium text-ink-soft">
+                <Star className="h-3 w-3 fill-star text-star" />
                 {item.rating.toFixed(2)}
               </span>
-              {showLod1 && (
-                <>
-                  <span className="inline-flex items-center gap-0.5 text-zinc-300">
-                    <Plane className="h-2.5 w-2.5" />
-                    {item.durationHours}h
-                  </span>
-                  <span className="inline-flex items-center gap-0.5 text-zinc-300">
-                    <Thermometer className="h-2.5 w-2.5" />
-                    {item.avgTempF}°
-                  </span>
-                </>
-              )}
-            </div>
-            <div className="text-right font-mono-tabular">
-              <span className="text-[13px] font-bold text-white">
-                ${displayPrice.toLocaleString()}
-              </span>
-              {showLod1 && effectiveCostMode && savings > 80 && (
-                <span className="ml-1 text-[10px] text-emerald-300">-{Math.round((savings / item.price) * 100)}%</span>
-              )}
-            </div>
+            )}
           </div>
-          {rect.portfolioRole === 'pareto_contrast' && showLod1 && (
-            <div className="text-[9.5px] uppercase tracking-wider text-sky-300/90 font-semibold">
-              Pareto Contrast
-            </div>
-          )}
-        </div>
+        )}
+        {longCard && (
+          <div className="truncate text-[13px] text-muted">
+            {item.durationHours}h flight · {item.avgTempF}°F
+            {rect.portfolioRole === 'pareto_contrast' && <span className="font-medium text-sky-800"> · Good trade-off</span>}
+          </div>
+        )}
+        {reason && <div className="flex items-center gap-1 text-[12px] font-semibold text-ink"><Zap className="h-3 w-3 shrink-0" /><span className="truncate">{reason}</span></div>}
+        <CardActionRow handlers={handlers} actions={actions} main={lead} />
       </div>
     </div>
   );

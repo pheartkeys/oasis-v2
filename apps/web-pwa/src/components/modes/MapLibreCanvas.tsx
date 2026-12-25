@@ -45,10 +45,11 @@ function ensurePmtilesProtocolRegistered(): void {
   }
 }
 
-function canInitializeMapLibre(pmtilesUrl?: string | null, offlineOnly?: boolean): boolean {
+function canInitializeMapLibre(pmtilesUrl?: string | null): boolean {
   if (typeof window === 'undefined') return false;
   if (window.location?.protocol === 'file:') return false;
-  if (offlineOnly && !pmtilesUrl) return false;
+  // No tiles, no map: the engine would paint an empty sheet. The labelled route drawing says more.
+  if (!pmtilesUrl) return false;
   if (typeof Worker === 'undefined' || typeof URL === 'undefined' || typeof URL.createObjectURL !== 'function') {
     return false;
   }
@@ -90,7 +91,7 @@ export const MapLibreCanvas = React.memo(function MapLibreCanvas({
   const mapRef = useRef<MapLibreMap | null>(null);
   const [runtimeFailed, setRuntimeFailed] = useState(false);
 
-  const capable = useMemo(() => canInitializeMapLibre(pmtilesUrl, offlineOnly), [pmtilesUrl, offlineOnly]);
+  const capable = useMemo(() => canInitializeMapLibre(pmtilesUrl), [pmtilesUrl]);
   const useFallback = !capable || runtimeFailed;
 
   useEffect(() => {
@@ -116,6 +117,13 @@ export const MapLibreCanvas = React.memo(function MapLibreCanvas({
         style: style as unknown as StyleSpecification,
         center,
         zoom,
+        ...(pins.length > 1 && {
+          bounds: [
+            [Math.min(...pins.map((p) => p.lng)), Math.min(...pins.map((p) => p.lat))],
+            [Math.max(...pins.map((p) => p.lng)), Math.max(...pins.map((p) => p.lat))],
+          ] as [[number, number], [number, number]],
+          fitBoundsOptions: { padding: 90, maxZoom: 14 },
+        }),
         attributionControl: false,
       });
       mapRef.current = map;

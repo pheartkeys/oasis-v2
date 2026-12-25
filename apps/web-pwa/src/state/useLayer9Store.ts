@@ -140,7 +140,7 @@ export const useLayer9Store = create<Layer9StoreState>((set, get) => ({
     const target = backend ?? get().gazeBackend;
     if (target === 'simulated') {
       set({ gazeEnabled: true, gazeBackend: 'simulated', simulateGazePointer: true });
-      useSpatialStore.getState().setToast('Hands-Free Gaze active (Simulated local pointer)');
+      useSpatialStore.getState().setToast('Look and speak is on, following your pointer');
       return;
     }
     if (target === 'eyetrax_sidecar') {
@@ -149,7 +149,7 @@ export const useLayer9Store = create<Layer9StoreState>((set, get) => ({
         onSample: (sample) => { const s = smoother.update(sample); set({ smoothedGaze: s, edgeScrollDelta: calcEdge(s.x, s.y) }); },
         onFallbackToMediaPipe: () => {
           set({ eyetraxStatus: 'offline_fallback', gazeBackend: 'simulated', simulateGazePointer: true });
-          useSpatialStore.getState().setToast('EyeTrax offline — fell back to local simulated gaze');
+          useSpatialStore.getState().setToast('Eye tracking is unavailable, so Oasis is following your pointer');
         },
       });
       const status = await eyetraxBridge.connect();
@@ -165,7 +165,7 @@ export const useLayer9Store = create<Layer9StoreState>((set, get) => ({
     if (get().calibrationProfile) gazeEngine.setCalibration(get().calibrationProfile);
     const res = await gazeEngine.start({ mode: 'webcam' });
     set({ gazeEnabled: true, gazeBackend: res.backend, simulateGazePointer: res.backend === 'simulated' });
-    useSpatialStore.getState().setToast(res.fallbackReason ? 'Webcam unavailable — simulated local gaze active' : `Local gaze active (${res.modelId})`);
+    useSpatialStore.getState().setToast(res.fallbackReason ? 'No camera, so Oasis is following your pointer' : 'Look and speak is on');
   },
 
   setSimulateGazePointer: (on) => set((s) => ({ simulateGazePointer: on, gazeEnabled: on ? true : s.gazeEnabled, gazeBackend: on ? 'simulated' : s.gazeBackend })),
@@ -178,7 +178,7 @@ export const useLayer9Store = create<Layer9StoreState>((set, get) => ({
       calibrationJson: JSON.stringify(profile), meanErrorPx: profile.meanErrorPx, updatedAt: profile.calibratedAt,
     });
     set({ calibrationProfile: profile });
-    useSpatialStore.getState().setToast(`9-dot calibration saved (${profile.meanErrorPx.toFixed(1)}px err)`);
+    useSpatialStore.getState().setToast('Eye control is set up');
   },
 
   simulateGazeOnItem: (itemId, x, y, dwellMs = 450) => {
@@ -262,12 +262,12 @@ export const useLayer9Store = create<Layer9StoreState>((set, get) => ({
     const res = await syncConnectedInbox({ tripId: sp.activeTripId, account: acct, existingCatalog: sp.items });
     const existing = new Set(sp.tripSegments.map((s) => s.itemId));
     const adds = res.confirmations.filter((c) => !existing.has(c.segment.itemId)).map((c) => c.segment);
-    if (adds.length > 0) useSpatialStore.setState((s) => ({ tripSegments: [...s.tripSegments, ...adds], tripDockOpen: true }));
+    if (adds.length > 0) useSpatialStore.setState((s) => ({ tripSegments: [...s.tripSegments, ...adds], sidePanel: 'trip' }));
     set((s) => ({
       ingestedConfirmations: [...res.confirmations, ...s.ingestedConfirmations].slice(0, 20),
       inboxAccounts: s.inboxAccounts.map((a) => (a.id === acct.id ? { ...a, lastSyncedAt: Date.now(), ingestedCount: a.ingestedCount + res.confirmations.length } : a)),
     }));
-    sp.setToast(`Inbox Sync (${res.mode}): ${res.confirmations.length} confirmation(s) parsed via Tier X sandbox`);
+    sp.setToast(`Found ${res.confirmations.length} bookings in your email${res.mode === 'live_api' ? '' : ' (sample inbox)'}`);
     return res.confirmations.length;
   },
 
@@ -276,9 +276,10 @@ export const useLayer9Store = create<Layer9StoreState>((set, get) => ({
   runCalendarSync: async () => {
     const acct = get().calendarAccounts[0];
     if (!acct) return 0;
-    const res = await pullCalendarBusyWindows({ account: acct, tripStartIso: '2026-07-12T00:00:00Z', tripEndIso: '2026-07-18T00:00:00Z' });
+    const dates = useSpatialStore.getState().tripDates;
+    const res = await pullCalendarBusyWindows({ account: acct, tripStartIso: `${dates.checkIn}T00:00:00Z`, tripEndIso: `${dates.checkOut}T23:59:59Z` });
     set((s) => ({ calendarBusyWindows: res.busyWindows, calendarAccounts: s.calendarAccounts.map((c) => (c.id === acct.id ? { ...c, lastSyncedAt: Date.now() } : c)) }));
-    useSpatialStore.getState().setToast(`Calendar Sync: ${res.busyWindows.length} busy window(s) imported to tripGraph`);
+    useSpatialStore.getState().setToast(`Calendar checked: ${res.busyWindows.length} busy times`);
     return res.busyWindows.length;
   },
 
@@ -289,15 +290,15 @@ export const useLayer9Store = create<Layer9StoreState>((set, get) => ({
     const seg = sp.tripSegments[0] ?? {
       id: 'seg-audible-preview', tripId: sp.activeTripId, itemId: sp.items[0]?.id ?? 'maui-01',
       title: sp.items[0]?.title ?? 'Maui Oceanfront Dinner', vertical: 'experience' as const, ring: 2 as const,
-      location: sp.items[0]?.location ?? 'Wailea, Maui', checkIn: '2026-07-14', checkOut: '2026-07-14',
+      location: sp.items[0]?.location ?? 'Wailea, Maui', checkIn: sp.tripDates.checkIn, checkOut: sp.tripDates.checkIn,
       guests: 2, price: 320, effectiveCost: 320, selectedTierName: 'Sunset Seating', refundable: true, pinnedAt: Date.now(),
     };
     const push = await pushAudibleRescheduleToCalendar({
-      account: acct, segment: seg, newStartIso: '2026-07-14T20:00:00Z', newEndIso: '2026-07-14T22:00:00Z',
+      account: acct, segment: seg, newStartIso: `${seg.checkIn.slice(0, 10)}T20:00:00Z`, newEndIso: `${seg.checkIn.slice(0, 10)}T22:00:00Z`,
       audibleId: 'audible_a', reason: 'Flight arrival shifted +165m',
     });
     set((s) => ({ calendarPushHistory: [push, ...s.calendarPushHistory].slice(0, 10) }));
-    sp.setToast(`Pushed Audible reschedule to ${acct.calendarName} (${push.eventId})`);
+    sp.setToast(`Updated ${acct.calendarName} with the new time`);
     return push;
   },
 
@@ -306,7 +307,7 @@ export const useLayer9Store = create<Layer9StoreState>((set, get) => ({
     const l4 = useLayer4Store.getState().getContext(sp.activeTripId), prev = get().memoriesJournal;
     const segs = sp.tripSegments.length > 0 ? sp.tripSegments : sp.items.slice(0, 3).map((it, idx) => ({
       id: `mem-preview-${it.id}`, tripId: sp.activeTripId, itemId: it.id, title: it.title, vertical: it.vertical,
-      ring: it.ring, location: it.location, checkIn: `2026-07-${12 + idx}`, checkOut: `2026-07-${13 + idx}`,
+      ring: it.ring, location: it.location, ...sp.tripDates,
       guests: 2, price: it.price, effectiveCost: it.effectiveCost, selectedTierName: it.specs.tiers[0]?.name ?? 'Confirmed',
       refundable: it.specs.refundable, pinnedAt: Date.now() - idx * 86_400_000,
     }));

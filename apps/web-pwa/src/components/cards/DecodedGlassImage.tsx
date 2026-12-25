@@ -1,80 +1,79 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 
 interface DecodedGlassImageProps {
   src: string;
   alt: string;
   fallbackGradient: string;
+  /** On-screen width, used to fetch a photo no larger than needed. */
+  widthPx: number;
+  /** Asked for before every other photo. */
+  first?: boolean;
   className?: string;
 }
 
+const PHOTO_WIDTHS = [240, 400, 640, 900, 1600];
+
+function pickPhotoWidth(widthPx: number): number {
+  const needed = widthPx * Math.min(2, typeof window === 'undefined' ? 1 : window.devicePixelRatio || 1);
+  return PHOTO_WIDTHS.find((w) => w >= needed) ?? 1600;
+}
+
 /**
- * Off-thread `img.decode()` image loader with dark-glass shimmer and zero-error fallback
- * onto each item's obsidian gradient so panning/zooming never causes frame drops or console noise.
+ * Off-thread `img.decode()` photo. The previous photo stays up until the next one is ready, a sharper
+ * size is only fetched when a card grows, and a failed load falls back to the item's own colours.
  */
 export const DecodedGlassImage = React.memo(function DecodedGlassImage({
   src,
   alt,
   fallbackGradient,
+  widthPx,
+  first = false,
   className = '',
 }: DecodedGlassImageProps) {
-  const [decodedSrc, setDecodedSrc] = useState<string | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [shown, setShown] = useState<string | null>(null);
+  const [failed, setFailed] = useState(!src);
+  const bestRef = useRef<{ src: string; width: number }>({ src, width: 0 });
+
+  const wanted = pickPhotoWidth(widthPx);
+  if (bestRef.current.src !== src) bestRef.current = { src, width: wanted };
+  else bestRef.current.width = Math.max(bestRef.current.width, wanted);
+  const urlAt = (width: number) => src.replace(/([?&]w=)900\b/, `$1${width}`);
+  const url = urlAt(bestRef.current.width);
+  // A full-screen photo takes a moment, so the size the grid already loaded stands in for it.
+  const preview = bestRef.current.width > 640 ? urlAt(400) : '';
 
   useEffect(() => {
-    let cancelled = false;
-    setLoading(true);
-
-    if (typeof Image === 'undefined' || !src) {
-      setLoading(false);
+    if (!url || typeof Image === 'undefined') {
+      setFailed(true);
       return;
     }
-
+    let cancelled = false;
+    setFailed(false);
     const img = new Image();
     img.decoding = 'async';
-    img.src = src;
-
-    const finish = (ok: boolean) => {
-      if (cancelled) return;
-      setLoading(false);
-      if (ok) setDecodedSrc(src);
-    };
-
-    if (typeof img.decode === 'function') {
-      img
-        .decode()
-        .then(() => finish(true))
-        .catch(() => finish(false));
-    } else {
-      img.onload = () => finish(true);
-      img.onerror = () => finish(false);
-    }
-
+    if (first) img.fetchPriority = 'high';
+    img.src = url;
+    img.decode().then(
+      () => { if (!cancelled) setShown(url); },
+      () => { if (!cancelled) setFailed(true); },
+    );
     return () => {
       cancelled = true;
     };
-  }, [src]);
+  }, [url, first]);
 
   return (
     <div
       className={`pointer-events-none absolute inset-0 overflow-hidden ${className}`}
       style={{ background: fallbackGradient }}
     >
-      {loading && <div className="absolute inset-0 oasis-shimmer opacity-70" />}
-      {decodedSrc && (
-        <img
-          src={decodedSrc}
-          alt={alt}
-          draggable={false}
-          className="h-full w-full object-cover transition-opacity duration-300 opacity-90"
-        />
+      {shown ? (
+        <img src={shown} alt={alt} draggable={false} className="h-full w-full object-cover" />
+      ) : (
+        !failed && (preview
+          ? <img src={preview} alt="" fetchPriority={first ? 'high' : undefined} draggable={false} className="h-full w-full object-cover" />
+          : <div className="absolute inset-0 oasis-shimmer opacity-70" />)
       )}
-      <div
-        className="absolute inset-0"
-        style={{
-          background:
-            'linear-gradient(180deg, rgba(9,10,15,0.62) 0%, rgba(9,10,15,0.22) 38%, rgba(9,10,15,0.92) 100%)',
-        }}
-      />
     </div>
   );
 });

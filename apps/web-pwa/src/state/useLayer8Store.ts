@@ -9,6 +9,7 @@ import {
 } from '@oasis/shared';
 import { useAuthVaultStore } from './useAuthVaultStore';
 import { useLayer4Store } from './useLayer4Store';
+import { buildAttentionContext } from './attentionSignals';
 import { useSpatialStore } from './useSpatialStore';
 
 export type ConnectorsHubTab = 'plugins_mcp' | 'bots' | 'awardwallet' | 'programs';
@@ -103,6 +104,7 @@ function applyMembershipsToSpatialStore(memberships: readonly ProgramMembershipE
     requestId: nextReqId, items: updatedItems, xAxis: sp.xAxis, yAxis: sp.yAxis,
     effectiveCostMode: sp.effectiveCostMode, searchMode: sp.searchMode, filters: sp.filters,
     eliminatedIds: sp.eliminatedIds, constitution: sp.tripDna.tripConstitution, saliencePolicy: sp.saliencePolicy,
+    attention: buildAttentionContext(),
   });
   useSpatialStore.setState({ items: updatedItems, layout: nextLayout, layoutRequestSeq: nextReqId });
 }

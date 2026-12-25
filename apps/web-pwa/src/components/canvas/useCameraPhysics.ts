@@ -13,7 +13,10 @@ import {
   type MonotonicStepDirection,
 } from '@oasis/shared';
 import { useSpatialStore } from '../../state/useSpatialStore';
-import { applyDiscreteStepTransition, formatWorldTransform, isCardElementTarget, runCameraSnapshotRestore } from './cameraHelpers';
+import {
+  applyDiscreteStepTransition, clampCameraToWorld, formatWorldTransform, isCardElementTarget, prefersReducedMotion, runCameraSnapshotRestore, startingCamera,
+} from './cameraHelpers';
+import { useKeepWorldInView } from './useKeepWorldInView';
 import { cancelActiveFlipAnimations } from './flipAnimator';
 
 export const MIN_CAMERA_SCALE = 0.4;
@@ -58,6 +61,7 @@ export function useCameraPhysics(
   const maxGridScaleRef = useRef<number>(maxGridScale);
   const lodStageRef = useRef<LodStage>(lodStage);
   const rafRef = useRef<number | null>(null);
+  const glideTargetRef = useRef<CameraState | null>(null);
   const storeSyncRafRef = useRef<number | null>(null);
   const commitTimerRef = useRef<number | null>(null);
   const settleNudgeTimerRef = useRef<number | null>(null);
@@ -86,6 +90,7 @@ export function useCameraPhysics(
     }
     velocityRef.current = { vx: 0, vy: 0 };
     activeStepDirRef.current = 0;
+    glideTargetRef.current = null;
     commandBus.setActiveGlide(null);
   }, []);
 
@@ -161,14 +166,17 @@ export function useCameraPhysics(
   }, [syncSemanticStage]);
 
   const glideTo = useCallback(
-    (target: CameraState, durationMs = 260) => {
+    (rawTarget: CameraState, durationMs = 260) => {
       cancelActiveMotion();
+      const target = clampCameraToWorld(rawTarget);
+      glideTargetRef.current = target;
       const from = { ...cameraRef.current };
+      const ms = prefersReducedMotion() ? 1 : Math.max(1, durationMs);
       const startTime = performance.now();
       commandBus.setActiveGlide('human');
 
       const tick = (now: number) => {
-        const t = Math.min(1, (now - startTime) / Math.max(1, durationMs));
+        const t = Math.max(0, Math.min(1, (now - startTime) / ms));
         const ease = 1 - Math.pow(1 - t, 3);
         const next: CameraState = {
           x: from.x + (target.x - from.x) * ease,
@@ -181,6 +189,7 @@ export function useCameraPhysics(
         if (t < 1) rafRef.current = window.requestAnimationFrame(tick);
         else {
           rafRef.current = null;
+          glideTargetRef.current = null;
           commandBus.setActiveGlide(null);
           scheduleCommittedScaleSettle(true);
         }
@@ -258,11 +267,11 @@ export function useCameraPhysics(
       const tick = (now: number) => {
         const t = Math.min(1, (now - startTime) / 240);
         const frame = evaluateMonotonicStepFrame({ plan, t, maxGridScale: cap });
-        const nextCam: CameraState = {
+        const nextCam = clampCameraToWorld({
           x: vpCx - worldCx * frame.scale,
           y: vpCy - worldCy * frame.scale,
           scale: frame.scale,
-        };
+        });
         cameraRef.current = nextCam;
         committedScaleRef.current = frame.committedScale;
         if (frame.lodStage !== lodStageRef.current) {
@@ -288,22 +297,14 @@ export function useCameraPhysics(
 
   const resetCamera = useCallback(() => {
     const st = useSpatialStore.getState();
-    const scale = 0.92;
     st.closeCompareOverlay();
     st.setFocusedItem(null, null);
-    glideTo(
-      {
-        x: st.viewport.width * 0.5 - st.layout.worldWidth * 0.5 * scale,
-        y: st.viewport.height * 0.5 - st.layout.worldHeight * 0.5 * scale,
-        scale,
-      },
-      280,
-    );
+    glideTo(startingCamera(), 280);
   }, [glideTo]);
 
   const onPointerDown = useCallback(
     (e: React.PointerEvent<HTMLDivElement>) => {
-      if (e.pointerType === 'touch' || e.button !== 0 || (e.target as HTMLElement).closest('button, input, select, a')) return;
+      if (e.pointerType === 'touch' || e.button !== 0 || (e.target as HTMLElement).closest('button, input, select, a, [aria-modal]')) return;
       commandBus.signalHumanInterrupt();
       cancelActiveFlipAnimations();
       cancelActiveMotion();
@@ -329,7 +330,7 @@ export function useCameraPhysics(
       const dt = Math.max(4, now - dragRef.current.lastTime);
       dragRef.current = { ...dragRef.current, lastX: e.clientX, lastY: e.clientY, lastTime: now };
       velocityRef.current = { vx: (dx / dt) * 16, vy: (dy / dt) * 16 };
-      cameraRef.current = { ...cameraRef.current, x: cameraRef.current.x + dx, y: cameraRef.current.y + dy };
+      cameraRef.current = clampCameraToWorld({ ...cameraRef.current, x: cameraRef.current.x + dx, y: cameraRef.current.y + dy });
       applyGpuTransform(cameraRef.current);
       scheduleStoreSync();
     },
@@ -355,7 +356,7 @@ export function useCameraPhysics(
           scheduleGentleFrameSettle();
           return;
         }
-        cameraRef.current = { ...cameraRef.current, x: cameraRef.current.x + velocityRef.current.vx, y: cameraRef.current.y + velocityRef.current.vy };
+        cameraRef.current = clampCameraToWorld({ ...cameraRef.current, x: cameraRef.current.x + velocityRef.current.vx, y: cameraRef.current.y + velocityRef.current.vy });
         applyGpuTransform(cameraRef.current);
         scheduleStoreSync();
         rafRef.current = window.requestAnimationFrame(stepMomentum);
@@ -371,6 +372,7 @@ export function useCameraPhysics(
   useEffect(() => { committedScaleRef.current = committedScale; applyGpuTransform(cameraRef.current); }, [committedScale, applyGpuTransform]);
   useEffect(() => { lodStageRef.current = lodStage; }, [lodStage]);
   useEffect(() => { syncDynamicGridCap(cameraRef.current, true); }, [layoutTotal, viewportW, viewportH, syncDynamicGridCap]);
+  useKeepWorldInView(cameraRef, glideTargetRef, glideTo, cancelActiveMotion);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {

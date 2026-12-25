@@ -24,42 +24,42 @@ export const InteractiveGestureTour = React.memo(function InteractiveGestureTour
     <aside
       data-testid="interactive-gesture-tour"
       aria-label="Interactive Gesture Tour"
-      className="fixed top-[64px] left-1/2 -translate-x-1/2 z-[36] w-[min(92vw,520px)] pointer-events-auto"
+      className="fixed top-(--hud-top) left-1/2 -translate-x-1/2 z-[36] w-[min(92vw,520px)] pointer-events-auto"
     >
-      <div className="oasis-glass rounded-[20px] p-4 space-y-3 border border-amber-400/35">
+      <div className="smoke rounded-3xl p-4 space-y-3">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0 space-y-0.5">
-            <div className="flex items-center gap-2 text-[10.5px] font-mono-tabular">
-              <span className="inline-flex items-center gap-1 rounded-full bg-amber-400/20 border border-amber-400/40 px-2 py-0.5 text-amber-300 font-semibold">
+            <div className="flex items-center gap-2 text-[12px] font-mono-tabular">
+              <span className="inline-flex items-center gap-1 rounded-full bg-ink/[0.07] border border-line-strong px-2 py-0.5 text-ink font-semibold">
                 <Sparkles className="h-3 w-3" />
                 Step {milestone.order}/{total}
               </span>
-              <span className="text-zinc-400">{onboarding.progressPct}% complete</span>
-              <span className="rounded-full bg-white/[0.06] border border-white/10 px-2 py-0.5 text-[9.5px] text-zinc-300 uppercase">
+              <span className="text-muted">{onboarding.progressPct}% complete</span>
+              <span className="rounded-full bg-sunk border border-line px-2 py-0.5 text-[11px] text-ink-soft">
                 {milestone.anchorHint.replace('_', ' ')}
               </span>
             </div>
-            <h2 className="text-[14px] font-bold text-white leading-tight">{milestone.title}</h2>
+            <h2 className="text-[15px] font-bold text-ink leading-tight">{milestone.title}</h2>
           </div>
 
           <button
             type="button"
             onClick={stopTour}
             aria-label="Close gesture tour"
-            className="rounded-full bg-white/10 hover:bg-white/20 p-1 text-zinc-300 cursor-pointer shrink-0"
+            className="rounded-full bg-ink/[0.06] hover:bg-ink/10 p-1 text-ink-soft cursor-pointer shrink-0"
           >
             <X className="h-3.5 w-3.5" />
           </button>
         </div>
 
-        <p className="text-[12px] text-zinc-200 leading-snug">{milestone.instruction}</p>
-        <p className="rounded-xl bg-black/35 border border-white/10 px-3 py-1.5 text-[11px] text-amber-200/90">
+        <p className="text-[13px] text-ink leading-snug">{milestone.instruction}</p>
+        <p className="rounded-xl bg-surface border border-line px-3 py-1.5 text-[12px] text-ink">
           Hint: {milestone.hint}
         </p>
 
-        <div className="h-1.5 w-full rounded-full bg-white/10 overflow-hidden">
+        <div className="h-1.5 w-full rounded-full bg-ink/[0.06] overflow-hidden">
           <div
-            className="h-full rounded-full bg-gradient-to-r from-amber-400 to-emerald-400 transition-all duration-300"
+            className="h-full rounded-full bg-gradient-to-r from-coral to-emerald-400 transition-all duration-300"
             style={{ width: `${Math.max(6, onboarding.progressPct)}%` }}
           />
         </div>
@@ -76,12 +76,12 @@ export const InteractiveGestureTour = React.memo(function InteractiveGestureTour
                   title={`${m.order}. ${m.title}`}
                   className={`h-2 rounded-full transition-all ${
                     isActive
-                      ? 'w-6 bg-amber-400'
+                      ? 'w-6 bg-coral'
                       : isDone
                         ? 'w-2.5 bg-emerald-400'
                         : isSkipped
-                          ? 'w-2.5 bg-zinc-500'
-                          : 'w-2 bg-white/20'
+                          ? 'w-2.5 bg-line-strong'
+                          : 'w-2 bg-ink/10'
                   }`}
                 />
               );
@@ -93,7 +93,7 @@ export const InteractiveGestureTour = React.memo(function InteractiveGestureTour
               type="button"
               data-testid="tour-skip-btn"
               onClick={skipActiveMilestone}
-              className="inline-flex items-center gap-1 rounded-full bg-white/[0.06] hover:bg-white/15 border border-white/12 px-2.5 py-1 text-[11px] text-zinc-300 cursor-pointer"
+              className="inline-flex items-center gap-1 rounded-full bg-sunk hover:bg-ink/10 border border-line px-2.5 py-1 text-[12px] text-ink-soft cursor-pointer"
             >
               <SkipForward className="h-3 w-3" />
               Skip Step
@@ -102,7 +102,7 @@ export const InteractiveGestureTour = React.memo(function InteractiveGestureTour
               type="button"
               data-testid="tour-next-btn"
               onClick={completeActiveMilestone}
-              className="inline-flex items-center gap-1 rounded-full oasis-amber-btn px-3 py-1 text-[11px] cursor-pointer"
+              className="inline-flex items-center gap-1 rounded-full btn-primary px-3 py-1 text-[12px] cursor-pointer"
             >
               <Check className="h-3 w-3" />
               Complete Step
@@ -111,7 +111,7 @@ export const InteractiveGestureTour = React.memo(function InteractiveGestureTour
               type="button"
               data-testid="tour-finish-btn"
               onClick={stopTour}
-              className="rounded-full border border-white/15 bg-white/[0.04] hover:bg-white/12 px-2.5 py-1 text-[11px] text-zinc-200 cursor-pointer"
+              className="rounded-full border border-line-strong bg-sunk hover:bg-ink/[0.06] px-2.5 py-1 text-[12px] text-ink cursor-pointer"
             >
               Finish Tour
             </button>

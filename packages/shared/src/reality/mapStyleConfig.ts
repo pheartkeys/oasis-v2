@@ -1,13 +1,13 @@
 export const OASIS_MAP_THEME = {
-  background: '#090A0F',
-  water: '#090A0F',
-  land: '#12141C',
-  roads: '#12141C',
-  roadOutline: '#1E2230',
-  route: '#F59E0B',
-  pins: '#F59E0B',
-  pinStroke: '#090A0F',
-  labelMuted: '#94A3B8',
+  background: '#cfe3ee',
+  water: '#cfe3ee',
+  land: '#f1f5f8',
+  roads: '#ffffff',
+  roadOutline: '#b4c0cd',
+  route: '#c2660a',
+  pins: '#ff7a62',
+  pinStroke: '#14283a',
+  labelMuted: '#52657a',
 } as const;
 
 export interface MapLibreGeoJsonSourceSpec {
@@ -45,7 +45,7 @@ const emptyGeoJson = (): MapLibreGeoJsonSourceSpec => ({
 });
 
 /**
- * Builds a valid MapLibre GL v8 Style Specification in the Oasis Obsidian palette.
+ * Builds a valid MapLibre GL v8 Style Specification in the light Oasis palette.
  * Uses `pmtiles://` vector source when `pmtilesUrl` is provided and `!offlineOnly`,
  * or a pure zero-network inline GeoJSON/background style when offline/headless.
  */

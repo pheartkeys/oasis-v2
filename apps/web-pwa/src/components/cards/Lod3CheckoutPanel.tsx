@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Bot, CheckCircle2, Clock, Lock, ShieldCheck, Sparkles } from 'lucide-react';
+import { Bot, CheckCircle2, Clock, Sparkles } from 'lucide-react';
 import {
   computeMvcSplitStayOptions, DEFAULT_LOYALTY_WALLET, separateFareAndLocalTax,
   type MosaicItem, type VillaLayoutType,
@@ -11,12 +11,14 @@ export interface Lod3CheckoutPanelProps {
   item: MosaicItem;
   villaLayout?: VillaLayoutType;
   onSelectVillaLayout?: (layout: VillaLayoutType) => void;
+  /** Extra price facts shown inside the panel. */
+  children?: React.ReactNode;
 }
 
 const VILLA_LAYOUTS: readonly VillaLayoutType[] = ['Studio', '1BR', '2BR Lock-Off'];
 
 export const Lod3CheckoutPanel = React.memo(function Lod3CheckoutPanel({
-  item, villaLayout, onSelectVillaLayout,
+  item, villaLayout, onSelectVillaLayout, children,
 }: Lod3CheckoutPanelProps) {
   const activeTripId = useSpatialStore((s) => s.activeTripId);
   const lodStage = useSpatialStore((s) => s.lodStage);
@@ -27,7 +29,6 @@ export const Lod3CheckoutPanel = React.memo(function Lod3CheckoutPanel({
   const hydrateLod3Offer = useLayer4Store((s) => s.hydrateLod3Offer);
   const cancelLod3Hydration = useLayer4Store((s) => s.cancelLod3Hydration);
   const runScoutAudit = useLayer4Store((s) => s.runScoutAudit);
-  const openTier3Modal = useLayer4Store((s) => s.openTier3Modal);
 
   const [localLayout, setLocalLayout] = useState<VillaLayoutType>('1BR');
   const [showMvcArbitrage, setShowMvcArbitrage] = useState(Boolean(item.aboundVilla) || item.ring === 1);
@@ -72,66 +73,66 @@ export const Lod3CheckoutPanel = React.memo(function Lod3CheckoutPanel({
   }, [activeLayout, ctx?.wallet, item, showMvcArbitrage, tripDna]);
 
   const ttlSeconds = offer ? Math.max(0, Math.round((offer.expiresAt - Date.now()) / 1000)) : 300;
-  const ttlLabel = `${Math.floor(ttlSeconds / 60)}m ${String(ttlSeconds % 60).padStart(2, '0')}s TTL`;
+  const ttlLabel = `${Math.floor(ttlSeconds / 60)}m ${String(ttlSeconds % 60).padStart(2, '0')}s`;
+
+  const chip = 'inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[12px] font-semibold';
+  const row = (label: string, amount: number, strong = false) => (
+    <div className={`flex justify-between gap-3 py-1.5 ${strong ? 'font-semibold text-ink' : 'border-b border-line text-ink-soft'}`}>
+      <dt>{label}</dt>
+      <dd className="font-mono-tabular text-ink">{feeTaxonomy.displayCurrency} {amount.toLocaleString()}</dd>
+    </div>
+  );
 
   return (
-    <div data-testid="lod3-checkout-panel" className="rounded-2xl bg-[#12141C]/85 backdrop-blur-2xl border border-white/12 p-3.5 space-y-3 text-[12px]">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex flex-wrap items-center gap-1.5">
-          <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-semibold border ${
-            offer?.source === 'duffel_live' ? 'bg-emerald-500/15 text-emerald-300 border-emerald-400/40' : 'bg-sky-500/15 text-sky-200 border-sky-400/35'
-          }`}>
-            <Clock className="h-3 w-3" />
-            {offer?.source === 'duffel_live' ? 'Duffel Live' : 'Sandbox Live Offer'} · {ttlLabel}
-          </span>
-          <span className="rounded-full bg-white/10 px-2 py-0.5 text-[10.5px] font-mono-tabular text-zinc-200">
-            {offer?.seatsOrRoomsLeft ?? 4} left · {(offer?.refundable ?? item.specs.refundable) ? 'Refundable' : 'Non-Ref'}
-          </span>
-        </div>
+    <section data-testid="lod3-checkout-panel" className="photo-glass space-y-2.5 rounded-3xl p-4 text-[13px]">
+      <div className="flex flex-wrap items-center justify-between gap-1.5">
+        <h3 className="cap">Price details</h3>
+        <span className={`${chip} ${offer?.source === 'duffel_live' ? 'border-emerald-300 bg-emerald-100 text-emerald-800' : 'border-line bg-surface text-ink'}`}>
+          <Clock className="h-3 w-3" />
+          {offer?.source === 'duffel_live' ? 'Live price' : 'Sample price'}, held for {ttlLabel}
+        </span>
+      </div>
 
+      <dl>
+        {row('Pay now (points OK)', feeTaxonomy.upfrontFare.displayAmount)}
+        {row('Pay there (cash)', feeTaxonomy.mandatoryPayAtPropertyTax.displayAmount)}
+        {row('Everything included', feeTaxonomy.totalAllInDisplay, true)}
+      </dl>
+
+      <div className="flex flex-wrap items-center gap-1.5">
+        <span className={`${chip} border-line bg-surface font-mono-tabular text-ink`}>
+          {offer?.seatsOrRoomsLeft ?? 4} left · {(offer?.refundable ?? item.specs.refundable) ? 'Refundable' : 'Not refundable'}
+        </span>
         {scoutFinding ? (
-          <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 border border-emerald-400/40 px-2.5 py-0.5 text-[10.5px] font-semibold text-emerald-200">
+          <span className={`${chip} border-emerald-300 bg-emerald-100 text-emerald-800`}>
             <CheckCircle2 className="h-3 w-3" />
-            {scoutFinding.badgeText} ({scoutFinding.tokensUsed} tok)
+            {scoutFinding.badgeText}
           </span>
         ) : (
           <button
             type="button" disabled={auditing}
             onClick={async () => { setAuditing(true); await runScoutAudit(item); setAuditing(false); }}
-            className="inline-flex items-center gap-1 rounded-full bg-white/[0.08] hover:bg-white/15 border border-white/15 px-2.5 py-0.5 text-[10.5px] font-semibold text-amber-200 cursor-pointer"
+            className={`${chip} btn-glass cursor-pointer`}
           >
-            <Bot className="h-3 w-3 text-amber-400" />
-            {auditing ? 'Auditing...' : 'Run Scout Audit'}
+            <Bot className="h-3 w-3" />
+            {auditing ? 'Checking…' : 'Check for hidden fees'}
           </button>
         )}
       </div>
 
-      <div className="grid grid-cols-3 gap-2 rounded-xl bg-black/45 border border-white/12 p-2.5 font-mono-tabular text-[11px]">
-        <div>
-          <div className="font-sans text-[10px] text-zinc-400">Upfront Fare (Pts OK)</div>
-          <div className="font-semibold text-white">{feeTaxonomy.displayCurrency} {feeTaxonomy.upfrontFare.displayAmount.toLocaleString()}</div>
-        </div>
-        <div>
-          <div className="font-sans text-[10px] text-amber-300/90">Pay-at-Property Tax (Cash)</div>
-          <div className="font-semibold text-amber-200">{feeTaxonomy.displayCurrency} {feeTaxonomy.mandatoryPayAtPropertyTax.displayAmount.toLocaleString()}</div>
-        </div>
-        <div>
-          <div className="font-sans text-[10px] text-zinc-400">All-In Verified</div>
-          <div className="font-bold text-emerald-300">{feeTaxonomy.displayCurrency} {feeTaxonomy.totalAllInDisplay.toLocaleString()}</div>
-        </div>
-      </div>
+      {children}
 
-      <div className="flex items-center justify-between">
-        <button type="button" onClick={() => setShowMvcArbitrage((v) => !v)} className="inline-flex items-center gap-1 text-[11px] font-semibold text-amber-300 hover:text-amber-200 cursor-pointer">
+      <div className="flex flex-wrap items-center justify-between gap-1.5">
+        <button type="button" aria-expanded={showMvcArbitrage} onClick={() => setShowMvcArbitrage((v) => !v)} className="inline-flex items-center gap-1.5 py-1 text-[13px] font-medium text-ink underline decoration-line-strong underline-offset-4 hover:decoration-ink cursor-pointer">
           <Sparkles className="h-3.5 w-3.5" />
-          {showMvcArbitrage ? 'MVC Abound Sun–Thu Split-Stay Arbitrage (A/B/C)' : 'Show MVC Split-Stay Arbitrage'}
+          {showMvcArbitrage ? 'Ways to use club points' : 'Use club points for part of it'}
         </button>
         {showMvcArbitrage && (
-          <div className="flex items-center gap-1">
+          <div className="flex items-center gap-0.5 rounded-full border border-line bg-surface p-0.5">
             {VILLA_LAYOUTS.map((lay) => (
-              <button key={lay} type="button" onClick={() => handleLayout(lay)}
-                className={`rounded-full px-2 py-0.5 text-[10px] font-semibold cursor-pointer ${
-                  activeLayout === lay ? 'bg-amber-400 text-[#090A0F]' : 'bg-white/[0.07] text-zinc-300 hover:text-white'
+              <button key={lay} type="button" aria-pressed={activeLayout === lay} onClick={() => handleLayout(lay)}
+                className={`rounded-full px-2 py-0.5 text-[12px] font-semibold cursor-pointer ${
+                  activeLayout === lay ? 'bg-on text-on-ink' : 'text-ink-soft hover:text-ink'
                 }`}
               >
                 {lay}
@@ -144,37 +145,27 @@ export const Lod3CheckoutPanel = React.memo(function Lod3CheckoutPanel({
       {showMvcArbitrage && (
         <div className="space-y-1.5">
           {splitStayOptions.map((opt) => (
-            <button key={opt.optionId} type="button" onClick={() => setSelectedOptionId(opt.optionId)}
-              className={`w-full rounded-xl p-2.5 text-left border transition cursor-pointer ${
-                selectedOptionId === opt.optionId ? 'bg-amber-400/12 border-amber-400/55' : 'bg-black/40 border-white/12 hover:border-white/25'
+            <button key={opt.optionId} type="button" aria-pressed={selectedOptionId === opt.optionId} onClick={() => setSelectedOptionId(opt.optionId)}
+              className={`w-full rounded-xl border p-2.5 text-left transition cursor-pointer ${
+                selectedOptionId === opt.optionId ? 'border-ink/70 bg-ink/15' : 'border-line bg-surface hover:border-line-strong'
               }`}
             >
               <div className="flex items-center justify-between gap-2">
-                <span className="text-[11.5px] font-semibold text-white truncate">{opt.label}</span>
-                <div className="flex items-center gap-1.5 shrink-0">
-                  {opt.recommended && (
-                    <span className="rounded-full bg-emerald-400/20 border border-emerald-400/45 px-2 py-0.5 text-[9.5px] font-bold text-emerald-200">Recommended</span>
-                  )}
-                  <span className="font-mono-tabular text-[12px] font-bold text-amber-300">${opt.totalEffectiveUsd.toLocaleString()} eff.</span>
-                </div>
+                <span className="truncate text-[13px] font-semibold text-ink">{opt.label}</span>
+                <span className="shrink-0 font-mono-tabular text-[13px] font-semibold text-ink">${opt.totalEffectiveUsd.toLocaleString()} eff.</span>
               </div>
-              <div className="mt-1 flex flex-wrap gap-2 font-mono-tabular text-[10.5px] text-zinc-300">
-                <span>{opt.clubPointsUsed.toLocaleString()} Club Pts</span>
-                {opt.bonvoyPointsUsed > 0 && <span>· {opt.bonvoyPointsUsed.toLocaleString()} Bonvoy Pts</span>}
+              <div className="mt-1 flex flex-wrap gap-x-2 font-mono-tabular text-[12px] text-ink-soft">
+                {opt.recommended && <span className="font-sans font-semibold text-emerald-800">Recommended</span>}
+                <span>{opt.clubPointsUsed.toLocaleString()} club points</span>
+                {opt.bonvoyPointsUsed > 0 && <span>· {opt.bonvoyPointsUsed.toLocaleString()} Bonvoy points</span>}
                 <span>· ${opt.cashOutOfPocketUsd.toLocaleString()} cash</span>
-                <span>· ${opt.duesEquivalentUsd.toLocaleString()} dues</span>
-                <span className="ml-auto text-zinc-400">{opt.roomMoves} move{opt.roomMoves === 1 ? '' : 's'}</span>
+                <span>· ${opt.duesEquivalentUsd.toLocaleString()} in dues</span>
+                <span className="ml-auto text-muted">{opt.roomMoves} room move{opt.roomMoves === 1 ? '' : 's'}</span>
               </div>
             </button>
           ))}
         </div>
       )}
-
-      <button type="button" onClick={() => openTier3Modal(item.id)} className="oasis-amber-btn w-full inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-[12.5px] cursor-pointer">
-        <ShieldCheck className="h-4 w-4" />
-        <span>Split-Pay / Escrow Checkout (Tier 3)</span>
-        <Lock className="h-3.5 w-3.5 opacity-80" />
-      </button>
-    </div>
+    </section>
   );
 });

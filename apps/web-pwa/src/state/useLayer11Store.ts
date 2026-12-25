@@ -185,7 +185,7 @@ export const useLayer11Store = create<Layer11StoreState>((set) => {
       const prefs = consentManager.getPreferences();
       enforceLiveConsent(prefs, records);
       set({ consentPrefs: prefs, consentAuditLog: consentManager.listAuditLog() });
-      useSpatialStore.getState().setToast('All optional consent categories revoked');
+      useSpatialStore.getState().setToast('All optional permissions are off');
       return records;
     },
 
@@ -217,7 +217,7 @@ export const useLayer11Store = create<Layer11StoreState>((set) => {
         try { window.localStorage.clear(); } catch { /* ignore storage errors */ }
       }
       set({ partnerInquiries: [], consentPrefs: prefs, consentAuditLog: [] });
-      useSpatialStore.getState().setToast('Local preferences, vault session, and tour state wiped');
+      useSpatialStore.getState().setToast('Everything saved on this device was cleared');
     },
 
     resetLayer11ForTesting: () => {

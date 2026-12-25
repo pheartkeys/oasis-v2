@@ -1,6 +1,7 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import {
   buildMicroQuantileTreemap,
+  type TreemapLayoutResult,
   type TreemapWorkerRequest,
 } from '@oasis/shared';
 import type {
@@ -8,7 +9,33 @@ import type {
   TreemapWorkerOutbound,
 } from '@oasis/shared/spatial/treemap.worker';
 import { tripLayoutLruCache } from '../runtime/lruLayoutCache';
-import { useSpatialStore } from '../state/useSpatialStore';
+import { buildAttentionContext } from '../state/attentionSignals';
+import { useAttentionContext } from '../state/mosaicAttention';
+import { useSpatialStore, type SpatialStoreState } from '../state/useSpatialStore';
+import { isHorizonItem, listHorizonBatches, withHorizon, type LayoutSettings } from './horizonLayout';
+
+export function readLayoutSettings(s: SpatialStoreState): LayoutSettings {
+  return {
+    xAxis: s.xAxis,
+    yAxis: s.yAxis,
+    effectiveCostMode: s.effectiveCostMode,
+    searchMode: s.searchMode,
+    filters: s.filters,
+    eliminatedIds: s.eliminatedIds,
+    constitution: s.tripDna.tripConstitution,
+    saliencePolicy: s.saliencePolicy,
+    attention: buildAttentionContext(s),
+    density: s.density,
+  };
+}
+
+/** Publishes a fresh base layout with any already-loaded horizon strips rebuilt around it. */
+function publishLayout(base: TreemapLayoutResult): void {
+  const s = useSpatialStore.getState();
+  const layout = withHorizon(base, listHorizonBatches(s.items), readLayoutSettings(s));
+  tripLayoutLruCache.set(s.activeTripId, layout);
+  s.setLayout(layout);
+}
 
 /**
  * Bridges the active spatial view to the dedicated `Float32Array` columnar Web Worker
@@ -16,7 +43,11 @@ import { useSpatialStore } from '../state/useSpatialStore';
  */
 export function useTreemapLayout(): void {
   const activeTripId = useSpatialStore((s) => s.activeTripId);
-  const items = useSpatialStore((s) => s.items);
+  const allItems = useSpatialStore((s) => s.items);
+  const attention = useAttentionContext();
+  const { onlyIds } = attention;
+  // Horizon options sit outside the base mosaic, so loading them never reshuffles it. A shortlist is one small mosaic.
+  const items = useMemo(() => allItems.filter((i) => !isHorizonItem(i) || onlyIds?.includes(i.id)), [allItems, onlyIds]);
   const xAxis = useSpatialStore((s) => s.xAxis);
   const yAxis = useSpatialStore((s) => s.yAxis);
   const effectiveCostMode = useSpatialStore((s) => s.effectiveCostMode);
@@ -25,7 +56,7 @@ export function useTreemapLayout(): void {
   const eliminatedIds = useSpatialStore((s) => s.eliminatedIds);
   const constitution = useSpatialStore((s) => s.tripDna.tripConstitution);
   const saliencePolicy = useSpatialStore((s) => s.saliencePolicy);
-  const setLayout = useSpatialStore((s) => s.setLayout);
+  const density = useSpatialStore((s) => s.density);
 
   const workerRef = useRef<Worker | null>(null);
   const latestReqIdRef = useRef<number>(1);
@@ -45,8 +76,7 @@ export function useTreemapLayout(): void {
       worker.onmessage = (ev: MessageEvent<TreemapWorkerOutbound>) => {
         const msg = ev.data;
         if (msg.type === 'LAYOUT_RESULT' && msg.result.requestId >= latestReqIdRef.current) {
-          tripLayoutLruCache.set(useSpatialStore.getState().activeTripId, msg.result);
-          setLayout(msg.result);
+          publishLayout(msg.result);
         }
       };
       worker.onerror = (ev) => {
@@ -66,7 +96,7 @@ export function useTreemapLayout(): void {
     } catch {
       workerRef.current = null;
     }
-  }, [items, setLayout]);
+  }, [items]);
 
   useEffect(() => {
     const requestId = latestReqIdRef.current + 1;
@@ -82,6 +112,8 @@ export function useTreemapLayout(): void {
       eliminatedIds,
       constitution,
       saliencePolicy,
+      attention,
+      density,
     };
 
     if (workerRef.current && initializedRef.current) {
@@ -90,9 +122,7 @@ export function useTreemapLayout(): void {
       return;
     }
 
-    const syncResult = buildMicroQuantileTreemap({ ...req, items });
-    tripLayoutLruCache.set(activeTripId, syncResult);
-    setLayout(syncResult);
+    publishLayout(buildMicroQuantileTreemap({ ...req, items }));
   }, [
     activeTripId,
     items,
@@ -104,6 +134,7 @@ export function useTreemapLayout(): void {
     eliminatedIds,
     constitution,
     saliencePolicy,
-    setLayout,
+    attention,
+    density,
   ]);
 }

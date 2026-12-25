@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { Palmtree } from 'lucide-react';
 import { commandBus, parseInviteTokenFromUrl } from '@oasis/shared';
 import { AuthModal } from './components/auth/AuthModal';
 import { InviteAcceptModal } from './components/auth/InviteAcceptModal';
@@ -11,7 +12,7 @@ import { ThreadSheet } from './components/composer/ThreadSheet';
 import { AdvisorLedgerModal } from './components/consoles/advisor/AdvisorLedgerModal';
 import { AdvisorWorkspaceDrawer } from './components/consoles/advisor/AdvisorWorkspaceDrawer';
 import { ArchetypeConsoleDrawer } from './components/consoles/ArchetypeConsoleDrawer';
-import { ArchetypeQuickStrip } from './components/consoles/ArchetypeQuickStrip';
+import { AdvisorModeBar } from './components/consoles/advisor/AdvisorModeBar';
 import { ComputerFleetPanel } from './components/consoles/ComputerFleetPanel';
 import { ConnectorsHubModal } from './components/connectors/ConnectorsHubModal';
 import { ProviderHubModal } from './components/governance/ProviderHubModal';
@@ -19,14 +20,15 @@ import { GazeCalibrationOverlay } from './components/handsfree/GazeCalibrationOv
 import { HandsFreeFocusRing } from './components/handsfree/HandsFreeFocusRing';
 import { NumberedControlLayer } from './components/handsfree/NumberedControlLayer';
 import { AnalyticsInspectorModal } from './components/hud/AnalyticsInspectorModal';
-import { HudAxisModePod } from './components/hud/HudAxisModePod';
-import { HudWorkspacePod } from './components/hud/HudWorkspacePod';
-import { HudZoomIntelPod } from './components/hud/HudZoomIntelPod';
+import { AxisRulers } from './components/hud/AxisRulers';
+import { HudModePod } from './components/hud/HudModePod';
+import { HudToolsPod } from './components/hud/HudToolsPod';
 import { MobilePairingModal } from './components/hud/MobilePairingModal';
-import { ShortlistDrawer } from './components/hud/ShortlistDrawer';
+import { SidePanel } from './components/hud/SidePanel';
 import { SpatialMinimap } from './components/hud/SpatialMinimap';
-import { TripDock } from './components/hud/TripDock';
+import { ZoomControls } from './components/hud/ZoomControls';
 import { useSpatialShortcuts } from './components/hud/useSpatialShortcuts';
+import { setFlightCamera } from './flight/runFlight';
 import { EliminationToast } from './components/layer4/EliminationToast';
 import { LoyaltyWalletModal } from './components/layer4/LoyaltyWalletModal';
 import { SalienceAndGraphDrawer } from './components/layer4/SalienceAndGraphDrawer';
@@ -78,6 +80,13 @@ export default function App() {
   const deletedTripUndo = useTripRegistryStore((s) => s.deletedTripUndo);
   const undoDeleteTrip = useTripRegistryStore((s) => s.undoDeleteTrip);
   const publicRoute = useLayer11Store((s) => s.publicRoute);
+  const viewMode = useTripRegistryStore((s) => s.viewMode);
+  const routeMapMode = useTripRegistryStore((s) => s.routeMapMode);
+  const missionControl = useLayer6Store((s) => s.advisorSubMode === 'mission_control');
+  // Rulers, zoom and overview describe the Mosaic, so they leave with it.
+  const mosaicCovered = routeMapMode || viewMode === 'memories' || (viewMode === 'advisor_pro' && missionControl);
+
+  useEffect(() => setFlightCamera(physics), [physics.stepZoom, physics.resetCamera, physics.glideTo]);
 
   useSpatialShortcuts({
     searchInputRef,
@@ -126,7 +135,7 @@ export default function App() {
 
   if (publicRoute !== 'app') {
     return (
-      <main className="relative h-screen w-screen overflow-hidden bg-[#090A0F] text-zinc-100">
+      <main className="relative h-screen w-screen overflow-hidden bg-ground text-ink">
         {publicRoute === 'privacy' ? <PrivacyPage />
           : publicRoute === 'terms' ? <TermsPage />
           : publicRoute === 'consent' ? <OptInConsentCenter />
@@ -138,7 +147,7 @@ export default function App() {
         {lastToast && (
           <div
             role="status"
-            className="oasis-glass fixed bottom-6 left-1/2 -translate-x-1/2 z-50 rounded-full px-4 py-1.5 text-[12px] font-medium text-amber-200 border border-amber-400/35"
+            className="smoke fixed bottom-6 left-1/2 z-50 max-w-[92vw] -translate-x-1/2 rounded-full px-4 py-2 text-[14px] font-medium"
           >
             {lastToast}
           </div>
@@ -148,44 +157,48 @@ export default function App() {
   }
 
   return (
-    <main className="relative h-screen w-screen overflow-hidden bg-[#090A0F] text-zinc-100">
-      {/* MODULAR 4-POD OASIS-UI SPATIAL HUD */}
-      <header className="pointer-events-none fixed top-2.5 left-2.5 right-2.5 z-40 flex flex-wrap lg:flex-nowrap items-center justify-between gap-1.5">
-        <HudWorkspacePod onOpenPairing={() => setPairingOpen(true)} />
-        <HudAxisModePod searchInputRef={searchInputRef} />
-        <HudZoomIntelPod
-          onStepZoom={physics.stepZoom}
-          onResetCamera={physics.resetCamera}
-          onOpenAnalytics={(tab) => setAnalyticsModal({ open: true, tab })}
-        />
+    <main className="relative h-screen w-screen overflow-hidden bg-ground text-ink">
+      <header className="hud-bar smoke fixed inset-x-2 top-2 z-40 flex flex-wrap items-center gap-x-1.5 gap-y-1 rounded-3xl p-1 pointer-coarse:gap-y-3 xl:flex-nowrap xl:gap-x-2">
+        <span className="order-1 flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-line bg-surface text-coral">
+          <Palmtree role="img" aria-label="Oasis" className="h-4 w-4" />
+        </span>
+        <HudModePod searchInputRef={searchInputRef} />
+        <HudToolsPod />
       </header>
 
       <SpatialCanvas physics={physics} worldRef={worldRef} />
       <MemoriesJournalView />
 
-      <SpatialMinimap
-        onGlideToWorld={(cam) => {
-          commandBus.signalHumanInterrupt();
-          physics.glideTo(cam, 240);
-        }}
-        onImmediatePanToWorld={(cam) => {
-          commandBus.signalHumanInterrupt();
-          physics.cancelActiveMotion();
-          physics.cameraRef.current = cam;
-          physics.applyGpuTransform(cam);
-          physics.scheduleStoreSync();
-        }}
-      />
+      {!mosaicCovered && (
+        <>
+          <AxisRulers />
+          <ZoomControls onStepZoom={physics.stepZoom} onResetCamera={physics.resetCamera} />
+          <SpatialMinimap
+            onGlideToWorld={(cam) => {
+              commandBus.signalHumanInterrupt();
+              physics.glideTo(cam, 240);
+            }}
+            onImmediatePanToWorld={(cam) => {
+              commandBus.signalHumanInterrupt();
+              physics.cancelActiveMotion();
+              physics.cameraRef.current = cam;
+              physics.applyGpuTransform(cam);
+              physics.scheduleStoreSync();
+            }}
+          />
+        </>
+      )}
 
-      <ArchetypeQuickStrip />
+      <AdvisorModeBar />
       <OnTripTimeScrubberBar />
       <NowLockedBar />
       <AudibleAlertDrawer />
 
-      <TripDock />
-      <ShortlistDrawer />
+      <SidePanel
+        onOpenPairing={() => setPairingOpen(true)}
+        onOpenAnalytics={() => setAnalyticsModal({ open: true, tab: 'telemetry' })}
+      />
 
-      {/* UNIFIED BOTTOM-CENTER OMNICOMPOSER, THREAD DROP DOCK, THREAD SHEET & OMNICHANNEL DROP OVERLAY */}
       <ThreadDropDock />
       <ThreadSheet />
       <OmniComposer />
@@ -232,14 +245,14 @@ export default function App() {
       {lastToast && (
         <div
           role="status"
-          className="oasis-glass fixed bottom-24 left-1/2 -translate-x-1/2 z-40 rounded-full px-4 py-1.5 flex items-center gap-2.5 text-[12px] font-medium text-amber-200 border border-amber-400/35"
+          className="dock-center fixed bottom-[calc(max(7rem+var(--message),var(--zoom-y)+3rem)+var(--reply))] z-[46] flex w-max max-w-[92vw] items-center gap-3 rounded-full smoke px-4 py-2 text-[14px] font-medium"
         >
           <span>{lastToast}</span>
           {deletedTripUndo && (
             <button
               type="button"
               onClick={() => undoDeleteTrip()}
-              className="rounded-full bg-amber-400 px-2.5 py-0.5 text-[11px] font-bold text-[#090A0F] cursor-pointer"
+              className="btn-glass rounded-full px-2.5 py-0.5 text-[12px] cursor-pointer"
             >
               Undo
             </button>

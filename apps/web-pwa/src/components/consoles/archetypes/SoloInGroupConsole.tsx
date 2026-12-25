@@ -62,84 +62,84 @@ export const SoloInGroupConsole = React.memo(function SoloInGroupConsole() {
   };
 
   return (
-    <div data-testid="solo-in-group-console" className="space-y-3.5 text-[11.5px]">
-      <section className="rounded-2xl bg-black/45 border border-white/12 p-3.5 space-y-2.5">
+    <div data-testid="solo-in-group-console" className="space-y-3.5 text-[13px]">
+      <section className="rounded-2xl bg-surface border border-line p-3.5 space-y-2.5">
         <div className="flex items-center justify-between gap-2">
-          <span className="font-semibold text-white text-[12.5px] flex items-center gap-1.5">
-            <ArrowLeftRight className="h-4 w-4 text-amber-400" /> Autonomy Contrast Lens
+          <span className="font-semibold text-ink text-[14px] flex items-center gap-1.5">
+            <ArrowLeftRight className="h-4 w-4 text-ink-soft" /> Autonomy Contrast Lens
           </span>
-          <span className="rounded-full bg-amber-400/15 border border-amber-400/35 px-2.5 py-0.5 font-mono-tabular text-[10px] font-semibold text-amber-200">
+          <span className="rounded-full bg-ink/[0.07] border border-line-strong px-2.5 py-0.5 font-mono-tabular text-[11px] font-semibold text-ink">
             {state.divergenceScorePct}% Divergence
           </span>
         </div>
 
-        <div className="grid grid-cols-2 gap-1.5 rounded-xl bg-[#090A0F] p-1 border border-white/12">
+        <div className="grid grid-cols-2 gap-1.5 rounded-xl bg-surface p-1 border border-line">
           <button type="button" data-testid="sig-toggle-my-view" onClick={() => handleToggleView('my_view')}
-            className={`rounded-lg py-1.5 text-[11.5px] font-semibold transition cursor-pointer ${soloInGroupView === 'my_view' ? 'oasis-amber-btn text-[#090A0F]' : 'text-zinc-300 hover:text-white'}`}
+            className={`rounded-full py-1.5 text-[13px] font-semibold transition cursor-pointer ${soloInGroupView === 'my_view' ? 'btn-primary text-ink' : 'text-ink-soft hover:text-ink'}`}
           >My View (Personal)</button>
           <button type="button" data-testid="sig-toggle-group-view" onClick={() => handleToggleView('group_view')}
-            className={`rounded-lg py-1.5 text-[11.5px] font-semibold transition cursor-pointer ${soloInGroupView === 'group_view' ? 'oasis-amber-btn text-[#090A0F]' : 'text-zinc-300 hover:text-white'}`}
+            className={`rounded-full py-1.5 text-[13px] font-semibold transition cursor-pointer ${soloInGroupView === 'group_view' ? 'btn-primary text-ink' : 'text-ink-soft hover:text-ink'}`}
           >Group View (Consensus)</button>
         </div>
 
         <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
-          <span data-testid="sig-origin-badge" className="inline-flex items-center gap-1 rounded-full bg-sky-500/15 border border-sky-400/35 px-2.5 py-0.5 text-[10.5px] font-mono-tabular text-sky-200">
-            <Plane className="h-3 w-3 text-sky-300" /> {state.originBadge}
+          <span data-testid="sig-origin-badge" className="inline-flex items-center gap-1 rounded-full bg-sky-100 border border-sky-300 px-2.5 py-0.5 text-[12px] font-mono-tabular text-sky-800">
+            <Plane className="h-3 w-3 text-sky-800" /> {state.originBadge}
           </span>
-          <span data-testid="sig-split-pay-status" className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 border border-emerald-400/35 px-2.5 py-0.5 text-[10.5px] font-mono-tabular text-emerald-200">
-            <Wallet className="h-3 w-3 text-emerald-300" /> {state.splitPayReadinessLabel}
+          <span data-testid="sig-split-pay-status" className="inline-flex items-center gap-1 rounded-full bg-emerald-100 border border-emerald-300 px-2.5 py-0.5 text-[12px] font-mono-tabular text-emerald-800">
+            <Wallet className="h-3 w-3 text-emerald-800" /> {state.splitPayReadinessLabel}
           </span>
         </div>
       </section>
 
-      <section className="rounded-2xl bg-black/45 border border-white/12 p-3.5 space-y-2">
+      <section className="rounded-2xl bg-surface border border-line p-3.5 space-y-2">
         <div className="flex items-center justify-between">
-          <span className="font-semibold text-white text-[12px]">
+          <span className="font-semibold text-ink text-[13px]">
             {soloInGroupView === 'my_view' ? 'My Personal Top Picks' : 'Group Consensus Leaders'}
           </span>
           <button type="button" onClick={() => handleToggleView(soloInGroupView)}
-            className="inline-flex items-center gap-1 text-[10.5px] text-amber-300 hover:text-amber-200 font-semibold cursor-pointer"
+            className="inline-flex items-center gap-1 text-[12px] text-ink hover:text-ink font-semibold cursor-pointer"
           ><Sparkles className="h-3 w-3" /> Spotlight on Grid</button>
         </div>
         <div className="space-y-1.5">
           {activePicks.map((item) => (
             <button key={item.id} type="button" onClick={() => setFocusedItem(item.id, 3)}
-              className="w-full flex items-center justify-between gap-2 rounded-xl bg-[#090A0F]/85 hover:bg-white/[0.06] border border-white/12 px-3 py-2 text-left cursor-pointer"
+              className="w-full flex items-center justify-between gap-2 rounded-xl bg-surface hover:bg-sunk border border-line px-3 py-2 text-left cursor-pointer"
             >
               <div className="min-w-0">
-                <div className="truncate font-semibold text-white text-[12px]">{item.title}</div>
-                <div className="truncate text-[10.5px] text-zinc-400">{item.location}</div>
+                <div className="truncate font-semibold text-ink text-[13px]">{item.title}</div>
+                <div className="truncate text-[12px] text-muted">{item.location}</div>
               </div>
               <div className="text-right font-mono-tabular shrink-0">
-                <div className="text-[11.5px] font-bold text-emerald-300">${item.effectiveCost}</div>
-                <div className="text-[10px] text-zinc-400">★ {item.rating.toFixed(2)}</div>
+                <div className="text-[13px] font-bold text-emerald-800">${item.effectiveCost}</div>
+                <div className="text-[11px] text-muted">★ {item.rating.toFixed(2)}</div>
               </div>
             </button>
           ))}
         </div>
       </section>
 
-      <section className="rounded-2xl bg-black/45 border border-amber-400/30 p-3.5 space-y-2.5">
+      <section className="rounded-2xl bg-surface border border-line-strong p-3.5 space-y-2.5">
         <div className="flex items-center justify-between gap-2">
-          <span className="font-semibold text-amber-200 text-[12px] flex items-center gap-1.5">
-            <Lock className="h-3.5 w-3.5 text-amber-400" /> Private 1:1 DM @oasis Shuttle Diplomacy
+          <span className="font-semibold text-ink text-[13px] flex items-center gap-1.5">
+            <Lock className="h-3.5 w-3.5 text-ink-soft" /> Private 1:1 DM @oasis Shuttle Diplomacy
           </span>
           <button type="button" onClick={() => { setActiveComposerTarget('dm:@oasis'); setThreadSheetOpen(true); }}
-            className="rounded-full bg-white/10 hover:bg-white/15 px-2.5 py-0.5 text-[10px] font-semibold text-zinc-200 cursor-pointer"
+            className="rounded-full bg-ink/[0.06] hover:bg-ink/10 px-2.5 py-0.5 text-[11px] font-semibold text-ink cursor-pointer"
           >Open 1:1 Thread</button>
         </div>
-        <div className="rounded-xl bg-[#090A0F]/90 border border-white/10 px-2.5 py-1.5 text-[10.5px] text-zinc-300 flex items-center gap-1.5">
-          <ShieldCheck className="h-3.5 w-3.5 text-emerald-400 shrink-0" />
+        <div className="rounded-xl bg-surface border border-line px-2.5 py-1.5 text-[12px] text-ink-soft flex items-center gap-1.5">
+          <ShieldCheck className="h-3.5 w-3.5 text-emerald-700 shrink-0" />
           <span>{state.comfortCapStatus}</span>
         </div>
         <form onSubmit={handleSendWhisper} className="flex items-center gap-2">
-          <label className="flex items-center gap-1.5 flex-1 rounded-xl bg-[#090A0F] border border-white/12 px-2.5 py-1.5">
-            <span className="text-zinc-400 text-[10.5px]">Max $/nt</span>
+          <label className="flex items-center gap-1.5 flex-1 rounded-xl bg-surface border border-line px-2.5 py-1.5">
+            <span className="text-muted text-[12px]">Max $/nt</span>
             <input type="number" min={80} max={2500} value={capInput} onChange={(e) => setCapInput(e.target.value)}
-              aria-label="Private comfort cap USD per night" className="w-full bg-transparent font-mono-tabular text-[12px] text-white outline-none"
+              aria-label="Private comfort cap USD per night" className="w-full bg-transparent font-mono-tabular text-[13px] text-ink outline-none"
             />
           </label>
-          <button type="submit" data-testid="sig-whisper-submit" className="oasis-amber-btn rounded-xl px-3 py-1.5 text-[11px] cursor-pointer shrink-0">
+          <button type="submit" data-testid="sig-whisper-submit" className="btn-primary rounded-full px-3 py-1.5 text-[12px] cursor-pointer shrink-0">
             DM @oasis Cap
           </button>
         </form>

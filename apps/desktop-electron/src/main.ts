@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { app, BrowserWindow, ipcMain, Menu, safeStorage } from 'electron';
+import { app, BrowserWindow, ipcMain, Menu, safeStorage, shell } from 'electron';
 import { CompanionRelayServer } from '@oasis/companion-relay';
 import { AccountHomeManager } from './ai/accountHomeManager';
 import { registerAiIpcHandlers } from './ai/aiIpcHandlers';
@@ -19,6 +19,7 @@ import { registerCommsIpcHandlers } from './comms/commsIpcHandlers';
 import { registerScoutIpcHandlers } from './scout/scoutIpcHandlers';
 import { ScoutBotComputer } from './scout/scoutBotComputer';
 import { registerShareIpcHandlers } from './share/shareIpcHandlers';
+import { registerSpeechIpcHandlers } from './speech/speechIpcHandlers';
 import { OasisSqliteStore } from './sqliteStore';
 import { AuthVaultSqliteStore } from './authVaultStore';
 import { ConnectorsFleetSqliteStore } from './connectorsFleetStore';
@@ -28,12 +29,16 @@ import { MarketplaceSqliteStore } from './marketplaceStore';
 import { registerMarketplaceIpcHandlers } from './marketplace/marketplaceIpcHandlers';
 import { ConsentOnboardingSqliteStore } from './consentOnboardingStore';
 import { registerConsentAndOnboardingIpcHandlers } from './consent/consentIpcHandlers';
+import { registerSubscriptionsIpcHandlers } from './subscriptions/subscriptionsIpcHandlers';
 import { registerTelecomAndDigitalLifeIpcHandlers } from './telecom/telecomIpcHandlers';
 import { registerTravelIpcHandlers } from './travel/travelIpcHandlers';
 import { registerVaultIpcHandlers } from './vault/vaultIpcHandlers';
+import { guardIpc, guardWindow } from './windowGuard';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
+/** The web address or file the main window shows. */
+const page = process.env.ELECTRON_START_URL || path.resolve(__dirname, '../dist/index.html');
 
 let mainWindow: BrowserWindow | null = null;
 let sqliteStore: OasisSqliteStore | null = null;
@@ -41,6 +46,7 @@ let embeddedRelay: CompanionRelayServer | null = null;
 let relayInfo: { wsUrl: string; httpUrl: string } | null = null;
 let mcpServer: OasisMcpServer | null = null;
 let aiDispose: (() => Promise<void>) | null = null;
+let subscriptionsDispose: (() => void) | null = null;
 let trayHandle: QuickShareTrayHandle | null = null;
 let scoutComputer: ScoutBotComputer | null = null;
 
@@ -103,10 +109,10 @@ function createMainWindow(): void {
     minWidth: 960,
     minHeight: 680,
     show: !isSmoke,
-    backgroundColor: '#090A0F',
+    backgroundColor: '#e4eaf0',
     vibrancy: process.platform === 'darwin' ? 'under-window' : undefined,
     titleBarStyle: 'hiddenInset',
-    trafficLightPosition: process.platform === 'darwin' ? { x: 14, y: 14 } : undefined,
+    trafficLightPosition: process.platform === 'darwin' ? { x: 24, y: 18 } : undefined,
     webPreferences: {
       preload: path.resolve(__dirname, 'preload.cjs'),
       nodeIntegration: false,
@@ -115,6 +121,7 @@ function createMainWindow(): void {
     },
   });
 
+  guardWindow(mainWindow.webContents, page, (url) => void shell.openExternal(url));
   mainWindow.webContents.on('console-message', (ev) => {
     if (ev.level === 'error') {
       console.error(`[OASIS_RENDERER_ERROR] ${ev.message}`);
@@ -138,9 +145,8 @@ function createMainWindow(): void {
     }
   });
 
-  const devUrl = process.env.ELECTRON_START_URL;
-  if (devUrl) void mainWindow.loadURL(devUrl);
-  else void mainWindow.loadFile(path.resolve(__dirname, '../dist/index.html'));
+  if (process.env.ELECTRON_START_URL) void mainWindow.loadURL(page);
+  else void mainWindow.loadFile(page);
 
   mainWindow.on('closed', () => {
     mainWindow = null;
@@ -195,14 +201,16 @@ if (process.argv.includes('--mcp-stdio')) {
     const consentOnboardingStore = new ConsentOnboardingSqliteStore(sqliteStore);
     const homeManager = new AccountHomeManager(userDataDir);
 
+    guardIpc(ipcMain, page);
     registerDesktopIpcHandlers({ db: sqliteStore, skillsRoot, getRelayInfo: () => relayInfo });
     registerVaultIpcHandlers({ ipcMain, authVaultStore, vault, isSmoke });
     registerConnectorsIpcHandlers({ ipcMain, store: connectorsFleetStore, vault, isSmoke });
     registerTelecomAndDigitalLifeIpcHandlers({ ipcMain, store: digitalLifeStore, vault, isSmoke });
     registerMarketplaceIpcHandlers({ ipcMain, store: marketplaceStore });
     registerConsentAndOnboardingIpcHandlers({ ipcMain, store: consentOnboardingStore });
-    const aiReg = registerAiIpcHandlers({ db: sqliteStore, vault, homeManager, skillsRoot });
+    const aiReg = registerAiIpcHandlers({ db: sqliteStore, vault, homeManager, skillsRoot, page });
     aiDispose = aiReg.dispose;
+    subscriptionsDispose = registerSubscriptionsIpcHandlers({ ipcMain, userDataDir, page }).dispose;
 
     mcpServer = new OasisMcpServer();
     try {
@@ -212,6 +220,7 @@ if (process.argv.includes('--mcp-stdio')) {
     }
     registerMcpIpcHandlers({ mcpServer });
     registerShareIpcHandlers({ sendShareToRenderer });
+    registerSpeechIpcHandlers({ ipcMain, app });
 
     // Lazy Sandboxed Scout Workbot (instantiates BrowserWindow strictly on first live inspectUrl)
     scoutComputer = new ScoutBotComputer({ userDataDir });
@@ -240,6 +249,7 @@ if (process.argv.includes('--mcp-stdio')) {
   });
 
   app.on('before-quit', async () => {
+    subscriptionsDispose?.(); // First: quitting doesn't wait for anything after an await.
     scoutComputer?.destroy();
     trayHandle?.destroy();
     if (aiDispose) await aiDispose();

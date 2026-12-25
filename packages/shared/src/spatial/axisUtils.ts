@@ -42,14 +42,14 @@ export const AXIS_META: Record<AxisKey, AxisMetaEntry> = {
   effectiveCost: { key: 'effectiveCost', label: 'Effective Cost', shortLabel: 'Net Cost', unit: '$', modeGroup: 'planning' },
   rating: { key: 'rating', label: 'Guest Rating', shortLabel: 'Rating', unit: '★', modeGroup: 'planning' },
   durationHours: { key: 'durationHours', label: 'Flight Time / Duration', shortLabel: 'Duration', unit: 'h', modeGroup: 'planning' },
-  avgTempF: { key: 'avgTempF', label: 'Avg Temp', shortLabel: 'Avg Temp', unit: '°F', modeGroup: 'planning' },
+  avgTempF: { key: 'avgTempF', label: 'Average Temperature', shortLabel: 'Temp', unit: '°F', modeGroup: 'planning' },
   distanceToCenterMi: { key: 'distanceToCenterMi', label: 'Distance to Center', shortLabel: 'Distance', unit: 'mi', modeGroup: 'planning' },
-  pointEfficiency: { key: 'pointEfficiency', label: 'Point Efficiency', shortLabel: 'Pt Value', unit: '¢/pt', modeGroup: 'planning' },
-  perkValue: { key: 'perkValue', label: 'Member Perk Value', shortLabel: 'Perks $', unit: '$', modeGroup: 'planning' },
-  salienceRank: { key: 'salienceRank', label: 'Salience Match Score', shortLabel: 'Salience', unit: 'pts', modeGroup: 'planning' },
+  pointEfficiency: { key: 'pointEfficiency', label: 'Points Value', shortLabel: 'Points', unit: '¢/pt', modeGroup: 'planning' },
+  perkValue: { key: 'perkValue', label: 'Member Perk Value', shortLabel: 'Perks', unit: '$', modeGroup: 'planning' },
+  salienceRank: { key: 'salienceRank', label: 'Best Match for You', shortLabel: 'Match', unit: 'pts', modeGroup: 'planning' },
   wifiMbps: { key: 'wifiMbps', label: 'Wi-Fi Speed', shortLabel: 'Wi-Fi', unit: 'Mbps', modeGroup: 'planning' },
-  liveChronology: { key: 'liveChronology', label: 'Live Chronology', shortLabel: 'Chronology', unit: 'h', modeGroup: 'on_trip' },
-  liveGpsTransitMin: { key: 'liveGpsTransitMin', label: 'Live GPS Transit', shortLabel: 'GPS Min', unit: 'm', modeGroup: 'on_trip' },
+  liveChronology: { key: 'liveChronology', label: 'Time in Your Trip', shortLabel: 'Time', unit: 'h', modeGroup: 'on_trip' },
+  liveGpsTransitMin: { key: 'liveGpsTransitMin', label: 'Travel Time From Here', shortLabel: 'Travel', unit: 'm', modeGroup: 'on_trip' },
   nextEventHours: { key: 'nextEventHours', label: 'Next Event / Departure', shortLabel: 'Next Event', unit: 'h', modeGroup: 'mission_control' },
   clientServiceTier: { key: 'clientServiceTier', label: 'Client Service Tier', shortLabel: 'VIP Tier', unit: 'tier', modeGroup: 'mission_control' },
   disruptionRiskScore: { key: 'disruptionRiskScore', label: 'Disruption Risk Score', shortLabel: 'Risk', unit: '%', modeGroup: 'mission_control' },
@@ -64,7 +64,7 @@ export interface AxisModeGroupSpec {
 export const AXIS_MODE_GROUPS: readonly AxisModeGroupSpec[] = [
   {
     id: 'planning',
-    label: 'Planning (V1 + V2)',
+    label: 'Planning',
     keys: [
       'price',
       'effectiveCost',
@@ -80,12 +80,12 @@ export const AXIS_MODE_GROUPS: readonly AxisModeGroupSpec[] = [
   },
   {
     id: 'on_trip',
-    label: 'On-Trip 4D',
+    label: 'On trip',
     keys: ['liveChronology', 'liveGpsTransitMin'],
   },
   {
     id: 'mission_control',
-    label: 'Advisor Mission Control',
+    label: 'Advisors',
     keys: ['nextEventHours', 'clientServiceTier', 'disruptionRiskScore'],
   },
 ];

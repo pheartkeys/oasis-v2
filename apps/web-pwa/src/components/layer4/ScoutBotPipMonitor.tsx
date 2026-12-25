@@ -77,46 +77,46 @@ export const ScoutBotPipMonitor = React.memo(function ScoutBotPipMonitor() {
         width: isExpanded ? '480px' : '296px',
         height: isExpanded ? '400px' : latestPipFrame ? '218px' : '182px',
       }}
-      className="fixed bottom-24 right-4 z-40 flex flex-col justify-between overflow-hidden rounded-2xl bg-[#12141C]/90 backdrop-blur-2xl border border-white/12 shadow-[0_20px_54px_rgba(0,0,0,0.72)] p-3 text-[11px] transition-[width,height] duration-200"
+      className="fixed bottom-40 right-4 z-40 xl:bottom-24 flex flex-col justify-between overflow-hidden rounded-2xl smoke p-2.5 text-[12px] transition-[width,height] duration-200"
     >
       {/* Header */}
       <div className="flex items-center justify-between gap-1.5">
         <div className="flex items-center gap-1.5 min-w-0">
-          <Bot className="h-3.5 w-3.5 text-amber-400 shrink-0" />
-          <span className="font-semibold text-white truncate">Scout</span>
+          <Bot className="h-3.5 w-3.5 text-ink-soft shrink-0" />
+          <span className="font-semibold text-ink truncate">Scout</span>
           <button
             type="button"
             data-testid="scout-pip-node-toggle"
             title="Switch Scout execution between Local Machine and Cloud 24/7"
             onClick={handleToggleNode}
-            className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[9.5px] font-semibold cursor-pointer border shrink-0 ${
+            className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold cursor-pointer border shrink-0 ${
               isCloud
-                ? 'bg-sky-500/20 text-sky-200 border-sky-400/45'
-                : 'bg-amber-400/20 text-amber-200 border-amber-400/45'
+                ? 'bg-sky-100 text-sky-800 border-sky-300'
+                : 'bg-ink/[0.07] text-ink border-line-strong'
             }`}
           >
             {isCloud ? <Cloud className="h-2.5 w-2.5" /> : <Laptop className="h-2.5 w-2.5" />}
             {isCloud ? 'Cloud 24/7' : 'Local Machine'}
           </button>
           <span
-            className={`rounded-full px-1.5 py-0.5 text-[9px] font-semibold truncate ${
+            className={`rounded-full px-1.5 py-0.5 text-[11px] font-semibold truncate ${
               humanAssistPending
-                ? 'bg-rose-500/25 text-rose-200 border border-rose-400/45'
+                ? 'bg-rose-100 text-rose-800 border border-rose-300'
                 : busy
-                  ? 'bg-amber-400/20 text-amber-200'
-                  : 'bg-emerald-500/15 text-emerald-200'
+                  ? 'bg-ink/[0.07] text-ink'
+                  : 'bg-emerald-100 text-emerald-800'
             }`}
           >
             {statusLabel}
           </span>
         </div>
-        <div className="flex items-center gap-1 shrink-0">
+        <div className="flex items-center gap-1 shrink-0 pointer-coarse:gap-5 pointer-coarse:pr-2.5">
           <button
             type="button"
             title="Interactive Human-Assist / Solve CAPTCHA"
             aria-label="Toggle Interactive Human-Assist"
             onClick={handleToggleHumanAssist}
-            className="rounded-lg bg-white/10 p-1 text-zinc-300 hover:text-white cursor-pointer"
+            className="rounded-full bg-ink/[0.06] p-1 text-ink-soft hover:text-ink cursor-pointer"
           >
             {isExpanded ? <Minimize2 className="h-3 w-3" /> : <Maximize2 className="h-3 w-3" />}
           </button>
@@ -124,7 +124,7 @@ export const ScoutBotPipMonitor = React.memo(function ScoutBotPipMonitor() {
             type="button"
             aria-label="Close Scout PIP"
             onClick={() => setScoutPipOpen(false)}
-            className="rounded-lg bg-white/10 p-1 text-zinc-300 hover:text-white cursor-pointer"
+            className="rounded-full bg-ink/[0.06] p-1 text-ink-soft hover:text-ink cursor-pointer"
           >
             <X className="h-3 w-3" />
           </button>
@@ -132,8 +132,8 @@ export const ScoutBotPipMonitor = React.memo(function ScoutBotPipMonitor() {
       </div>
 
       {/* Token-Bucket Pacer Slider */}
-      <div className="flex items-center gap-2 font-mono-tabular text-[10px]">
-        <span className="text-zinc-400 whitespace-nowrap">Pacer: {budget.toLocaleString()} tok/m</span>
+      <div className="flex items-center gap-2 font-mono-tabular text-[11px] pointer-coarse:pt-2">
+        <span className="text-muted whitespace-nowrap">Pacer: {budget.toLocaleString()} tok/m</span>
         <input
           type="range"
           min={1000}
@@ -141,7 +141,7 @@ export const ScoutBotPipMonitor = React.memo(function ScoutBotPipMonitor() {
           step={200}
           value={budget}
           onChange={(e) => setScoutTokenBudget(Number(e.target.value))}
-          className="flex-1 accent-amber-400 h-1 cursor-pointer"
+          className="flex-1 accent-coral h-1 cursor-pointer pointer-coarse:h-10"
         />
       </div>
 
@@ -149,22 +149,22 @@ export const ScoutBotPipMonitor = React.memo(function ScoutBotPipMonitor() {
       {latestPipFrame && (
         <div
           data-testid="scout-remote-pip-preview"
-          className="flex items-center gap-2 rounded-lg bg-black/55 border border-sky-400/30 px-2 py-1 my-0.5"
+          className="flex items-center gap-2 rounded-lg bg-surface border border-sky-300 px-2 py-1 my-0.5"
         >
           {latestPipFrame.frameDataUrl ? (
             <img
               src={latestPipFrame.frameDataUrl}
               alt={latestPipFrame.title}
-              className="h-8 w-12 rounded object-cover border border-white/15 shrink-0"
+              className="h-8 w-12 rounded object-cover border border-line-strong shrink-0"
             />
           ) : (
-            <div className="flex h-8 w-12 items-center justify-center rounded bg-sky-500/15 border border-sky-400/30 font-mono-tabular text-[8.5px] text-sky-200 shrink-0">
+            <div className="flex h-8 w-12 items-center justify-center rounded bg-sky-100 border border-sky-300 font-mono-tabular text-[11px] text-sky-800 shrink-0">
               {latestPipFrame.nodeTarget === 'cloud_computer' ? 'CLOUD' : 'LOCAL'}
             </div>
           )}
           <div className="min-w-0 flex-1">
-            <div className="truncate text-[10px] font-semibold text-white">{latestPipFrame.title}</div>
-            <div className="truncate font-mono-tabular text-[9px] text-zinc-400">{latestPipFrame.statusMessage}</div>
+            <div className="truncate text-[11px] font-semibold text-ink">{latestPipFrame.title}</div>
+            <div className="truncate font-mono-tabular text-[11px] text-muted">{latestPipFrame.statusMessage}</div>
           </div>
         </div>
       )}
@@ -172,20 +172,20 @@ export const ScoutBotPipMonitor = React.memo(function ScoutBotPipMonitor() {
       {/* Live Findings Ticker */}
       <div className="flex-1 min-h-0 overflow-y-auto oasis-scroll my-1 space-y-1">
         {findings.length === 0 ? (
-          <div className="text-[10px] text-zinc-400 truncate">
+          <div className="text-[11px] text-muted truncate">
             Zero-Tool Tier X DOM distiller (&lt;=900 tok/page). Ready on {isCloud ? 'Cloud 24/7' : 'Local Machine'}.
           </div>
         ) : (
           findings.slice(0, isExpanded ? 5 : 1).map((f) => (
             <div
               key={f.taskId}
-              className="flex items-center justify-between gap-1.5 rounded-lg bg-black/45 border border-white/10 px-2 py-1"
+              className="flex items-center justify-between gap-1.5 rounded-lg bg-surface border border-line px-2 py-1"
             >
-              <span className="inline-flex items-center gap-1 text-emerald-200 truncate">
-                <CheckCircle2 className="h-3 w-3 text-emerald-400 shrink-0" />
+              <span className="inline-flex items-center gap-1 text-emerald-800 truncate">
+                <CheckCircle2 className="h-3 w-3 text-emerald-700 shrink-0" />
                 <span className="truncate">{f.badgeText}</span>
               </span>
-              <span className="font-mono-tabular text-[9.5px] text-zinc-400 shrink-0">
+              <span className="font-mono-tabular text-[11px] text-muted shrink-0">
                 {f.tokensUsed}&lt;=900t
               </span>
             </div>
@@ -194,12 +194,12 @@ export const ScoutBotPipMonitor = React.memo(function ScoutBotPipMonitor() {
 
         {/* Expanded Interactive Human-Assist Panel (Never auto-bypasses CAPTCHAs) */}
         {isExpanded && (
-          <div className="mt-2 rounded-xl bg-rose-500/10 border border-rose-400/40 p-3 space-y-2">
-            <div className="flex items-center gap-1.5 font-semibold text-rose-200">
-              <ShieldAlert className="h-4 w-4 text-rose-400" />
+          <div className="mt-2 rounded-xl bg-rose-50 border border-rose-300 p-2.5 space-y-2">
+            <div className="flex items-center gap-1.5 font-semibold text-rose-800">
+              <ShieldAlert className="h-4 w-4 text-rose-700" />
               Interactive Human-Assist · WAF / CAPTCHA Gate
             </div>
-            <p className="text-[11px] text-zinc-300 leading-snug">
+            <p className="text-[12px] text-ink-soft leading-snug">
               Sandboxed Scout strictly halts on Cloudflare Turnstile, reCAPTCHA, or bot challenges and never attempts
               automated bypass. Complete human verification directly, then resume distillation.
             </p>
@@ -211,12 +211,12 @@ export const ScoutBotPipMonitor = React.memo(function ScoutBotPipMonitor() {
                   await resolveScoutHumanAssist();
                   setBusy(false);
                 }}
-                className="oasis-amber-btn w-full rounded-xl px-3 py-2 text-[11.5px] cursor-pointer"
+                className="btn-primary w-full rounded-xl px-3 py-2 text-[13px] cursor-pointer"
               >
                 Confirm Human Verification Complete — Resume Scout
               </button>
             ) : (
-              <div className="inline-flex items-center gap-1 text-[10.5px] text-emerald-300">
+              <div className="inline-flex items-center gap-1 text-[12px] text-emerald-800">
                 <CheckCircle2 className="h-3.5 w-3.5" /> No active CAPTCHA block.
               </div>
             )}
@@ -225,7 +225,7 @@ export const ScoutBotPipMonitor = React.memo(function ScoutBotPipMonitor() {
       </div>
 
       {/* Action Buttons */}
-      <div className="flex items-center gap-1.5 pt-1 border-t border-white/10">
+      <div className="flex items-center gap-1.5 pt-1 border-t border-line">
         <button
           type="button"
           disabled={busy || humanAssistPending || !targetItem}
@@ -235,7 +235,7 @@ export const ScoutBotPipMonitor = React.memo(function ScoutBotPipMonitor() {
             await runFleetScoutAudit(targetItem);
             setBusy(false);
           }}
-          className="flex-1 rounded-lg bg-amber-400/20 hover:bg-amber-400/30 border border-amber-400/45 px-2 py-1 text-[10px] font-semibold text-amber-200 whitespace-nowrap cursor-pointer"
+          className="flex-1 rounded-full bg-ink/[0.07] hover:bg-ink/[0.14] border border-line-strong px-2 py-1 text-[11px] font-semibold text-ink whitespace-nowrap cursor-pointer"
         >
           Audit Card
         </button>
@@ -248,9 +248,9 @@ export const ScoutBotPipMonitor = React.memo(function ScoutBotPipMonitor() {
             await triggerScoutWafDemo(targetItem);
             setBusy(false);
           }}
-          className="inline-flex items-center gap-1 rounded-lg bg-white/[0.08] hover:bg-white/15 border border-white/12 px-2 py-1 text-[10px] text-zinc-200 whitespace-nowrap cursor-pointer"
+          className="inline-flex items-center gap-1 rounded-full bg-ink/[0.06] hover:bg-ink/10 border border-line px-2 py-1 text-[11px] text-ink whitespace-nowrap cursor-pointer"
         >
-          <AlertTriangle className="h-3 w-3 text-rose-400" />
+          <AlertTriangle className="h-3 w-3 text-rose-700" />
           WAF Pause Sim
         </button>
       </div>

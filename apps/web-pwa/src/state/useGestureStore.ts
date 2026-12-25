@@ -21,7 +21,6 @@ export interface ThreadDockUiState {
 export interface GestureStoreState {
   shortlistByTrip: Record<string, string[]>;
   shortlistFilterOnlyByTrip: Record<string, boolean>;
-  shortlistDrawerOpen: boolean;
   minimapOpen: boolean;
   comparePillFlash: boolean;
   threadDock: ThreadDockUiState;
@@ -31,7 +30,6 @@ export interface GestureStoreState {
   addToShortlist: (item: MosaicItem, source?: CommandSource) => boolean;
   removeFromShortlist: (itemId: string, source?: CommandSource) => boolean;
   toggleShortlistFilter: (tripId?: string) => void;
-  setShortlistDrawerOpen: (open: boolean) => void;
   setMinimapOpen: (open: boolean) => void;
   toggleMinimap: () => void;
   triggerComparePillFlash: () => void;
@@ -92,7 +90,6 @@ function getDefaultMinimapOpen(): boolean {
 export const useGestureStore = create<GestureStoreState>((set, get) => ({
   shortlistByTrip: {},
   shortlistFilterOnlyByTrip: {},
-  shortlistDrawerOpen: false,
   minimapOpen: getDefaultMinimapOpen(),
   comparePillFlash: false,
   threadDock: { ...INITIAL_THREAD_DOCK },
@@ -187,7 +184,6 @@ export const useGestureStore = create<GestureStoreState>((set, get) => ({
     });
   },
 
-  setShortlistDrawerOpen: (shortlistDrawerOpen) => set({ shortlistDrawerOpen }),
   setMinimapOpen: (minimapOpen) => set({ minimapOpen }),
   toggleMinimap: () => set((s) => ({ minimapOpen: !s.minimapOpen })),
 
@@ -225,7 +221,6 @@ export const useGestureStore = create<GestureStoreState>((set, get) => ({
     set({
       shortlistByTrip: {},
       shortlistFilterOnlyByTrip: {},
-      shortlistDrawerOpen: false,
       minimapOpen: getDefaultMinimapOpen(),
       comparePillFlash: false,
       threadDock: { ...INITIAL_THREAD_DOCK },

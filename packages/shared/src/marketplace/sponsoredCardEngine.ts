@@ -8,12 +8,12 @@ import type {
 } from './marketplaceTypes';
 
 const VERTICAL_MEDIA: Record<Vertical, { img: string; grad: string }> = {
-  resort: { img: 'https://images.unsplash.com/photo-1582719508461-905c673771fd?auto=format&fit=crop&w=900&q=80', grad: 'linear-gradient(135deg,#0b2438 0%,#144f63 52%,#b87333 100%)' },
-  hotel: { img: 'https://images.unsplash.com/photo-1564501049412-61c2a3083791?auto=format&fit=crop&w=900&q=80', grad: 'linear-gradient(135deg,#161522 0%,#2f2840 55%,#7a583f 100%)' },
-  cruise: { img: 'https://images.unsplash.com/photo-1548574505-5e239809ee19?auto=format&fit=crop&w=900&q=80', grad: 'linear-gradient(135deg,#091a2e 0%,#184266 55%,#3d7a99 100%)' },
-  private_jet: { img: 'https://images.unsplash.com/photo-1540962351504-03099e0a754b?auto=format&fit=crop&w=900&q=80', grad: 'linear-gradient(135deg,#10131c 0%,#242b3d 55%,#8a6434 100%)' },
-  airbnb_cabin: { img: 'https://images.unsplash.com/photo-1449158743715-0a90ebb6d2d8?auto=format&fit=crop&w=900&q=80', grad: 'linear-gradient(135deg,#13211a 0%,#283f33 55%,#7a5434 100%)' },
-  experience: { img: 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=900&q=80', grad: 'linear-gradient(135deg,#151a29 0%,#2a3958 55%,#966439 100%)' },
+  resort: { img: 'https://images.unsplash.com/photo-1582719508461-905c673771fd?auto=format&fit=crop&w=900&q=80', grad: 'linear-gradient(135deg, #7fd3d8 0%, #bfe6dc 55%, #f6dfb8 100%)' },
+  hotel: { img: 'https://images.unsplash.com/photo-1564501049412-61c2a3083791?auto=format&fit=crop&w=900&q=80', grad: 'linear-gradient(135deg, #c9bfe6 0%, #e0d3ea 55%, #f3dfcb 100%)' },
+  cruise: { img: 'https://images.unsplash.com/photo-1548574505-5e239809ee19?auto=format&fit=crop&w=900&q=80', grad: 'linear-gradient(135deg, #7fb6e3 0%, #a9d2ee 55%, #d8edf7 100%)' },
+  private_jet: { img: 'https://images.unsplash.com/photo-1540962351504-03099e0a754b?auto=format&fit=crop&w=900&q=80', grad: 'linear-gradient(135deg, #b8c4d6 0%, #d2dae6 55%, #f0e2c8 100%)' },
+  airbnb_cabin: { img: 'https://images.unsplash.com/photo-1449158743715-0a90ebb6d2d8?auto=format&fit=crop&w=900&q=80', grad: 'linear-gradient(135deg, #a3cdb0 0%, #c7dfc6 55%, #ead9bd 100%)' },
+  experience: { img: 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=900&q=80', grad: 'linear-gradient(135deg, #f3b9a4 0%, #f7d0b3 55%, #fbe6b8 100%)' },
 };
 
 interface ItemSpec {

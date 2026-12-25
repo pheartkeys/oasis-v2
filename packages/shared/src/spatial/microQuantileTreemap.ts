@@ -2,12 +2,14 @@ import type {
   AxisBreakpoint,
   AxisKey,
   LayoutRect,
+  MosaicDensity,
   MosaicItem,
   SearchFilters,
   TileChunk,
   TreemapLayoutResult,
   TreemapWorkerRequest,
 } from '../types';
+import { rankAttention } from '../intelligence/attentionPriority';
 import { getAxisValue } from './axisUtils';
 import {
   buildColumnarCatalog,
@@ -16,12 +18,23 @@ import {
   evaluateColumnarCatalog,
   type ColumnarCatalog,
 } from './columnarCatalog';
-import { layoutMacroTileMicroQuantile, type ScoredNode } from './microQuantileCell';
+import type { ScoredNode } from './microQuantileCell';
+import { layoutColumns } from './microQuantileColumns';
 
 export const DEFAULT_TILE_WIDTH = 1560;
 export const DEFAULT_TILE_HEIGHT = 1200;
 export const DEFAULT_GUTTER = 8;
-export const DEFAULT_HALO_ITEMS = 306; // 3x3 macro halo => 34 items/tile into 6x6 micro-quantiles
+const MACRO_TILES = 9;
+
+/** Halo capacity and relative area range before attention reserves space for the first nine. */
+export const MOSAIC_DENSITIES: Record<MosaicDensity, { haloItems: number; areaRatio: number }> = {
+  survey: { haloItems: 378, areaRatio: 4 },
+  balanced: { haloItems: 306, areaRatio: 4 },
+  focus: { haloItems: 216, areaRatio: 2 },
+};
+export const DEFAULT_HALO_ITEMS = MOSAIC_DENSITIES.balanced.haloItems;
+/** Priority lost per better option of the same kind in the same place, so look-alikes don't crowd the view. */
+const LOOKALIKE_PENALTY = 0.12;
 
 function matchesFilters(
   item: MosaicItem,
@@ -48,24 +61,36 @@ function matchesFilters(
   return true;
 }
 
-function computeStableAreaWeight(score: number): number {
-  const clamped = Math.max(0.45, Math.min(5.2, score));
-  return Number((0.8 + Math.pow(clamped, 0.48) * 0.55).toFixed(4));
+/** Anchor both halves of a short list at the actual
+ * median so a single expensive outlier cannot stretch the midpoint. */
+function innerBreakpoints(values: number[], size: number, descending: boolean): AxisBreakpoint[] {
+  values = values.filter(Number.isFinite).sort((a, b) => a - b);
+  if (!values.length) return [];
+  const mid = (values[(values.length - 1) >> 1] + values[values.length >> 1]) / 2;
+  const limits = [values[0], mid, values[values.length - 1]];
+  return [0, 1].map(index => {
+    const i = descending ? 1 - index : index;
+    return {
+      index, pixelStart: index * size / 2, pixelEnd: (index + 1) * size / 2,
+      minValue: limits[i], maxValue: limits[i + 1],
+    };
+  });
 }
 
 /**
- * Full 3×3 Macro Spatial Halo -> 6×6 Micro-Quantile Spatially-Ordered Treemap Builder.
+ * Full 3×3 macro spatial halo, each tile laid out with rank-sized axis cuts.
  */
 export function buildMicroQuantileTreemap(
   req: TreemapWorkerRequest,
   cachedColumnar?: ColumnarCatalog | null,
 ): TreemapLayoutResult {
   const layoutT0 = performance.now();
-  const tileWidth = req.tileWidth ?? DEFAULT_TILE_WIDTH;
-  const tileHeight = req.tileHeight ?? DEFAULT_TILE_HEIGHT;
+  let tileWidth = req.tileWidth ?? DEFAULT_TILE_WIDTH;
+  let tileHeight = req.tileHeight ?? DEFAULT_TILE_HEIGHT;
   const gutter = req.gutter ?? DEFAULT_GUTTER;
   const halfGutter = gutter / 2;
-  const maxHaloItems = req.maxHaloItems ?? DEFAULT_HALO_ITEMS;
+  const density = MOSAIC_DENSITIES[req.density ?? 'balanced'];
+  const maxHaloItems = req.maxHaloItems ?? density.haloItems;
 
   const effectiveXAxis: AxisKey =
     req.xAxis === 'price' && req.effectiveCostMode ? 'effectiveCost' : req.xAxis;
@@ -81,13 +106,14 @@ export function buildMicroQuantileTreemap(
     constitution: req.constitution,
   });
 
-  const eliminatedSet = req.eliminatedIds?.length ? new Set(req.eliminatedIds) : null;
+  const skipped = new Set([...(req.eliminatedIds ?? []), ...(req.attention?.hiddenIds ?? [])]);
+  const only = req.attention?.onlyIds && new Set(req.attention.onlyIds);
   let matchedCount = 0;
-  const candidates: ScoredNode[] = [];
+  const candidates: Omit<ScoredNode, 'attention' | 'xPosition' | 'yPosition'>[] = [];
 
   for (let i = 0; i < req.items.length; i++) {
     const item = req.items[i];
-    if (eliminatedSet?.has(item.id)) continue;
+    if (skipped.has(item.id) || (only && !only.has(item.id))) continue;
     const ev = evalOut.evaluations[i];
     const matches = matchesFilters(item, req.filters, req.effectiveCostMode) && ev.isFeasible;
     if (matches) matchedCount += 1;
@@ -100,7 +126,7 @@ export function buildMicroQuantileTreemap(
       evalResult: ev,
       xValue: getAxisValue(item, effectiveXAxis, req.effectiveCostMode),
       yValue: getAxisValue(item, req.yAxis, req.effectiveCostMode),
-      areaWeight: computeStableAreaWeight(priorityScore),
+      priorityScore,
       matchesSearch: matches,
     });
   }
@@ -122,41 +148,77 @@ export function buildMicroQuantileTreemap(
       resolvedXAxis: effectiveXAxis,
       yAxis: req.yAxis,
       totalItems: 0,
+      leadItemId: null,
       matchedCount: 0,
       columnarEvalMs: evalOut.durationMs,
       layoutMs: Number((performance.now() - layoutT0).toFixed(3)),
     };
   }
 
-  // Halo admission uses stable intrinsic catalog priority so small salience nudges smoothly
-  // breathe card areas in-place without churning items across halo or micro-quantile borders.
-  const haloRanked = [...candidates].sort((a, b) => {
-    if (a.matchesSearch !== b.matchesSearch) return a.matchesSearch ? -1 : 1;
-    const aHero = a.item.isHero || (columnar.capabilityMask[a.evalResult.index] & CapabilityBit.MVC_RING_1) !== 0 ? 1 : 0;
-    const bHero = b.item.isHero || (columnar.capabilityMask[b.evalResult.index] & CapabilityBit.MVC_RING_1) !== 0 ? 1 : 0;
-    if (aHero !== bHero) return bHero - aHero;
-    if (b.item.basePriority !== a.item.basePriority) return b.item.basePriority - a.item.basePriority;
-    return a.item.id.localeCompare(b.item.id);
+  // Reserve the top nine before applying the existing stable, varied admission order.
+  const scoreById = new Map(candidates.map(node => [node.item.id, node.priorityScore]));
+  const rankPool = (pool: typeof candidates) => rankAttention({
+    items: pool.map(node => node.item), scoreById, context: req.attention,
   });
+  const admission = rankPool(candidates);
+  const lookalikes = new Map<string, number>();
+  const haloRanked = [...candidates]
+    .sort((a, b) => b.item.basePriority - a.item.basePriority || a.item.id.localeCompare(b.item.id))
+    .map((node) => {
+      const kind = `${node.item.vertical}|${node.item.location}`;
+      const seen = lookalikes.get(kind) ?? 0;
+      lookalikes.set(kind, seen + 1);
+      const isHero = node.item.isHero || (columnar.capabilityMask[node.evalResult.index] & CapabilityBit.MVC_RING_1) !== 0;
+      const reserved = Math.min(10, admission.get(node.item.id)!.rank);
+      return { node, reserved, isHero, varied: node.item.basePriority - seen * LOOKALIKE_PENALTY };
+    })
+    .sort(
+      (a, b) =>
+        a.reserved - b.reserved ||
+        Number(b.node.matchesSearch) - Number(a.node.matchesSearch) ||
+        Number(b.isHero) - Number(a.isHero) ||
+        b.varied - a.varied ||
+        a.node.item.id.localeCompare(b.node.item.id),
+    )
+    .map((entry) => entry.node);
 
-  const activePool = maxHaloItems > 0 ? haloRanked.slice(0, maxHaloItems) : haloRanked;
+  const halo = maxHaloItems > 0 ? haloRanked.slice(0, maxHaloItems) : haloRanked;
+  const attention = halo.length === candidates.length ? admission : rankPool(halo);
+  const activePool = halo.map(node => ({
+    ...node, attention: attention.get(node.item.id)!, xPosition: 0, yPosition: 0,
+  }));
+  const leadItemId = activePool.find(node => node.attention.lead)!.item.id;
 
   const salienceRankOrder = [...activePool].sort((a, b) => b.evalResult.score - a.evalResult.score);
   const rankById = new Map<string, number>();
   salienceRankOrder.forEach((node, idx) => rankById.set(node.item.id, idx + 1));
 
   const n = activePool.length;
-  let cols = n >= 9 ? 3 : Math.min(3, Math.max(1, Math.round(Math.sqrt(n))));
-  let rows = n >= 9 ? 3 : Math.min(3, Math.max(1, Math.ceil(n / cols)));
-  while (cols * rows > n && (cols > 1 || rows > 1)) {
-    if (cols >= rows && cols > 1) cols -= 1;
-    else if (rows > 1) rows -= 1;
+  // With fewer than nine cards per tile on average, let short lists share one
+  // centre tile. Explicit dimensions still need the whole 3×3 horizon strip.
+  const fixedTiles = req.tileWidth !== undefined || req.tileHeight !== undefined;
+  const cols = n < MACRO_TILES || (!fixedTiles && n < MACRO_TILES * 9) ? 1 : 3;
+  const rows = cols;
+
+  // A short result list keeps normal card sizes in a smaller world instead of stretching a few giant cards.
+  if (!fixedTiles) {
+    const fill = Math.min(3 / cols, Math.sqrt(n / (cols * rows) / (density.haloItems / MACRO_TILES)));
+    tileWidth = Math.round(tileWidth * fill);
+    tileHeight = Math.round(tileHeight * fill);
   }
 
-  const macroSortedX = [...activePool].sort((a, b) =>
-    a.xValue !== b.xValue ? a.xValue - b.xValue : a.item.id.localeCompare(b.item.id),
-  );
-
+  // Rank on the whole halo before cutting columns. Pull toward the median without changing sides.
+  for (const axis of ['x', 'y'] as const) {
+    const value = axis === 'x' ? 'xValue' : 'yValue';
+    const position = axis === 'x' ? 'xPosition' : 'yPosition';
+    activePool.sort((a, b) => a[value] - b[value] || a.item.id.localeCompare(b.item.id));
+    activePool.forEach((node, i) => {
+      const raw = n === 1 ? 0.5 : i / (n - 1);
+      const pull = 0.9 * Math.max(0, 28 - node.attention.rank) / 27;
+      node[position] = raw + (0.5 - raw) * pull;
+    });
+  }
+  const columns = layoutColumns(activePool, cols, tileWidth, tileHeight, density.areaRatio, gutter);
   const tiles: TileChunk[] = [];
   const rectsById: Record<string, LayoutRect> = {};
   const xBreakpoints: AxisBreakpoint[] = [];
@@ -164,42 +226,23 @@ export function buildMicroQuantileTreemap(
   const yRowMax: number[] = Array(rows).fill(-Infinity);
 
   for (let c = 0; c < cols; c++) {
-    const colItems = macroSortedX.slice(Math.floor((c * n) / cols), Math.floor(((c + 1) * n) / cols));
-    if (colItems.length === 0) continue;
-
-    xBreakpoints.push({
-      index: c,
-      pixelStart: c * tileWidth,
-      pixelEnd: (c + 1) * tileWidth,
-      minValue: colItems[0].xValue,
-      maxValue: colItems[colItems.length - 1].xValue,
-    });
-
-    const macroSortedY = [...colItems].sort((a, b) =>
-      b.yValue !== a.yValue ? b.yValue - a.yValue : a.item.id.localeCompare(b.item.id),
-    );
-
+    const originX = c * tileWidth;
+    const bulk = columns[c].flatMap(tile => tile.placements)
+      .filter(p => p.node.attention.rank > 27 && Number.isFinite(p.node.xValue)).map(p => p.node.xValue);
+    if (bulk.length) {
+      xBreakpoints.push({
+        index: c, pixelStart: originX, pixelEnd: originX + tileWidth,
+        minValue: Math.min(...bulk), maxValue: Math.max(...bulk),
+      });
+    }
     for (let r = 0; r < rows; r++) {
-      const tileNodes = macroSortedY.slice(
-        Math.floor((r * macroSortedY.length) / rows),
-        Math.floor(((r + 1) * macroSortedY.length) / rows),
-      );
-      if (tileNodes.length === 0) continue;
-
-      for (const tn of tileNodes) {
-        if (tn.yValue < yRowMin[r]) yRowMin[r] = tn.yValue;
-        if (tn.yValue > yRowMax[r]) yRowMax[r] = tn.yValue;
-      }
-
-      const originX = c * tileWidth;
       const originY = r * tileHeight;
-      const { placements, microCols, microRows } = layoutMacroTileMicroQuantile(
-        tileNodes,
-        originX,
-        originY,
-        tileWidth,
-        tileHeight,
-      );
+      const { placements, microCols, microRows } = columns[c][r];
+      for (const { node } of placements) {
+        if (node.attention.rank <= 27 || !Number.isFinite(node.yValue)) continue;
+        yRowMin[r] = Math.min(yRowMin[r], node.yValue);
+        yRowMax[r] = Math.max(yRowMax[r], node.yValue);
+      }
 
       const layoutRects: LayoutRect[] = placements.map((p) => {
         const rect: LayoutRect = {
@@ -220,6 +263,7 @@ export function buildMicroQuantileTreemap(
           attributions: p.node.evalResult.attributions,
           portfolioRole: p.node.evalResult.portfolioRole,
           isFeasible: p.node.evalResult.isFeasible,
+          attention: p.node.attention,
           rank: rankById.get(p.node.item.id) ?? 999,
           matchesSearch: p.node.matchesSearch,
         };
@@ -266,11 +310,12 @@ export function buildMicroQuantileTreemap(
     tileWidth,
     tileHeight,
     gutter,
-    xBreakpoints,
-    yBreakpoints,
+    xBreakpoints: n < 81 ? innerBreakpoints(activePool.map(node => node.xValue), cols * tileWidth, false) : xBreakpoints,
+    yBreakpoints: n < 81 ? innerBreakpoints(activePool.map(node => node.yValue), rows * tileHeight, true) : yBreakpoints,
     resolvedXAxis: effectiveXAxis,
     yAxis: req.yAxis,
     totalItems: activePool.length,
+    leadItemId,
     matchedCount,
     columnarEvalMs: evalOut.durationMs,
     layoutMs: Number((performance.now() - layoutT0).toFixed(3)),

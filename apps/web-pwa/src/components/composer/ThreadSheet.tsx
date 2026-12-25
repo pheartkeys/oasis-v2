@@ -1,12 +1,14 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { CornerDownRight, Hash, Lock, MessageSquareShare, ShieldCheck, X } from 'lucide-react';
 import {
   PUBLIC_CHANNELS,
   type CrdtActor,
   type DirectMessageRecord,
+  type GovernanceMessageBadge,
   type PublicChannelId,
   type RoomThreadMessage,
 } from '@oasis/shared';
+import { useReplyStore } from '../../flight/useReplyStore';
 import { useTripRegistryStore } from '../../runtime/tripRegistry';
 import { useGovernanceUiStore } from '../../state/useGovernanceUiStore';
 import { useSpatialStore } from '../../state/useSpatialStore';
@@ -17,10 +19,18 @@ import {
   ROOM_PARTICIPANTS,
   shareCardToTarget,
 } from './cardChatBridge';
+import { ANSWERED_BY } from './composerIntentRouter';
+import { ReplyArea, useReplyPlace } from './ReplyDock';
 
 export interface ThreadSheetProps {
   open?: boolean;
   onClose?: () => void;
+}
+
+/** Names the model that wrote a message. Messages Oasis wrote by itself carry no name. */
+function AnsweredBy({ badge }: { badge?: GovernanceMessageBadge }) {
+  if (badge?.mode !== ANSWERED_BY) return null;
+  return <span className="rounded-full bg-ink/[0.07] border border-line-strong px-2 py-0.5 text-[11px] text-ink">{badge.model}</span>;
 }
 
 export const ThreadSheet = React.memo(function ThreadSheet({ open, onClose }: ThreadSheetProps) {
@@ -36,6 +46,10 @@ export const ThreadSheet = React.memo(function ThreadSheet({ open, onClose }: Th
   const rt = useTripRegistryStore((s) => s.getActiveRuntime)();
   const user = useTripRegistryStore((s) => s.getActiveUser)();
 
+  const showsReply = useReplyPlace() === 'thread';
+  const replying = useReplyStore((s) => s.status !== 'idle') && showsReply;
+  const feed = useRef<HTMLDivElement>(null);
+
   const [replyingMsgId, setReplyingMsgId] = useState<string | null>(null);
   const [replyDraft, setReplyDraft] = useState('');
   const [dragHover, setDragHover] = useState(false);
@@ -45,6 +59,10 @@ export const ThreadSheet = React.memo(function ThreadSheet({ open, onClose }: Th
   void registryRevision;
 
   const isOpen = open ?? storeOpen;
+  // The newest message stays in view, also when an answer below it takes some of the room.
+  useEffect(() => {
+    if (feed.current) feed.current.scrollTop = feed.current.scrollHeight;
+  }, [isOpen, activeTarget, threadRevision, replying]);
   if (!isOpen) return null;
 
   const actor: CrdtActor = {
@@ -107,22 +125,22 @@ export const ThreadSheet = React.memo(function ThreadSheet({ open, onClose }: Th
       }}
       onDragLeave={() => setDragHover(false)}
       onDrop={handleCardDrop}
-      className={`oasis-glass fixed bottom-28 left-1/2 -translate-x-1/2 z-30 w-[min(94vw,820px)] max-h-[48vh] flex flex-col overflow-hidden rounded-2xl transition ${
-        dragHover ? 'ring-2 ring-amber-400' : ''
-      }`}
+      className={`smoke dock-center fixed bottom-(--hud-above) z-[36] w-[min(calc(100vw-var(--dock)-1rem),760px)] flex flex-col overflow-hidden rounded-3xl transition ${
+        replying ? 'max-h-[min(70vh,calc(100dvh-var(--hud-above)-var(--hud-top)-0.25rem))]' : 'max-h-[min(48vh,calc(100dvh-var(--hud-above)-var(--hud-top)-0.25rem))]'
+      } ${dragHover ? 'ring-2 ring-coral' : ''}`}
     >
       {/* Header Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/12 px-4 py-2.5 bg-black/30">
+      <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-line px-4 py-2.5 bg-surface">
         <div className="flex flex-wrap items-center gap-1.5">
           {PUBLIC_CHANNELS.map((ch) => (
             <button
               key={ch}
               type="button"
               onClick={() => setActiveTarget(ch)}
-              className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-semibold cursor-pointer ${
+              className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[12px] font-semibold cursor-pointer ${
                 !isDm && activeChannel === ch
-                  ? 'bg-amber-400 text-[#090A0F]'
-                  : 'bg-white/[0.06] text-zinc-300 hover:text-white'
+                  ? 'bg-on text-on-ink'
+                  : 'bg-sunk text-ink-soft hover:text-ink'
               }`}
             >
               <Hash className="h-3 w-3" />
@@ -130,18 +148,18 @@ export const ThreadSheet = React.memo(function ThreadSheet({ open, onClose }: Th
             </button>
           ))}
           {isDm && (
-            <span className="inline-flex items-center gap-1 rounded-full bg-sky-400/20 border border-sky-400/40 px-2.5 py-0.5 text-[11px] font-semibold text-sky-200">
+            <span className="inline-flex items-center gap-1 rounded-full bg-sky-100 border border-sky-300 px-2.5 py-0.5 text-[12px] font-semibold text-sky-800">
               <Lock className="h-3 w-3" />
-              1:1 E2E Pairwise Y.Doc · {dmParticipant?.name ?? dmRecipientId}
+              Private with {dmParticipant?.name ?? dmRecipientId}
             </span>
           )}
         </div>
 
         <div className="flex items-center gap-2">
           {pubSnap.anonymousComfortCap !== null && (
-            <span className="inline-flex items-center gap-1 rounded-full bg-emerald-400/15 border border-emerald-400/35 px-2.5 py-0.5 text-[10.5px] font-mono-tabular text-emerald-300">
+            <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 border border-emerald-300 px-2.5 py-0.5 text-[12px] font-mono-tabular text-emerald-800">
               <ShieldCheck className="h-3 w-3" />
-              Anon Cap: ${pubSnap.anonymousComfortCap}/nt
+              Someone's limit: ${pubSnap.anonymousComfortCap} a night
             </span>
           )}
           <button
@@ -151,7 +169,7 @@ export const ThreadSheet = React.memo(function ThreadSheet({ open, onClose }: Th
               setThreadSheetOpen(false);
               onClose?.();
             }}
-            className="rounded-full bg-white/10 p-1 text-zinc-300 hover:text-white cursor-pointer"
+            className="rounded-full bg-ink/[0.06] p-1 text-ink-soft hover:text-ink cursor-pointer"
           >
             <X className="h-3.5 w-3.5" />
           </button>
@@ -159,25 +177,21 @@ export const ThreadSheet = React.memo(function ThreadSheet({ open, onClose }: Th
       </div>
 
       {/* Messages Feed */}
-      <div className="flex-1 overflow-y-auto oasis-scroll p-3.5 space-y-2.5 text-[12px]">
+      <div ref={feed} className="min-h-14 grow shrink-999 overflow-y-auto oasis-scroll p-3.5 space-y-2.5 text-[13px]">
         {isDm ? (
           dmMessages.length === 0 ? (
-            <div className="rounded-xl bg-white/[0.03] border border-white/10 p-4 text-center text-zinc-400">
-              Isolated 1:1 DM with <strong>{dmParticipant?.name ?? dmRecipientId}</strong> ({rt.title}).
-              {dmRecipientId === '@oasis' && ' Whisper a dollar cap (e.g. "$420/nt max") for zero-leak Shuttle Diplomacy.'}
+            <div className="rounded-xl bg-sunk border border-line p-4 text-center text-muted">
+              Only you and <strong>{dmParticipant?.name ?? dmRecipientId}</strong> can read this.
+              {dmRecipientId === '@oasis' && ' Tell Oasis your limit, like "$420 a night max". The group sees the limit but never whose it is.'}
             </div>
           ) : (
             dmMessages.map((dm) => (
-              <div key={dm.id} className="rounded-xl bg-black/45 border border-white/10 p-3 space-y-1.5">
+              <div key={dm.id} className="rounded-xl bg-surface border border-line p-3 space-y-1.5">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="font-semibold text-sky-200 text-[11.5px]">{dm.authorName ?? dm.senderId}</span>
-                  {dm.governanceBadge && (
-                    <span className="rounded-full bg-amber-400/15 border border-amber-400/35 px-2 py-0.5 text-[10px] font-mono-tabular text-amber-200">
-                      {dm.governanceBadge.tier} · {dm.governanceBadge.model} · {dm.governanceBadge.mode}
-                    </span>
-                  )}
+                  <span className="font-semibold text-sky-800 text-[13px]">{dm.authorName ?? dm.senderId}</span>
+                  <AnsweredBy badge={dm.governanceBadge} />
                 </div>
-                <p className="text-zinc-200 leading-relaxed">{dm.body}</p>
+                <p className="whitespace-pre-line text-ink leading-relaxed">{dm.body}</p>
                 {dm.cardTokens && dm.cardTokens.length > 0 && (
                   <div className="flex flex-wrap gap-1.5 pt-1">
                     {dm.cardTokens.map((tok) => (
@@ -189,35 +203,31 @@ export const ThreadSheet = React.memo(function ThreadSheet({ open, onClose }: Th
             ))
           )
         ) : channelMessages.length === 0 ? (
-          <div className="rounded-xl bg-white/[0.03] border border-white/10 p-4 text-center text-zinc-400">
-            No messages in <strong>{activeChannel}</strong> for <em>{rt.title}</em> yet. Drag any mosaic card here or message below.
+          <div className="rounded-xl bg-sunk border border-line p-4 text-center text-muted">
+            No messages in <strong>{activeChannel}</strong> for <em>{rt.title}</em> yet. Drag a card here or write below.
           </div>
         ) : (
           channelMessages.map((msg) => (
-            <div key={msg.id} className="rounded-xl bg-black/45 border border-white/10 p-3 space-y-1.5">
+            <div key={msg.id} className="rounded-xl bg-surface border border-line p-3 space-y-1.5">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-1.5">
                   <span
-                    className={`font-semibold text-[11.5px] ${
-                      msg.authorKind === 'bot' ? 'text-amber-300' : 'text-white'
+                    className={`font-semibold text-[13px] ${
+                      msg.authorKind === 'bot' ? 'text-ink' : 'text-ink'
                     }`}
                   >
                     {msg.authorName}
                   </span>
                   {msg.bridgedItemId && (
-                    <span className="inline-flex items-center gap-1 rounded-full bg-violet-400/15 border border-violet-400/35 px-2 py-0.5 text-[10px] text-violet-200">
+                    <span className="inline-flex items-center gap-1 rounded-full bg-violet-100 border border-violet-300 px-2 py-0.5 text-[11px] text-violet-800">
                       <MessageSquareShare className="h-2.5 w-2.5" /> Card Comment Bridge
                     </span>
                   )}
                 </div>
-                {msg.governanceBadge && (
-                  <span className="rounded-full bg-amber-400/15 border border-amber-400/35 px-2 py-0.5 text-[10px] font-mono-tabular text-amber-200">
-                    {msg.governanceBadge.tier} · {msg.governanceBadge.model} · {msg.governanceBadge.mode}
-                  </span>
-                )}
+                <AnsweredBy badge={msg.governanceBadge} />
               </div>
 
-              <p className="text-zinc-200 leading-relaxed">{msg.body}</p>
+              <p className="whitespace-pre-line text-ink leading-relaxed">{msg.body}</p>
 
               {msg.cardTokens && msg.cardTokens.length > 0 && (
                 <div className="flex flex-wrap gap-1.5 pt-1">
@@ -238,22 +248,22 @@ export const ThreadSheet = React.memo(function ThreadSheet({ open, onClose }: Th
                         onKeyDown={(e) => {
                           if (e.key === 'Enter') handleReplySubmit(msg);
                         }}
-                        placeholder="Reply syncs back onto card..."
-                        className="flex-1 rounded-lg bg-[#12141C] border border-white/15 px-2.5 py-1 text-[11px] text-white outline-none"
+                        placeholder="Reply about this card"
+                        className="flex-1 rounded-lg bg-surface border border-line-strong px-2.5 py-1 text-[12px] text-ink outline-none"
                       />
                       <button
                         type="button"
                         onClick={() => handleReplySubmit(msg)}
-                        className="oasis-amber-btn rounded-lg px-2.5 py-1 text-[11px] cursor-pointer"
+                        className="btn-primary rounded-full px-2.5 py-1 text-[12px] cursor-pointer"
                       >
-                        Sync Reply
+                        Reply
                       </button>
                     </div>
                   ) : (
                     <button
                       type="button"
                       onClick={() => setReplyingMsgId(msg.id)}
-                      className="inline-flex items-center gap-1 text-[10.5px] text-amber-300 hover:text-amber-200 cursor-pointer"
+                      className="inline-flex items-center gap-1 text-[12px] text-ink hover:text-ink cursor-pointer"
                     >
                       <CornerDownRight className="h-3 w-3" /> Reply &amp; Sync to Card
                     </button>
@@ -264,6 +274,12 @@ export const ThreadSheet = React.memo(function ThreadSheet({ open, onClose }: Th
           ))
         )}
       </div>
+      {showsReply && (
+        // Shares the sheet with the messages: on a short screen each part scrolls.
+        <div className="oasis-scroll @container relative min-h-0 overflow-y-auto px-3">
+          <ReplyArea showSuggested className="mb-2 rounded-xl border border-line bg-surface py-1.5 pl-3 pr-1.5" />
+        </div>
+      )}
     </section>
   );
 });

@@ -97,9 +97,9 @@ export const ExportTripModal = React.memo(function ExportTripModal() {
     try {
       await navigator.clipboard?.writeText(webSnapshot.shareUri);
       setCopiedUri(true);
-      setToast('Copied oasis://snapshot URI to clipboard');
+      setToast('Trip link copied');
       setTimeout(() => setCopiedUri(false), 2000);
-    } catch { setToast('Clipboard unavailable — use Download .json'); }
+    } catch { setToast('Could not copy. Download the file instead'); }
   };
 
   const handleExportEncrypted = async () => {
@@ -122,76 +122,76 @@ export const ExportTripModal = React.memo(function ExportTripModal() {
 
   return (
     <div role="dialog" aria-modal="true" aria-label="Outbound Trip Artifact Exporter" data-testid="export-trip-modal"
-      onClick={() => setExportModalOpen(false)} className="fixed inset-0 z-50 flex items-center justify-center bg-[#090A0F]/80 backdrop-blur-xl p-4"
+      onClick={() => setExportModalOpen(false)} className="fixed inset-0 z-50 flex items-center justify-center bg-ink/35 backdrop-blur-sm p-4"
     >
       <div data-scroll-isolated="true" onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-[880px] max-h-[86vh] flex flex-col overflow-hidden rounded-[22px] bg-[#12141C]/90 backdrop-blur-2xl border border-white/12 shadow-[0_24px_64px_rgba(0,0,0,0.75)] text-[12px] text-white"
+        className="w-full max-w-[880px] max-h-[86vh] flex flex-col overflow-hidden rounded-3xl smoke text-[13px] text-ink"
       >
-        <div className="flex items-center justify-between border-b border-white/12 px-5 py-3.5">
-          <span className="font-semibold text-[13.5px] flex items-center gap-2"><Share2 className="h-4 w-4 text-amber-400" /> Outbound Artifact Publishers · {rt.title}</span>
-          <button type="button" aria-label="Close export modal" onClick={() => setExportModalOpen(false)} className="rounded-full bg-white/10 p-1.5 text-zinc-300 hover:text-white cursor-pointer"><X className="h-4 w-4" /></button>
+        <div className="flex items-center justify-between border-b border-line px-5 py-3.5">
+          <span className="font-semibold text-[14px] flex items-center gap-2"><Share2 className="h-4 w-4 text-ink-soft" /> Outbound Artifact Publishers · {rt.title}</span>
+          <button type="button" aria-label="Close export modal" onClick={() => setExportModalOpen(false)} className="rounded-full bg-ink/[0.06] p-1.5 text-ink-soft hover:text-ink cursor-pointer"><X className="h-4 w-4" /></button>
         </div>
 
         <div className="flex-1 overflow-y-auto oasis-scroll p-5 grid grid-cols-1 md:grid-cols-2 gap-4">
-          <section className="rounded-2xl bg-black/45 border border-white/12 p-4 flex flex-col justify-between gap-3">
+          <section className="rounded-2xl bg-surface border border-line p-4 flex flex-col justify-between gap-3">
             <div className="space-y-2">
               <div className="flex items-center justify-between">
-                <span className="font-semibold flex items-center gap-1.5"><Calendar className="h-4 w-4 text-amber-400" /> 1. RFC-5545 .ics Calendar Feed</span>
-                <span className="rounded-full bg-white/10 px-2 py-0.5 font-mono-tabular text-[10.5px] text-amber-200">{icsEvents.length} VEVENTs</span>
+                <span className="font-semibold flex items-center gap-1.5"><Calendar className="h-4 w-4 text-ink-soft" /> 1. RFC-5545 .ics Calendar Feed</span>
+                <span className="rounded-full bg-ink/[0.06] px-2 py-0.5 font-mono-tabular text-[12px] text-ink">{icsEvents.length} VEVENTs</span>
               </div>
-              <pre className="rounded-xl bg-[#090A0F] border border-white/10 p-2.5 text-[10px] font-mono-tabular text-zinc-300 max-h-28 overflow-auto whitespace-pre-wrap">{icsContent.slice(0, 420)}</pre>
+              <pre className="rounded-xl bg-surface border border-line p-2.5 text-[11px] font-mono-tabular text-ink-soft max-h-28 overflow-auto whitespace-pre-wrap">{icsContent.slice(0, 420)}</pre>
             </div>
             <button type="button" onClick={() => void handleSave(`${slug}.ics`, icsContent, 'text/calendar;charset=utf-8')}
-              className="inline-flex items-center justify-center gap-1.5 rounded-full bg-[#F59E0B] hover:bg-amber-400 text-[#090A0F] font-semibold px-3.5 py-1.5 text-[11.5px] cursor-pointer"
+              className="btn-glass inline-flex items-center justify-center gap-1.5 rounded-full px-3.5 py-1.5 text-[13px] cursor-pointer"
             ><Download className="h-3.5 w-3.5" /> Download .ics</button>
           </section>
 
-          <section className="rounded-2xl bg-black/45 border border-white/12 p-4 flex flex-col justify-between gap-3">
+          <section className="rounded-2xl bg-surface border border-line p-4 flex flex-col justify-between gap-3">
             <div className="space-y-2">
               <div className="flex items-center justify-between">
-                <span className="font-semibold flex items-center gap-1.5"><FileText className="h-4 w-4 text-amber-400" /> 2. Printable Offline HTML/PDF Brief</span>
-                <span className="rounded-full bg-emerald-500/15 border border-emerald-400/35 px-2 py-0.5 text-[10px] font-semibold text-emerald-200">FrontstageSafe</span>
+                <span className="font-semibold flex items-center gap-1.5"><FileText className="h-4 w-4 text-ink-soft" /> 2. Printable Offline HTML/PDF Brief</span>
+                <span className="rounded-full bg-emerald-100 border border-emerald-300 px-2 py-0.5 text-[11px] font-semibold text-emerald-800">FrontstageSafe</span>
               </div>
-              <p className="text-[11px] text-zinc-300">Inline deterministic QR passes, PNRs, local taxi cards, emergency contacts{allergyCardText ? ', and 5-lang allergy card' : ''}. Advisor backstage stripped.</p>
+              <p className="text-[12px] text-ink-soft">Inline deterministic QR passes, PNRs, local taxi cards, emergency contacts{allergyCardText ? ', and 5-lang allergy card' : ''}. Advisor backstage stripped.</p>
             </div>
             <div className="flex items-center gap-2">
-              <button type="button" onClick={handleOpenPreview} className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-full bg-white/10 hover:bg-white/15 border border-white/15 px-3 py-1.5 text-[11px] font-semibold cursor-pointer"><ExternalLink className="h-3.5 w-3.5" /> Open Brief</button>
-              <button type="button" onClick={() => void handleSave(`${slug}-brief.html`, printableHtml, 'text/html;charset=utf-8')} className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-full bg-[#F59E0B] hover:bg-amber-400 text-[#090A0F] font-semibold px-3 py-1.5 text-[11px] cursor-pointer"><Download className="h-3.5 w-3.5" /> Download .html</button>
+              <button type="button" onClick={handleOpenPreview} className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-full bg-ink/[0.06] hover:bg-ink/10 border border-line-strong px-3 py-1.5 text-[12px] font-semibold cursor-pointer"><ExternalLink className="h-3.5 w-3.5" /> Open Brief</button>
+              <button type="button" onClick={() => void handleSave(`${slug}-brief.html`, printableHtml, 'text/html;charset=utf-8')} className="btn-glass flex-1 inline-flex items-center justify-center gap-1.5 rounded-full px-3 py-1.5 text-[12px] cursor-pointer"><Download className="h-3.5 w-3.5" /> Download .html</button>
             </div>
           </section>
 
-          <section className="rounded-2xl bg-black/45 border border-white/12 p-4 flex flex-col justify-between gap-3">
+          <section className="rounded-2xl bg-surface border border-line p-4 flex flex-col justify-between gap-3">
             <div className="space-y-2">
               <div className="flex items-center justify-between">
-                <span className="font-semibold flex items-center gap-1.5"><Share2 className="h-4 w-4 text-amber-400" /> 3. Zero-Install Web Share Snapshot</span>
-                <span className="rounded-full bg-emerald-500/15 border border-emerald-400/35 px-2 py-0.5 text-[10px] font-semibold text-emerald-200">FrontstageSafe</span>
+                <span className="font-semibold flex items-center gap-1.5"><Share2 className="h-4 w-4 text-ink-soft" /> 3. Zero-Install Web Share Snapshot</span>
+                <span className="rounded-full bg-emerald-100 border border-emerald-300 px-2 py-0.5 text-[11px] font-semibold text-emerald-800">FrontstageSafe</span>
               </div>
-              <div className="rounded-xl bg-[#090A0F] border border-white/10 p-2.5 text-[10px] font-mono-tabular text-sky-200 break-all max-h-24 overflow-auto">{webSnapshot.shareUri.slice(0, 220)}…</div>
+              <div className="rounded-xl bg-surface border border-line p-2.5 text-[11px] font-mono-tabular text-sky-800 break-all max-h-24 overflow-auto">{webSnapshot.shareUri.slice(0, 220)}…</div>
             </div>
             <div className="flex items-center gap-2">
-              <button type="button" onClick={() => void handleCopyUri()} className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-full bg-white/10 hover:bg-white/15 border border-white/15 px-3 py-1.5 text-[11px] font-semibold cursor-pointer"><Copy className="h-3.5 w-3.5" /> {copiedUri ? 'Copied URI!' : 'Copy URI'}</button>
-              <button type="button" onClick={() => void handleSave(`${slug}-snapshot.json`, JSON.stringify(webSnapshot.snapshot, null, 2), 'application/json')} className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-full bg-[#F59E0B] hover:bg-amber-400 text-[#090A0F] font-semibold px-3 py-1.5 text-[11px] cursor-pointer"><Download className="h-3.5 w-3.5" /> Download .json</button>
+              <button type="button" onClick={() => void handleCopyUri()} className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-full bg-ink/[0.06] hover:bg-ink/10 border border-line-strong px-3 py-1.5 text-[12px] font-semibold cursor-pointer"><Copy className="h-3.5 w-3.5" /> {copiedUri ? 'Copied URI!' : 'Copy URI'}</button>
+              <button type="button" onClick={() => void handleSave(`${slug}-snapshot.json`, JSON.stringify(webSnapshot.snapshot, null, 2), 'application/json')} className="btn-glass flex-1 inline-flex items-center justify-center gap-1.5 rounded-full px-3 py-1.5 text-[12px] cursor-pointer"><Download className="h-3.5 w-3.5" /> Download .json</button>
             </div>
           </section>
 
-          <section className="rounded-2xl bg-black/45 border border-white/12 p-4 flex flex-col justify-between gap-3">
+          <section className="rounded-2xl bg-surface border border-line p-4 flex flex-col justify-between gap-3">
             <div className="space-y-2">
               <div className="flex items-center justify-between">
-                <span className="font-semibold flex items-center gap-1.5"><Lock className="h-4 w-4 text-amber-400" /> 4. Encrypted .oasis Archive</span>
-                <span className="rounded-full bg-amber-400/15 border border-amber-400/35 px-2 py-0.5 text-[9.5px] font-mono-tabular text-amber-200">PBKDF2-AES-256-GCM</span>
+                <span className="font-semibold flex items-center gap-1.5"><Lock className="h-4 w-4 text-ink-soft" /> 4. Encrypted .oasis Archive</span>
+                <span className="rounded-full bg-ink/[0.07] border border-line-strong px-2 py-0.5 text-[11px] font-mono-tabular text-ink">PBKDF2-AES-256-GCM</span>
               </div>
-              <label className="flex flex-col gap-1"><span className="text-[10.5px] text-zinc-400">Archive Passphrase</span>
-                <input type="password" value={passphrase} onChange={(e) => setPassphrase(e.target.value)} className="bg-[#090A0F] rounded-xl px-2.5 py-1.5 border border-white/12 font-mono-tabular text-white" />
+              <label className="flex flex-col gap-1"><span className="text-[12px] text-muted">Archive Passphrase</span>
+                <input type="password" value={passphrase} onChange={(e) => setPassphrase(e.target.value)} className="bg-surface rounded-xl px-2.5 py-1.5 border border-line font-mono-tabular text-ink" />
               </label>
               {restoreStatus && (
-                <div className={`rounded-xl px-2.5 py-1.5 text-[10.5px] flex items-center gap-1.5 border ${restoreStatus.ok ? 'bg-emerald-500/15 border-emerald-400/40 text-emerald-200' : 'bg-rose-500/15 border-rose-400/40 text-rose-200'}`}>
+                <div className={`rounded-xl px-2.5 py-1.5 text-[12px] flex items-center gap-1.5 border ${restoreStatus.ok ? 'bg-emerald-100 border-emerald-300 text-emerald-800' : 'bg-rose-100 border-rose-300 text-rose-800'}`}>
                   {restoreStatus.ok ? <CheckCircle2 className="h-3.5 w-3.5 shrink-0" /> : <ShieldCheck className="h-3.5 w-3.5 shrink-0" />}<span>{restoreStatus.detail}</span>
                 </div>
               )}
             </div>
             <div className="flex items-center gap-2">
-              <button type="button" onClick={() => void handleExportEncrypted()} className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-full bg-[#F59E0B] hover:bg-amber-400 text-[#090A0F] font-semibold px-3 py-1.5 text-[11px] cursor-pointer"><Download className="h-3.5 w-3.5" /> Export Encrypted .oasis</button>
-              <button type="button" onClick={() => void handleVerifyRoundTrip()} className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-full bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/40 text-emerald-200 font-semibold px-3 py-1.5 text-[11px] cursor-pointer"><ShieldCheck className="h-3.5 w-3.5" /> Verify Round-Trip Restore</button>
+              <button type="button" onClick={() => void handleExportEncrypted()} className="btn-glass flex-1 inline-flex items-center justify-center gap-1.5 rounded-full px-3 py-1.5 text-[12px] cursor-pointer"><Download className="h-3.5 w-3.5" /> Export Encrypted .oasis</button>
+              <button type="button" onClick={() => void handleVerifyRoundTrip()} className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-full bg-emerald-100 hover:bg-emerald-200 border border-emerald-300 text-emerald-800 font-semibold px-3 py-1.5 text-[12px] cursor-pointer"><ShieldCheck className="h-3.5 w-3.5" /> Verify Round-Trip Restore</button>
             </div>
           </section>
         </div>

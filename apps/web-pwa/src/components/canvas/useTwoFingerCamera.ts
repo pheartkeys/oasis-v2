@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { commandBus, type CameraState } from '@oasis/shared';
+import { clampCameraToWorld } from './cameraHelpers';
 import { cancelActiveFlipAnimations } from './flipAnimator';
 import { MIN_CAMERA_SCALE, type CameraPhysicsHandle } from './useCameraPhysics';
 import type { ZoomDetentActions } from './useZoomDetent';
@@ -164,11 +165,11 @@ export function useTwoFingerCamera(
           return;
         }
         const cur = physics.cameraRef.current;
-        const next: CameraState = {
+        const next = clampCameraToWorld({
           x: cur.x + wheelVelRef.current.vx,
           y: cur.y + wheelVelRef.current.vy,
           scale: cur.scale,
-        };
+        });
         physics.cameraRef.current = next;
         physics.applyGpuTransform(next);
         physics.scheduleStoreSync();
@@ -201,12 +202,13 @@ export function useTwoFingerCamera(
       }
 
       // Two-finger trackpad X/Y pan with smooth inertia assist
-      const { camera: nextCam, vx, vy } = computeTrackpadWheelPan(
+      const { camera: panned, vx, vy } = computeTrackpadWheelPan(
         physics.cameraRef.current,
         e.deltaX,
         e.deltaY,
         e.deltaMode,
       );
+      const nextCam = clampCameraToWorld(panned);
       physics.cameraRef.current = nextCam;
       physics.applyGpuTransform(nextCam);
       physics.scheduleStoreSync();
@@ -285,8 +287,8 @@ export function useTwoFingerCamera(
           detentActions.applyZoomDeltaAtCursor(res.syntheticDeltaY, res.midPoint.x, res.midPoint.y);
           return;
         }
-        physics.cameraRef.current = res.camera;
-        physics.applyGpuTransform(res.camera);
+        physics.cameraRef.current = clampCameraToWorld(res.camera);
+        physics.applyGpuTransform(physics.cameraRef.current);
         physics.scheduleStoreSync();
         physics.scheduleCommittedScaleSettle(false);
       } else {

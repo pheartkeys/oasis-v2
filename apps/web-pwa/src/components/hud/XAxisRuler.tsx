@@ -1,4 +1,5 @@
 import React, { useMemo } from 'react';
+import { ArrowRight } from 'lucide-react';
 import { AXIS_META, type AxisKey } from '@oasis/shared';
 import { useSpatialStore } from '../../state/useSpatialStore';
 import {
@@ -7,11 +8,9 @@ import {
   resolveEffectiveXAxis,
   UNIFIED_AXIS_GROUPS,
 } from './axisRulerMath';
+import { AXIS_CHIP, AXIS_SELECT, TICK_CHIP } from './YAxisRuler';
 
-/**
- * Bottom-Edge Horizontal X-Axis Ruler matching V1 `SpatialHud.tsx` (lines 1925–1973)
- * with unified V1 + V2 axis options, Effective Cost toggle, and live viewport ticks.
- */
+/** Bottom edge of the chart: what left-to-right means, with the value under each point. */
 export const XAxisRuler = React.memo(function XAxisRuler() {
   const xBreakpoints = useSpatialStore((s) => s.layout.xBreakpoints);
   const layoutXAxis = useSpatialStore((s) => s.layout.resolvedXAxis);
@@ -37,61 +36,53 @@ export const XAxisRuler = React.memo(function XAxisRuler() {
   return (
     <div
       data-testid="x-axis-ruler"
-      className="pointer-events-none fixed inset-x-0 bottom-0 z-[25] flex items-center justify-between bg-gradient-to-t from-black/85 via-black/45 to-transparent px-4 pb-1.5 pt-4"
+      className="on-photo pointer-events-none fixed inset-x-0 bottom-0 z-[26] flex h-12 items-end gap-1.5 bg-linear-to-t from-black/45 to-transparent px-2 pb-1 pointer-coarse:pb-2.5"
     >
-      <div className="pointer-events-auto flex items-center gap-1.5">
-        <div className="oasis-glass-subtle flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[10px]">
-          <span className="uppercase tracking-wider text-zinc-400">X →</span>
-          <select
-            data-testid="x-axis-ruler-select"
-            aria-label="Select X axis attribute"
-            value={resolvedX}
-            onChange={(e) => applyUnifiedAxisSelection({ xAxis: e.target.value as AxisKey })}
-            className="max-w-[164px] bg-transparent text-[11px] font-semibold text-amber-300 focus:outline-none cursor-pointer"
-          >
-            {UNIFIED_AXIS_GROUPS.map((group) => (
-              <optgroup key={group.id} label={group.label} className="bg-zinc-900 text-zinc-400">
-                {group.keys.map((k) => (
-                  <option key={k} value={k} className="bg-zinc-900 text-zinc-100">
-                    {AXIS_META[k].label}
-                  </option>
-                ))}
-              </optgroup>
-            ))}
-          </select>
-        </div>
-
-        <button
-          type="button"
-          data-testid="x-axis-effective-cost-toggle"
-          onClick={() => applyUnifiedAxisSelection({ effectiveCostMode: !effectiveCostMode })}
-          title="Net effective cost factoring loyalty points, resort credits, and elite perks"
-          className={`rounded-full px-2.5 py-1 text-[10.5px] font-medium border transition cursor-pointer whitespace-nowrap ${
-            effectiveCostMode
-              ? 'bg-emerald-500/20 border-emerald-400/60 text-emerald-200'
-              : 'oasis-glass-subtle text-zinc-400 hover:text-zinc-200'
-          }`}
+      <label className={`${AXIS_CHIP} rounded-full`}>
+        <ArrowRight className="h-3 w-3 shrink-0 text-muted" />
+        <span aria-hidden="true" className="max-w-[150px] truncate">{AXIS_META[resolvedX].label}</span>
+        <select
+          data-testid="x-axis-ruler-select"
+          aria-label="Left to right: what the cards are sorted by"
+          title="Cards further right have more of this"
+          value={resolvedX}
+          onChange={(e) => applyUnifiedAxisSelection({ xAxis: e.target.value as AxisKey })}
+          className={`${AXIS_SELECT} pointer-coarse:-inset-y-3`}
         >
-          {effectiveCostMode ? 'Effective Cost: ON' : 'Effective Cost'}
-        </button>
-      </div>
+          {UNIFIED_AXIS_GROUPS.map((group) => (
+            <optgroup key={group.id} label={group.label}>
+              {group.keys.map((k) => (
+                <option key={k} value={k}>{AXIS_META[k].label}</option>
+              ))}
+            </optgroup>
+          ))}
+        </select>
+      </label>
 
-      <div
-        data-testid="x-axis-ticks"
-        className="hidden md:flex items-center gap-6 lg:gap-8 font-mono-tabular text-[10px] text-zinc-300"
+      <button
+        type="button"
+        data-testid="x-axis-effective-cost-toggle"
+        aria-pressed={effectiveCostMode}
+        onClick={() => applyUnifiedAxisSelection({ effectiveCostMode: !effectiveCostMode })}
+        title="What you pay after points, credits and perks"
+        className={`tap pointer-events-auto h-5 whitespace-nowrap rounded-full border px-2 text-[11px] font-semibold cursor-pointer ${
+          effectiveCostMode ? 'border-transparent bg-on text-on-ink' : 'border-line bg-chip text-ink hover:border-line-strong'
+        }`}
       >
+        {effectiveCostMode ? 'Effective Cost: ON' : 'Effective Cost'}
+      </button>
+
+      <div data-testid="x-axis-ticks" className="hidden lg:block">
         {ticks.map((tick) => (
           <span
             key={`x-tick-${tick.index}`}
-            className="rounded bg-black/65 px-1.5 py-0.5 border border-white/10 backdrop-blur-md"
+            style={{ left: `${tick.fraction * viewportWidth}px` }}
+            className="absolute bottom-0 flex -translate-x-1/2 flex-col items-center gap-px"
           >
-            {tick.label}
+            <span className={TICK_CHIP}>{tick.label}</span>
+            <i className="h-1.5 w-px bg-white/70" />
           </span>
         ))}
-      </div>
-
-      <div className="hidden 2xl:block text-[10px] text-zinc-400 font-mono-tabular">
-        Drag/Scroll Pan · Pinch Zoom · Esc Step Out
       </div>
     </div>
   );

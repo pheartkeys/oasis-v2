@@ -1,4 +1,5 @@
 import { expect, type Page } from '@playwright/test';
+import { openTools } from './e2ePanel';
 
 /**
  * Layer 11 Playwright E2E checks called from `oasis-flows.spec.ts`:
@@ -70,7 +71,7 @@ export async function runLayer11LandingAndOnboardingE2e(page: Page): Promise<voi
   await expect(page.getByTestId('sponsored-card-badge')).toHaveCount(0);
 
   // 5. Onboarding Wizard Steps 1–4 -> Interactive Gesture Tour -> finish cleanly
-  await page.getByRole('button', { name: 'Intel' }).click();
+  await openTools(page);
   await page.getByTestId('intel-onboarding-tour-btn').click();
   const nextBtn = page.getByRole('button', { name: /Next|Continue/i }).first();
   for (let step = 1; step < 4 && !(await page.getByTestId('wizard-launch-tour-btn').isVisible()); step += 1) {

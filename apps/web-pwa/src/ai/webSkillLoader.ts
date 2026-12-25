@@ -3,6 +3,7 @@ import type { SkillFileLoader } from '@oasis/shared';
 import skillRootMd from '../../../../skills/oasis-trip-orchestrator/SKILL.md?raw';
 import archetypeFramingMd from '../../../../skills/oasis-trip-orchestrator/archetypes/archetype-framing.md?raw';
 import botPersonasMd from '../../../../skills/oasis-trip-orchestrator/bots/bot-personas.md?raw';
+import freefallFlightMd from '../../../../skills/oasis-trip-orchestrator/kernels/freefall-flight.md?raw';
 import tierXKernelMd from '../../../../skills/oasis-trip-orchestrator/kernels/tier-x-untrusted-extractor.md?raw';
 import tierYKernelMd from '../../../../skills/oasis-trip-orchestrator/kernels/tier-y-spatial-steer.md?raw';
 import tierZKernelMd from '../../../../skills/oasis-trip-orchestrator/kernels/tier-z-orchestrator.md?raw';
@@ -30,6 +31,7 @@ const RAW_SKILL_BUNDLE: Readonly<Record<string, string>> = {
   'SKILL.md': skillRootMd,
   'archetypes/archetype-framing.md': archetypeFramingMd,
   'bots/bot-personas.md': botPersonasMd,
+  'kernels/freefall-flight.md': freefallFlightMd,
   'kernels/tier-x-untrusted-extractor.md': tierXKernelMd,
   'kernels/tier-y-spatial-steer.md': tierYKernelMd,
   'kernels/tier-z-orchestrator.md': tierZKernelMd,

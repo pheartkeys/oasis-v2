@@ -11,7 +11,7 @@ const APP_BINARY = path.join(ROOT_DIR, 'release/mac-arm64/Oasis.app/Contents/Mac
 
 describe('Day-1 macOS Oasis.app Packaging & 5s Smoke Boot (cwd: /tmp)', () => {
   it(
-    'packs Oasis.app and boots cleanly from /tmp with node:sqlite migrations, 25 extraResources skills, and 0 renderer errors',
+    'packs Oasis.app and boots cleanly from /tmp with node:sqlite migrations, 26 extraResources skills, and 0 renderer errors',
     async () => {
       if (process.platform !== 'darwin') {
         return;
@@ -68,7 +68,7 @@ describe('Day-1 macOS Oasis.app Packaging & 5s Smoke Boot (cwd: /tmp)', () => {
         expect(stdout).toContain(`user_version=${LATEST_SQLITE_SCHEMA_VERSION}`);
         expect(stdout).toContain('journal_mode=wal');
         expect(stdout).toContain('[OASIS_SMOKE] skills_root=');
-        expect(stdout).toContain('exists=true files=25');
+        expect(stdout).toContain('exists=true files=26');
         expect(stdout).toContain('[OASIS_SMOKE] did-finish-load');
 
         expect(stderr).not.toContain('Dynamic require');

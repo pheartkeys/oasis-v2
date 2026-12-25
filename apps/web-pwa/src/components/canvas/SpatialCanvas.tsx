@@ -18,8 +18,8 @@ import { useSpatialStore } from '../../state/useSpatialStore';
 import { OASIS_TOKEN_MIME, pullTokenToSpatialGrid } from '../composer/cardChatBridge';
 import { CardLod01Compact } from '../cards/CardLod01Compact';
 import { CardLod2Knapsack } from '../cards/CardLod2Knapsack';
+import { cardTint } from '../cards/cardLabels';
 import { MissionControlMosaic } from '../consoles/advisor/MissionControlMosaic';
-import { AxisRulers } from '../hud/AxisRulers';
 import { CollaboratorLayer } from '../hud/CollaboratorLayer';
 import { OnTripVectorMap } from '../modes/OnTripVectorMap';
 import { A11yMirror } from './A11yMirror';
@@ -194,13 +194,8 @@ export function SpatialCanvas({ physics, worldRef }: SpatialCanvasProps) {
           if (parsed.itemId) pullTokenToSpatialGrid(parsed.itemId);
         } catch { /* Ignore invalid token drop */ }
       }}
-      className="relative h-full w-full overflow-hidden bg-[#090A0F] select-none touch-none cursor-grab active:cursor-grabbing"
+      className="relative h-full w-full overflow-hidden bg-ground select-none touch-none cursor-grab active:cursor-grabbing"
     >
-      <div
-        className="pointer-events-none absolute inset-0 opacity-60"
-        style={{ background: 'radial-gradient(circle at 50% 35%, rgba(245,158,11,0.06) 0%, rgba(9,10,15,0) 58%)' }}
-      />
-
       <div
         ref={worldRef}
         data-testid="spatial-world"
@@ -237,6 +232,7 @@ export function SpatialCanvas({ physics, worldRef }: SpatialCanvasProps) {
               onMouseLeave={() => useLayer4Store.getState().setHoveredCardId(null)}
               {...cardGestures.getCardHandlers(item)}
               style={{
+                ...cardTint(item.vertical),
                 position: 'absolute',
                 left: `${leftPx.toFixed(1)}px`,
                 top: `${topPx.toFixed(1)}px`,
@@ -246,14 +242,14 @@ export function SpatialCanvas({ physics, worldRef }: SpatialCanvasProps) {
                 transform: isArmed ? 'scale(1.03)' : undefined,
                 zIndex: isArmed ? 25 : undefined,
               }}
-              className={`group overflow-hidden rounded-[14px] bg-[#12141C]/80 transition-[border-color,opacity,box-shadow,transform] duration-150 hover:border-amber-400/55 cursor-pointer ${
+              className={`group overflow-hidden rounded-2xl bg-night transition-[border-color,opacity,box-shadow,transform] duration-150 hover:border-ink/50 cursor-pointer ${
                 isArmed
-                  ? 'border-2 border-amber-400 shadow-[0_0_32px_rgba(245,158,11,0.55)]'
+                  ? 'border-2 border-ink/50 shadow-glow'
                   : isGuided
-                    ? 'border-2 border-amber-400 shadow-[0_0_28px_rgba(245,158,11,0.42)]'
+                    ? 'border-2 border-ink/50 shadow-glow'
                     : isShortlisted
-                      ? 'border border-amber-400/55 shadow-[0_12px_32px_rgba(245,158,11,0.18)]'
-                      : 'border border-white/12 shadow-[0_12px_32px_rgba(0,0,0,0.48)]'
+                      ? 'border border-ink/50 shadow-lift'
+                      : 'border border-[color-mix(in_srgb,var(--tint-edge)_70%,transparent)] shadow-lift'
               }`}
             >
               {cardStage === 'LOD 0' || cardStage === 'LOD 1' ? (
@@ -261,6 +257,8 @@ export function SpatialCanvas({ physics, worldRef }: SpatialCanvasProps) {
                   item={item}
                   rect={rect}
                   showLod1={cardStage === 'LOD 1'}
+                  widthPx={widthPx}
+                  heightPx={heightPx}
                   viewMode={viewMode}
                   effectiveCostMode={effectiveCostMode}
                   isPinned={pinnedIds.has(item.id)}
@@ -268,6 +266,7 @@ export function SpatialCanvas({ physics, worldRef }: SpatialCanvasProps) {
                   isInCompareTray={compareTraySet.has(item.id)}
                   onToggleCompare={toggleCompareTrayItem}
                   onEliminate={handleEliminateWithFlip}
+                  onQuickPin={pinTripSegment}
                 />
               ) : (
                 <CardLod2Knapsack
@@ -288,7 +287,7 @@ export function SpatialCanvas({ physics, worldRef }: SpatialCanvasProps) {
                   onToggleCompare={toggleCompareTrayItem}
                   onEliminate={handleEliminateWithFlip}
                   onNudgeSalience={handleNudgeWithFlip}
-                  onQuickPin={(it) => pinTripSegment(it)}
+                  onQuickPin={pinTripSegment}
                 />
               )}
             </div>
@@ -297,7 +296,6 @@ export function SpatialCanvas({ physics, worldRef }: SpatialCanvasProps) {
       </div>
 
       <ViewportEdgeVignette />
-      <AxisRulers />
       <CollaboratorLayer onTeleportToPeer={(cam) => physics.glideTo(cam, 260)} />
       <CanvasOverlays />
       <CardGestureCompass gesture={cardGestures.gestureUi} />

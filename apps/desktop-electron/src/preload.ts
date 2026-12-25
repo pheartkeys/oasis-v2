@@ -1,4 +1,5 @@
 import { contextBridge, ipcRenderer } from 'electron';
+import type { SubscriptionsBridge } from '@oasis/shared';
 import type {
   CustomPartnerCartridgeRow,
   SponsoredListingRow,
@@ -10,6 +11,7 @@ import type {
 } from './marketplace/marketplaceIpcHandlers';
 import type { ConsentAuditRow, OnboardingStateRow } from './consentOnboardingStore';
 import type { SaveOnboardingStateRequest } from './consent/consentIpcHandlers';
+import type { SpeechEvent } from './speech/speechIpcHandlers';
 
 export interface OasisDesktopBridge {
   readonly isDesktop: true;
@@ -53,6 +55,7 @@ export interface OasisDesktopBridge {
     invokeGovernance: (req: unknown) => Promise<unknown>;
     startSignInRelay: () => Promise<unknown>;
   };
+  subscriptions: SubscriptionsBridge;
   mcp: {
     listTools: () => Promise<unknown[]>;
     callTool: (req: { toolName: string; args?: Record<string, unknown>; context?: unknown }) => Promise<unknown>;
@@ -188,8 +191,18 @@ export interface OasisDesktopBridge {
     ) => Promise<{ ok: boolean; userId?: string; state?: OnboardingStateRow; error?: string }>;
     loadState: (req: string | { userId: string }) => Promise<OnboardingStateRow | null>;
   };
+  speech: {
+    available: () => Promise<boolean>;
+    start: (locale: string) => Promise<{ ok: boolean; code?: string }>;
+    stop: () => Promise<void>;
+    onEvent: (handler: (event: SpeechEvent) => void) => () => void;
+  };
   onDeepLink: (handler: (url: string) => void) => () => void;
 }
+
+/** For what only the person may start. The page has no other way to reach `ipcRenderer`. */
+const fromClick = <T>(run: () => Promise<T>): Promise<T> =>
+  navigator.userActivation.isActive ? run() : Promise.reject(new Error('This needs a click.'));
 
 const bridge: OasisDesktopBridge = {
   isDesktop: true,
@@ -219,10 +232,28 @@ const bridge: OasisDesktopBridge = {
     listAccounts: () => ipcRenderer.invoke('oasis:ai:listAccounts'),
     createAccount: (input) => ipcRenderer.invoke('oasis:ai:createAccount', input),
     removeAccount: (accountId) => ipcRenderer.invoke('oasis:ai:removeAccount', accountId),
-    setSecret: (secretId, value) => ipcRenderer.invoke('oasis:ai:setSecret', { secretId, value }),
+    setSecret: (secretId, value) => ipcRenderer.invoke('oasis:ai:setSecret', { id: secretId, value }),
     runHealthCheck: () => ipcRenderer.invoke('oasis:ai:runHealthCheck'),
     invokeGovernance: (req) => ipcRenderer.invoke('oasis:ai:invokeGovernance', req),
     startSignInRelay: () => ipcRenderer.invoke('oasis:ai:startSignInRelay'),
+  },
+  subscriptions: {
+    list: () => ipcRenderer.invoke('oasis:subscriptions:list'),
+    refresh: (id) => ipcRenderer.invoke('oasis:subscriptions:refresh', id),
+    connect: (id) => fromClick(() => ipcRenderer.invoke('oasis:subscriptions:connect', id)),
+    disconnect: (id) => ipcRenderer.invoke('oasis:subscriptions:disconnect', id),
+    installConnector: (id) => fromClick(() => ipcRenderer.invoke('oasis:subscriptions:installConnector', id)),
+    efforts: (id, modelId) => ipcRenderer.invoke('oasis:subscriptions:efforts', id, modelId),
+    prewarm: (choice) => ipcRenderer.invoke('oasis:subscriptions:prewarm', choice),
+    prompt: (req) => ipcRenderer.invoke('oasis:subscriptions:prompt', req),
+    cancel: (requestId) => ipcRenderer.invoke('oasis:subscriptions:cancel', requestId),
+    onChunk: (handler) => {
+      const listener = (_ev: Electron.IpcRendererEvent, chunk: { requestId: string; text: string }) => handler(chunk);
+      ipcRenderer.on('oasis:subscriptions:chunk', listener);
+      return () => {
+        ipcRenderer.removeListener('oasis:subscriptions:chunk', listener);
+      };
+    },
   },
   mcp: {
     listTools: () => ipcRenderer.invoke('oasis:mcp:listTools'),
@@ -331,6 +362,16 @@ const bridge: OasisDesktopBridge = {
   onboarding: {
     saveState: (record) => ipcRenderer.invoke('oasis:onboarding:saveState', record),
     loadState: (req) => ipcRenderer.invoke('oasis:onboarding:loadState', req),
+  },
+  speech: {
+    available: () => ipcRenderer.invoke('oasis:speech:available'),
+    start: (locale) => ipcRenderer.invoke('oasis:speech:start', locale),
+    stop: () => ipcRenderer.invoke('oasis:speech:stop'),
+    onEvent: (handler) => {
+      const listener = (_ev: Electron.IpcRendererEvent, event: SpeechEvent) => handler(event);
+      ipcRenderer.on('oasis:speech:event', listener);
+      return () => ipcRenderer.removeListener('oasis:speech:event', listener);
+    },
   },
   onDeepLink: (handler) => {
     const listener = (_ev: Electron.IpcRendererEvent, url: string) => handler(url);

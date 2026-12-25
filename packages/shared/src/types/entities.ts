@@ -1,3 +1,4 @@
+import type { AttentionContext, CardAttention } from '../intelligence/attentionTypes';
 import type { TripConstitution } from './dna';
 import type { BackstageOnly, EnclaveSanitizedPolicy } from './privacy';
 
@@ -321,6 +322,7 @@ export interface LayoutRect {
   isFeasible: boolean;
   rank: number;
   matchesSearch: boolean;
+  attention?: CardAttention;
 }
 
 export interface TileChunk {
@@ -344,6 +346,9 @@ export interface AxisBreakpoint {
   maxValue: number;
 }
 
+/** Mosaic view preset: more, smaller cards (survey) through fewer, larger, more even cards (focus). */
+export type MosaicDensity = 'survey' | 'balanced' | 'focus';
+
 export interface TreemapWorkerRequest {
   requestId: number;
   items: readonly MosaicItem[];
@@ -359,7 +364,9 @@ export interface TreemapWorkerRequest {
   tileHeight?: number;
   gutter?: number;
   maxHaloItems?: number;
+  density?: MosaicDensity;
   curatedPreferredIds?: readonly string[];
+  attention?: AttentionContext;
 }
 
 export interface TreemapLayoutResult {
@@ -379,6 +386,7 @@ export interface TreemapLayoutResult {
   yAxis?: AxisKey;
   totalItems: number;
   matchedCount: number;
+  leadItemId?: string | null;
   columnarEvalMs: number;
   layoutMs: number;
 }

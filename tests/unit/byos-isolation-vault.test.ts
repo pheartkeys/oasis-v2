@@ -2,13 +2,14 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   AccountHomeManager,
   buildIsolatedChildEnv,
   createEphemeralAntigravityUsageHome,
   MAX_ACCOUNTS_PER_PROVIDER,
 } from '../../apps/desktop-electron/src/ai/accountHomeManager';
+import { registerAiIpcHandlers } from '../../apps/desktop-electron/src/ai/aiIpcHandlers';
 import { PROVIDER_DRIVERS, type CliCommandRunner } from '../../apps/desktop-electron/src/ai/providerDrivers';
 import {
   decodeObk1AesGcm,
@@ -19,6 +20,19 @@ import {
 } from '../../apps/desktop-electron/src/ai/secretStorage';
 import { LoopbackSignInRelay } from '../../apps/desktop-electron/src/ai/signInRelay';
 
+/** Both sides of the app joined: what the page calls arrives at the handlers in the main process. */
+const app = vi.hoisted(() => {
+  const mainFrame = { url: 'file:///Applications/Oasis.app/dist/index.html#trip' };
+  const ownPage = { sender: { mainFrame }, senderFrame: mainFrame as unknown };
+  return { page: null as unknown, handlers: new Map<string, (event: unknown, ...args: unknown[]) => unknown>(), ownPage, event: ownPage };
+});
+vi.mock('electron', () => ({
+  contextBridge: { exposeInMainWorld: (_name: string, bridge: unknown) => (app.page = bridge) },
+  ipcMain: { handle: (channel: string, fn: (event: unknown, ...args: unknown[]) => unknown) => app.handlers.set(channel, fn) },
+  ipcRenderer: { invoke: async (channel: string, ...args: unknown[]) => app.handlers.get(channel)!(app.event, ...args), on: vi.fn(), removeListener: vi.fn() },
+}));
+
+const APP_FILE = '/Applications/Oasis.app/dist/index.html';
 const tempDirs: string[] = [];
 
 function makeTempDir(prefix: string): string {
@@ -28,6 +42,7 @@ function makeTempDir(prefix: string): string {
 }
 
 afterEach(() => {
+  app.event = app.ownPage;
   while (tempDirs.length > 0) fs.rmSync(tempDirs.pop()!, { recursive: true, force: true });
 });
 
@@ -82,6 +97,49 @@ describe('obk1 AES-256-GCM SecretStorageVault & Redaction', () => {
     expect(safeVault.getBackendMode()).toBe('safeStorage');
     safeVault.setSecret('GEMINI_API_KEY', 'AIzaSyFakeKeyForUnitTest123456');
     expect(safeVault.getSecret('GEMINI_API_KEY')).toBe('AIzaSyFakeKeyForUnitTest123456');
+  });
+
+  it('saves and removes a secret from the page', async () => {
+    const vault = new SecretStorageVault(makeTempDir('oasis-page-'));
+    const db = { listProviderAccounts: () => [] } as never;
+    const { dispose } = registerAiIpcHandlers({ db, vault, homeManager: {} as never, skillsRoot: makeTempDir('oasis-skills-'), page: APP_FILE });
+    await import('../../apps/desktop-electron/src/preload');
+    const { ai } = app.page as { ai: { setSecret: (id: string, value: string) => Promise<unknown> } };
+    expect(await ai.setSecret('CUSTOM_KEY', 'made-up')).toMatchObject({ ok: true, id: 'CUSTOM_KEY', configured: true });
+    expect(vault.getSecret('CUSTOM_KEY')).toBe('made-up');
+    expect(await ai.setSecret('CUSTOM_KEY', '')).toMatchObject({ ok: true, configured: false });
+    await dispose();
+  });
+
+  it('lets no other page or inner frame change a secret or an account', async () => {
+    const vault = new SecretStorageVault(makeTempDir('oasis-hostile-'));
+    vault.setSecret('KEPT', 'made-up');
+    const { dispose } = registerAiIpcHandlers({ db: { listProviderAccounts: () => [] } as never, vault, homeManager: {} as never, skillsRoot: makeTempDir('oasis-skills-'), page: APP_FILE });
+    await import('../../apps/desktop-electron/src/preload');
+    const { ai } = app.page as { ai: Record<string, (...args: unknown[]) => Promise<unknown>> };
+    const { mainFrame } = app.ownPage.sender;
+    const elsewhere = { url: 'https://evil.example/Applications/Oasis.app/dist/index.html' };
+    for (const event of [
+      { sender: { mainFrame: elsewhere }, senderFrame: elsewhere },
+      { sender: { mainFrame }, senderFrame: { ...mainFrame } },
+      { sender: { mainFrame }, senderFrame: null },
+    ]) {
+      app.event = event;
+      for (const change of [
+        () => ai.setSecret('KEPT', 'stolen'),
+        () => ai.setSecret('KEPT', ''),
+        () => ai.setSecret('PLANTED', 'stolen'),
+        () => ai.createAccount({ provider: 'anthropic', label: 'x' }),
+        () => ai.removeAccount('x'),
+        () => ai.startSignInRelay(),
+        () => ai.invokeGovernance({}),
+      ]) {
+        await expect(change(), String(change)).rejects.toThrow('Not allowed from this page');
+      }
+    }
+    expect(vault.listSecretIds()).toEqual(['KEPT']);
+    expect(vault.getSecret('KEPT')).toBe('made-up');
+    await dispose();
   });
 
   it('scrubs API keys, Bearer tokens, env vars, and stored secrets from text', () => {
@@ -172,12 +230,9 @@ describe('BYOS Provider Drivers (5 drivers) & LoopbackSignInRelay', () => {
         return {
           ok: true,
           exitCode: 0,
-          stdout: '-p --output-format --model app-server acp usage --json --no-auto-update --permission-mode agent stdio serve list run',
+          stdout: '-p --output-format --model app-server acp --no-auto-update --permission-mode agent stdio serve list run',
           stderr: '',
         };
-      }
-      if (cmd === 'antigravity' && args[0] === 'usage') {
-        return { ok: true, exitCode: 0, stdout: JSON.stringify({ shortWindowRemainingPct: 73, longWindowRemainingPct: 89 }), stderr: '' };
       }
       return { ok: true, exitCode: 0, stdout: '', stderr: '' };
     };
@@ -186,6 +241,9 @@ describe('BYOS Provider Drivers (5 drivers) & LoopbackSignInRelay', () => {
       const cap = await PROVIDER_DRIVERS[id].detectCapabilities(mockRunner);
       expect(cap.available).toBe(true);
       expect(cap.supportedFlags.length).toBeGreaterThan(0);
+      const usage = PROVIDER_DRIVERS[id].readRateLimits();
+      expect(usage.shortWindowRemainingPct).toBe(id === 'local_http' ? 100 : null);
+      expect(usage.longWindowRemainingPct).toBe(id === 'local_http' ? 100 : null);
     }
 
     const claudeSpec = PROVIDER_DRIVERS.claude.buildLaunchSpec({
@@ -198,24 +256,13 @@ describe('BYOS Provider Drivers (5 drivers) & LoopbackSignInRelay', () => {
     expect(claudeSpec.env.CLAUDE_CONFIG_DIR).toBe('/tmp/h-claude');
     expect(claudeSpec.env.CLAUDECODE).toBeUndefined();
 
-    const codexSpec = PROVIDER_DRIVERS.codex.buildLaunchSpec({ homeDir: '/tmp/h-codex', modelId: 'gpt-5-codex', authMode: 'device_code' });
-    expect(codexSpec.args).toEqual(['app-server']);
+    const codexSpec = PROVIDER_DRIVERS.codex.buildLaunchSpec({ homeDir: '/tmp/h-codex', modelId: 'gpt-5-codex' });
+    expect([codexSpec.command, ...codexSpec.args]).toEqual(['codex-acp']);
     expect(codexSpec.env.CODEX_HOME).toBe('/tmp/h-codex');
-    expect(codexSpec.initialFrames?.map((f) => JSON.parse(f).method)).toEqual([
-      'initialize',
-      'account/login/start',
-      'account/rateLimits/read',
-    ]);
 
-    const agSrc = makeTempDir('oasis-ag-driver-');
-    fs.writeFileSync(path.join(agSrc, 'auth.json'), '{}');
-    const agSpec = PROVIDER_DRIVERS.antigravity.buildLaunchSpec({ homeDir: agSrc, modelId: 'gemini-2.5-pro', prompt: 'Audit flights' });
-    expect(agSpec.args).toEqual(['acp']);
-    expect(agSpec.env.GEMINI_HOME).toBe(agSrc);
-    expect(agSpec.initialFrames?.map((f) => JSON.parse(f).method)).toEqual(['initialize', 'session/new', 'session/prompt']);
-    const agUsage = await PROVIDER_DRIVERS.antigravity.readRateLimits({ homeDir: agSrc, runner: mockRunner });
-    expect(agUsage.shortWindowRemainingPct).toBe(73);
-    expect(agUsage.longWindowRemainingPct).toBe(89);
+    const agSpec = PROVIDER_DRIVERS.antigravity.buildLaunchSpec({ homeDir: '/tmp/h-ag', modelId: 'gemini-2.5-pro', prompt: 'Audit flights' });
+    expect([agSpec.command, ...agSpec.args]).toEqual(['agy', 'acp']);
+    expect(agSpec.env.GEMINI_HOME).toBe('/tmp/h-ag');
 
     const grokSpec = PROVIDER_DRIVERS.grok.buildLaunchSpec({ homeDir: '/tmp/h-grok', modelId: 'grok-4', prompt: 'Compare villas' });
     expect(grokSpec.args).toEqual(['--no-auto-update', '--permission-mode', 'default', 'agent', 'stdio']);

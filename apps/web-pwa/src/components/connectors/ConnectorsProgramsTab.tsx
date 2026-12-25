@@ -50,12 +50,12 @@ export const ConnectorsProgramsTab = React.memo(function ConnectorsProgramsTab()
   return (
     <div data-testid="connectors-programs-tab" className="space-y-4">
       {/* Total Active Credits Header */}
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-emerald-500/12 border border-emerald-400/35 px-3.5 py-2.5">
-        <div className="flex items-center gap-2 text-[11.5px] text-emerald-200">
-          <Sparkles className="h-4 w-4 text-emerald-400 shrink-0" />
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-emerald-50 border border-emerald-300 px-3.5 py-2.5">
+        <div className="flex items-center gap-2 text-[13px] text-emerald-800">
+          <Sparkles className="h-4 w-4 text-emerald-700 shrink-0" />
           <span>
             Active Membership &amp; Perk Credits:{' '}
-            <strong data-testid="programs-total-credit" className="font-mono-tabular text-white">
+            <strong data-testid="programs-total-credit" className="font-mono-tabular text-ink">
               ${totalCreditUsd.toLocaleString()}/yr
             </strong>{' '}
             ({memberships.filter((m) => m.active).length}/{memberships.length} active)
@@ -64,7 +64,7 @@ export const ConnectorsProgramsTab = React.memo(function ConnectorsProgramsTab()
         <select
           value={filterCat}
           onChange={(e) => setFilterCat(e.target.value as MembershipCategory | 'all')}
-          className="rounded-lg bg-[#090A0F] border border-white/15 px-2.5 py-1 text-[10.5px] text-zinc-200 outline-none"
+          className="rounded-lg bg-surface border border-line-strong px-2.5 py-1 text-[12px] text-ink outline-none"
         >
           <option value="all">All Categories</option>
           {(Object.keys(CATEGORY_LABELS) as MembershipCategory[]).map((k) => (
@@ -74,8 +74,8 @@ export const ConnectorsProgramsTab = React.memo(function ConnectorsProgramsTab()
       </div>
 
       {/* Add Program Form */}
-      <form onSubmit={handleAdd} className="rounded-xl bg-black/45 border border-white/12 p-3.5 space-y-2.5">
-        <div className="text-[11px] font-semibold text-white">Track New Membership / Benefit Program</div>
+      <form onSubmit={handleAdd} className="rounded-xl bg-surface border border-line p-3.5 space-y-2.5">
+        <div className="text-[12px] font-semibold text-ink">Track New Membership / Benefit Program</div>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
           <input
             type="text"
@@ -84,13 +84,13 @@ export const ConnectorsProgramsTab = React.memo(function ConnectorsProgramsTab()
             value={name}
             onChange={(e) => setName(e.target.value)}
             placeholder="Program (e.g. Centurion Lounge)"
-            className="rounded-xl bg-[#090A0F] border border-white/12 px-2.5 py-1.5 text-[11.5px] text-white placeholder:text-zinc-500 outline-none focus:border-amber-400/60"
+            className="rounded-xl bg-surface border border-line px-2.5 py-1.5 text-[13px] text-ink placeholder:text-muted outline-none focus:border-ink"
           />
           <select
             data-testid="program-category-select"
             value={category}
             onChange={(e) => setCategory(e.target.value as MembershipCategory)}
-            className="rounded-xl bg-[#090A0F] border border-white/12 px-2.5 py-1.5 text-[11.5px] text-zinc-200 outline-none"
+            className="rounded-xl bg-surface border border-line px-2.5 py-1.5 text-[13px] text-ink outline-none"
           >
             {(Object.keys(CATEGORY_LABELS) as MembershipCategory[]).map((k) => (
               <option key={k} value={k}>{CATEGORY_LABELS[k]}</option>
@@ -103,7 +103,7 @@ export const ConnectorsProgramsTab = React.memo(function ConnectorsProgramsTab()
             value={creditUsd}
             onChange={(e) => setCreditUsd(e.target.value)}
             placeholder="Annual credit ($)"
-            className="rounded-xl bg-[#090A0F] border border-white/12 px-2.5 py-1.5 font-mono-tabular text-[11.5px] text-white outline-none"
+            className="rounded-xl bg-surface border border-line px-2.5 py-1.5 font-mono-tabular text-[13px] text-ink outline-none"
           />
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
@@ -112,27 +112,27 @@ export const ConnectorsProgramsTab = React.memo(function ConnectorsProgramsTab()
             value={tier}
             onChange={(e) => setTier(e.target.value)}
             placeholder="Tier (e.g. Executive / Reserve)"
-            className="rounded-xl bg-[#090A0F] border border-white/12 px-2.5 py-1.5 text-[11.5px] text-zinc-200 outline-none"
+            className="rounded-xl bg-surface border border-line px-2.5 py-1.5 text-[13px] text-ink outline-none"
           />
           <input
             type="text"
             value={pillLabel}
             onChange={(e) => setPillLabel(e.target.value)}
             placeholder="LOD Card Pill (e.g. Priority Pass)"
-            className="rounded-xl bg-[#090A0F] border border-white/12 px-2.5 py-1.5 text-[11.5px] text-amber-200 outline-none"
+            className="rounded-xl bg-surface border border-line px-2.5 py-1.5 text-[13px] text-ink outline-none"
           />
           <input
             type="text"
             value={perkText}
             onChange={(e) => setPerkText(e.target.value)}
             placeholder="Perks (comma-separated)"
-            className="rounded-xl bg-[#090A0F] border border-white/12 px-2.5 py-1.5 text-[11.5px] text-white outline-none"
+            className="rounded-xl bg-surface border border-line px-2.5 py-1.5 text-[13px] text-ink outline-none"
           />
         </div>
         <button
           type="submit"
           data-testid="program-add-btn"
-          className="oasis-amber-btn inline-flex items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-[11.5px] cursor-pointer"
+          className="btn-primary inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[13px] cursor-pointer"
         >
           <Plus className="h-3.5 w-3.5" /> Add Program &amp; Apply Perks
         </button>
@@ -144,36 +144,36 @@ export const ConnectorsProgramsTab = React.memo(function ConnectorsProgramsTab()
           <div
             key={m.id}
             data-testid={`membership-card-${m.id}`}
-            className="flex flex-col justify-between gap-2 rounded-xl bg-white/[0.04] border border-white/10 p-3"
+            className="flex flex-col justify-between gap-2 rounded-xl bg-sunk border border-line p-3"
           >
             <div className="space-y-1">
               <div className="flex items-center justify-between gap-1.5">
-                <span className="font-semibold text-white truncate">{m.name}</span>
-                <span className="rounded-full bg-white/10 px-2 py-0.5 text-[9.5px] text-zinc-300 shrink-0">
+                <span className="font-semibold text-ink truncate">{m.name}</span>
+                <span className="rounded-full bg-ink/[0.06] px-2 py-0.5 text-[11px] text-ink-soft shrink-0">
                   {CATEGORY_LABELS[m.category]}
                 </span>
               </div>
-              <div className="flex flex-wrap items-center gap-1.5 text-[10px] font-mono-tabular">
-                <span className="text-amber-300">{m.tier}</span>
+              <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-mono-tabular">
+                <span className="text-ink">{m.tier}</span>
                 {m.annualCreditUsd ? (
-                  <span className="text-emerald-300">${m.annualCreditUsd.toLocaleString()}/yr credit</span>
+                  <span className="text-emerald-800">${m.annualCreditUsd.toLocaleString()}/yr credit</span>
                 ) : null}
-                <span className="rounded-md bg-amber-400/15 px-1.5 py-0.5 text-amber-200">
+                <span className="rounded-md bg-ink/[0.07] px-1.5 py-0.5 text-ink">
                   Pill: {m.lodPillLabel}
                 </span>
               </div>
-              <div className="text-[10.5px] text-zinc-400 leading-snug">{m.perks.join(' · ')}</div>
+              <div className="text-[12px] text-muted leading-snug">{m.perks.join(' · ')}</div>
             </div>
 
-            <div className="flex items-center justify-between gap-1.5 pt-1 border-t border-white/10">
+            <div className="flex items-center justify-between gap-1.5 pt-1 border-t border-line">
               <button
                 type="button"
                 data-testid={`membership-toggle-${m.id}`}
                 onClick={() => toggleMembership(m.id)}
-                className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[10.5px] font-semibold cursor-pointer ${
+                className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[12px] font-semibold cursor-pointer ${
                   m.active
-                    ? 'bg-emerald-500/20 text-emerald-200 border border-emerald-400/45'
-                    : 'bg-white/10 text-zinc-400 border border-white/12'
+                    ? 'bg-emerald-100 text-emerald-800 border border-emerald-300'
+                    : 'bg-ink/[0.06] text-muted border border-line'
                 }`}
               >
                 <CheckCircle2 className="h-3 w-3" /> {m.active ? 'Active' : 'Paused'}
@@ -182,7 +182,7 @@ export const ConnectorsProgramsTab = React.memo(function ConnectorsProgramsTab()
                 type="button"
                 aria-label={`Remove ${m.name}`}
                 onClick={() => removeMembership(m.id)}
-                className="rounded-lg bg-white/[0.06] hover:bg-rose-500/20 p-1.5 text-zinc-400 hover:text-rose-200 cursor-pointer"
+                className="rounded-full bg-sunk hover:bg-rose-100 p-1.5 text-muted hover:text-rose-800 cursor-pointer"
               >
                 <Trash2 className="h-3.5 w-3.5" />
               </button>

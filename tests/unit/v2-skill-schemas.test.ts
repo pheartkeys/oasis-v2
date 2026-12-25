@@ -54,9 +54,10 @@ describe('V2 Skill Mount, JSON Schemas & Branded Privacy Types', () => {
   const outputContractsSchema = readJson('references/output-contracts.json');
   ajv.addSchema(outputContractsSchema);
 
-  it('verifies all 25 unpacked v2 skill files and both agent discovery symlinks exist', () => {
+  it('verifies all 26 unpacked v2 skill files and both agent discovery symlinks exist', () => {
     const files = listFilesRecursive(SKILL_DIR);
-    expect(files.length).toBe(25);
+    expect(files.length).toBe(26);
+    expect(files).toContain(path.join(SKILL_DIR, 'kernels/freefall-flight.md'));
     expect(fs.existsSync(path.join(SKILL_DIR, 'SKILL.md'))).toBe(true);
     for (const partnerDir of ['mvc-abound', 'hgv-max', 'amex-fhr-chase-edit', 'virtuoso-stars']) {
       expect(fs.existsSync(path.join(SKILL_DIR, `partners/${partnerDir}/cartridge.json`))).toBe(true);
@@ -152,33 +153,36 @@ describe('V2 Skill Mount, JSON Schemas & Branded Privacy Types', () => {
     };
     expect(validateTierX!(sampleX), JSON.stringify(validateTierX!.errors)).toBe(true);
 
-    const sampleY: TierYSpatialSteerResult = {
-      intentMode: 'spatial_steer',
-      velocityMode: 'campaign',
-      scarcityAnchor: 'club_or_villa_window',
-      activeTraits: ['vacation_ownership'],
-      subTriggers: ['club_points_active', 'lock_off_unit_available'],
-      spatialSteer: { xAxis: 'effectiveCost', yAxis: 'rating', effectiveCostMode: true, searchMode: 'reflow' },
+    // Only what a model is asked for. The built-in engine fills in the rest.
+    const sampleY: Partial<TierYSpatialSteerResult> = {
       needsFrontierEscalation: false,
-      escalationReason: null,
-      shortReply: 'Sorted Maui villas by Net Effective Cost and rating.',
+      shortReply: 'Two of these villas are under $400.',
       confidence: 0.91,
-      hasConstraintConflict: false,
     };
-    expect(validateTierY!(sampleY), JSON.stringify(validateTierY!.errors)).toBe(true);
+    for (const sample of [sampleY, (outputContractsSchema as { $defs: Record<string, { examples: unknown[] }> }).$defs.TierYSpatialSteerResult.examples[0]]) {
+      expect(validateTierY!(sample), JSON.stringify(validateTierY!.errors)).toBe(true);
+    }
 
     const sampleZ: TierZDecisionResult = {
       decisionKind: 'arbitrage_synthesis',
       summary: 'Sun–Thu Abound Club points plus 2-night Bonvoy bridge saves 1,400 points.',
-      recommendations: [{ option: 'Option B', netSavingsUsd: 640 }],
-      mcpActions: [{ tool: 'compare_items', ids: ['mvc-maui-ocean-club', 'bonvoy-ritz-carlton-maui'] }],
-      stagedCommsDrafts: [],
       tier3GateRequired: false,
       tier3Reason: null,
       confidence: 0.93,
       hasConstraintConflict: false,
     };
     expect(validateTierZ!(sampleZ), JSON.stringify(validateTierZ!.errors)).toBe(true);
+
+    const priority = { ref: '#1', urgency: 1, reason: 'Only two rooms left' };
+    for (const [validate, sample] of [[validateTierY, sampleY], [validateTierZ, sampleZ]] as const) {
+      expect(validate({ ...sample, mosaicPriorities: [priority, { ...priority, ref: 'villa', urgency: 0 }] })).toBe(true);
+      for (const invalid of [
+        Array(6).fill(priority), [{ ...priority, urgency: 1.1 }], [{ ...priority, urgency: -0.1 }],
+        [{ ...priority, reason: 'x'.repeat(61) }], [{ ...priority, ref: 1 }], [{ ref: '#1', urgency: 0.9 }],
+      ]) {
+        expect(validate({ ...sample, mosaicPriorities: invalid })).toBe(false);
+      }
+    }
 
     // Negative check: invalid confidence out of [0,1] fails
     expect(validateTierZ!({ ...sampleZ, confidence: 1.5 })).toBe(false);

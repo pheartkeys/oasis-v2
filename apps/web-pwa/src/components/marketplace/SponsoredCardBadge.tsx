@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useId } from 'react';
 import { Gift, ShieldCheck, Sparkles, Store, Tag, X } from 'lucide-react';
 import type { SponsoredCardMetadata } from '@oasis/shared';
 import { useTripRegistryStore } from '../../runtime/tripRegistry';
@@ -11,13 +11,15 @@ import { useSpatialStore } from '../../state/useSpatialStore';
 export interface SponsoredCardBadgeProps {
   itemId: string;
   compact?: boolean;
+  /** Only the label, in this many px. A label too long for a tiny card reads "Ad", so it is never cut. */
+  labelOnlyPx?: number;
 }
 
 function getBadgeStyle(meta: SponsoredCardMetadata): string {
-  if (meta.kind === 'sweepstakes') return 'bg-amber-400/20 border-amber-400/55 text-amber-200';
-  if (meta.kind === 'promo_deal') return 'bg-emerald-500/20 border-emerald-400/50 text-emerald-200';
-  if (meta.kind === 'p2p_local_offer') return 'bg-sky-500/20 border-sky-400/50 text-sky-200';
-  return 'bg-amber-500/18 border-amber-400/45 text-amber-100';
+  if (meta.kind === 'sweepstakes') return 'bg-chip border-ink/50 text-ink';
+  if (meta.kind === 'promo_deal') return 'bg-chip border-emerald-500 text-emerald-800';
+  if (meta.kind === 'p2p_local_offer') return 'bg-chip border-sky-500 text-sky-800';
+  return 'bg-chip border-line-strong text-ink';
 }
 
 function renderIcon(meta: SponsoredCardMetadata) {
@@ -34,8 +36,9 @@ function renderIcon(meta: SponsoredCardMetadata) {
 export const SponsoredCardBadge = React.memo(function SponsoredCardBadge({
   itemId,
   compact = true,
+  labelOnlyPx,
 }: SponsoredCardBadgeProps) {
-  const [whyOpen, setWhyOpen] = useState(false);
+  const whyId = useId();
 
   const activeTripId = useSpatialStore((s) => s.activeTripId);
   const viewMode = useTripRegistryStore((s) => s.viewMode);
@@ -62,51 +65,59 @@ export const SponsoredCardBadge = React.memo(function SponsoredCardBadge({
 
   const promoLabel = meta.transferBonusLabel ?? (meta.promoDiscountUsd ? `-$${meta.promoDiscountUsd}` : null);
 
+  const pill = `inline-flex items-center gap-1 whitespace-nowrap rounded-full border font-semibold ${compact ? 'px-1.5 py-0.5 fine' : 'px-2.5 py-0.5 text-[12px]'} ${getBadgeStyle(meta)}`;
+  if (labelOnlyPx !== undefined) {
+    const labelPx = meta.disclosureLabel.length * 6 + 14;
+    return (
+      <div data-testid="sponsored-card-badge" className="flex shrink-0" title={meta.disclosureLabel}>
+        <span className={pill}>{labelOnlyPx >= labelPx + 14 && renderIcon(meta)}<span>{labelOnlyPx >= labelPx ? meta.disclosureLabel : 'Ad'}</span></span>
+      </div>
+    );
+  }
+
   return (
     <div data-testid="sponsored-card-badge" onClick={(e) => e.stopPropagation()} className="relative inline-flex flex-wrap items-center gap-1">
-      <span className={`inline-flex items-center gap-1 rounded-full border font-semibold ${compact ? 'px-1.5 py-0.5 text-[9.5px]' : 'px-2.5 py-0.5 text-[10.5px]'} ${getBadgeStyle(meta)}`}>
+      <span className={pill}>
         {renderIcon(meta)}
         <span>{meta.disclosureLabel}</span>
         {promoLabel && !compact && <span className="font-mono-tabular opacity-90">· {promoLabel}</span>}
-        <button type="button" data-testid="why-seeing-this-btn" aria-expanded={whyOpen} aria-label="Why you're seeing this"
-          onClick={() => setWhyOpen((o) => !o)}
-          className="ml-0.5 rounded-full bg-black/35 px-1 text-[9px] font-semibold underline decoration-dotted hover:bg-black/60 cursor-pointer"
+        <button type="button" data-testid="why-seeing-this-btn" aria-label="Why you're seeing this"
+          popoverTarget={whyId}
+          className="ml-0.5 rounded-full bg-surface px-1 fine font-semibold underline decoration-dotted hover:bg-surface cursor-pointer"
         >Why?</button>
         <button type="button" aria-label={`Dismiss ${meta.disclosureLabel} card`} onClick={() => dismissCommercialCard(itemId)}
-          className="rounded-full p-0.5 hover:bg-black/45 cursor-pointer"
+          className="rounded-full p-0.5 hover:bg-surface cursor-pointer"
         ><X className="h-2.5 w-2.5" /></button>
       </span>
 
       {promoLabel && compact && (
-        <span className="rounded-full bg-emerald-500/15 border border-emerald-400/35 px-1.5 py-0.5 text-[9px] font-mono-tabular font-semibold text-emerald-200">
+        <span className="rounded-full bg-chip border border-emerald-300 px-1.5 py-0.5 fine font-mono-tabular font-semibold text-emerald-800">
           {promoLabel}
         </span>
       )}
 
       {meta.kind === 'sweepstakes' && (
         <button type="button" data-testid="badge-rules-enter-btn" onClick={() => openSweepstakesDrawer(itemId)}
-          className="rounded-full bg-amber-400 px-2 py-0.5 text-[9.5px] font-bold text-[#090A0F] hover:bg-amber-300 cursor-pointer"
+          className="btn-glass rounded-full px-2 py-0.5 fine cursor-pointer"
         >Rules &amp; Enter</button>
       )}
 
-      {whyOpen && (
-        <div data-testid="why-seeing-this-popover" role="dialog" aria-label="Why you're seeing this"
-          className="absolute left-0 top-full mt-1.5 z-50 w-60 rounded-xl bg-[#12141C]/95 backdrop-blur-2xl border border-white/15 p-2.5 shadow-[0_12px_32px_rgba(0,0,0,0.65)] text-[10.5px] text-zinc-200 space-y-1.5"
-        >
-          <div className="flex items-center justify-between gap-2">
-            <span className="font-semibold text-white">Why you&apos;re seeing this</span>
-            <button type="button" onClick={() => setWhyOpen(false)} className="text-zinc-400 hover:text-white cursor-pointer"><X className="h-3 w-3" /></button>
-          </div>
-          <div className="text-[10px] text-amber-200 font-medium">{meta.sponsorName}</div>
-          <p className="text-[10px] leading-relaxed text-zinc-300">{meta.whyYouAreSeeingThis}</p>
-          {meta.couponCode && <div className="font-mono-tabular text-[10px] text-emerald-300">Code: {meta.couponCode}</div>}
-          {meta.injectionSanitized && (
-            <div className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 border border-emerald-400/35 px-2 py-0.5 text-[9.5px] text-emerald-200">
-              <ShieldCheck className="h-2.5 w-2.5" /> Tier X Zero-Tool Sanitized
-            </div>
-          )}
+      <div id={whyId} popover="auto" data-testid="why-seeing-this-popover" role="dialog" aria-label="Why you're seeing this"
+        className="card-note w-60 rounded-xl bg-surface border border-line-strong p-2.5 shadow-lift text-[12px] text-ink space-y-1.5"
+      >
+        <div className="flex items-center justify-between gap-2">
+          <span className="font-semibold text-ink">Why you&apos;re seeing this</span>
+          <button type="button" popoverTarget={whyId} popoverTargetAction="hide" aria-label="Close" className="text-muted hover:text-ink cursor-pointer"><X className="h-3 w-3" /></button>
         </div>
-      )}
+        <div className="fine text-ink font-medium">{meta.sponsorName}</div>
+        <p className="fine leading-relaxed text-ink-soft">{meta.whyYouAreSeeingThis}</p>
+        {meta.couponCode && <div className="font-mono-tabular fine text-emerald-800">Code: {meta.couponCode}</div>}
+        {meta.injectionSanitized && (
+          <div className="inline-flex items-center gap-1 rounded-full bg-emerald-100 border border-emerald-300 px-2 py-0.5 fine text-emerald-800">
+            <ShieldCheck className="h-2.5 w-2.5" /> Tier X Zero-Tool Sanitized
+          </div>
+        )}
+      </div>
     </div>
   );
 });

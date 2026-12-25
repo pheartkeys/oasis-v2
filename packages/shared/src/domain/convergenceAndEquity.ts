@@ -124,7 +124,7 @@ export function evaluateMultiOriginConvergence(params: {
 }): MultiOriginConvergenceResult {
   const { destIata, durationDeltaMin } = resolveDestinationIata(params.destination);
   const maxSpreadMinutes = params.maxSpreadMinutes ?? 120;
-  const dateStr = /^\d{4}-\d{2}-\d{2}$/.test(params.targetDate ?? '') ? params.targetDate! : '2026-07-18';
+  const dateStr = /^\d{4}-\d{2}-\d{2}$/.test(params.targetDate ?? '') ? params.targetDate! : '2027-07-18';
   const baseArrivalMs = Date.parse(`${dateStr}T19:00:00.000Z`);
 
   if (params.travelers.length === 0) {

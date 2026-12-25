@@ -92,8 +92,13 @@ export const ShareDropOverlay = React.memo(function ShareDropOverlay() {
       return dt.types.includes(OASIS_CARD_MIME) || dt.types.includes(OASIS_TOKEN_MIME);
     };
 
+    /** Text dropped on a text box goes into it, as pasted text does. */
+    const isForTextBox = (e: DragEvent): boolean =>
+      !e.dataTransfer?.types.includes('Files') && e.target instanceof Element && isEditableElement(e.target);
+
     const onDragOver = (e: DragEvent) => {
       if (isInternalDrag(e.dataTransfer)) return;
+      if (isForTextBox(e)) return setDraggingExternal(false);
       e.preventDefault();
       setDraggingExternal(true);
     };
@@ -106,8 +111,9 @@ export const ShareDropOverlay = React.memo(function ShareDropOverlay() {
 
     const onDrop = (e: DragEvent) => {
       if (isInternalDrag(e.dataTransfer)) return;
-      e.preventDefault();
       setDraggingExternal(false);
+      if (isForTextBox(e)) return;
+      e.preventDefault();
       const dt = e.dataTransfer;
       if (!dt) return;
       if (dt.files && dt.files.length > 0) {
@@ -162,16 +168,16 @@ export const ShareDropOverlay = React.memo(function ShareDropOverlay() {
   return (
     <div
       aria-label="Omnichannel Drop Target"
-      className="pointer-events-none fixed inset-0 z-50 flex items-center justify-center bg-[#090A0F]/80 backdrop-blur-2xl p-6"
+      className="pointer-events-none fixed inset-0 z-50 flex items-center justify-center bg-ink/35 backdrop-blur-sm p-6"
     >
-      <div className="oasis-glass rounded-[24px] border-2 border-dashed border-amber-400/70 px-10 py-8 text-center max-w-lg space-y-2.5">
-        <FileDown className="h-9 w-9 text-amber-400 mx-auto" />
-        <div className="text-[18px] font-bold text-white">
+      <div className="smoke rounded-3xl border-2 border-dashed border-ink/50 px-10 py-8 text-center max-w-lg space-y-2.5">
+        <FileDown className="h-9 w-9 text-ink-soft mx-auto" />
+        <div className="text-[18px] font-bold text-ink">
           Drop Media, Link, PNR, or .ics into Oasis
         </div>
-        <p className="text-[12px] text-zinc-300 leading-relaxed">
+        <p className="text-[13px] text-ink-soft leading-relaxed">
           Videos (<code>.mp4</code>/<code>.mov</code>/<code>.webm</code>), screenshots, URLs, AI-chat lists, and GDS PNRs pass strictly through the{' '}
-          <span className="inline-flex items-center gap-1 text-emerald-300 font-semibold">
+          <span className="inline-flex items-center gap-1 text-emerald-800 font-semibold">
             <ShieldCheck className="h-3.5 w-3.5" /> Zero-Tool Tier X Sandbox
           </span>{' '}
           into spatial tiles.
