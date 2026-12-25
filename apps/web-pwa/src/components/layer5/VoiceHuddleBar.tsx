@@ -40,6 +40,9 @@ const REFLEX_ACTIONS: ReadonlySet<ReflexActionKind> = new Set<ReflexActionKind>(
 /** A pause this long after a whole phrase means the person is done with it. A breath is about 0.6 s. */
 const PAUSE_MS = 900;
 
+/** Sounds that ask for nothing. A live microphone hears plenty of them. */
+const JUST_A_SOUND = /^(?:(?:um+|uh+|huh|hm+|mm+|er+m*|ah+|oh+)(?:[\s.,!?-]+|$))+$/i;
+
 const wordCount = (s: string) => s.trim().split(/[\s-]+/).length;
 
 const TRACKED_PEERS = [
@@ -72,14 +75,24 @@ export const VoiceHuddleBar = React.memo(function VoiceHuddleBar() {
 
   const typed = useMessageText();
   const muted = useSpeechStore((s) => s.muted);
+  const speaking = useSpeechStore((s) => s.speaking);
+  const replyStatus = useReplyStore((s) => s.status);
   const pause = useRef<number | undefined>(undefined);
+  /** The spoken question that has no answer yet. */
+  const asked = useRef('');
   const voice = useListening(
     (phrase) => {
       window.clearTimeout(pause.current);
-      runReflex(phrase, 'voice');
+      if (JUST_A_SOUND.test(phrase)) return;
+      // "Stop" ends the answer. "Stop listening" and the buttons turn the microphone off too.
+      if (/^stop[.!]?$/i.test(phrase)) quietOasis();
+      else runReflex(phrase, 'voice');
     },
     {
+      // ponytail: it can't hear anyone while it speaks. Talking over it needs echo cancellation in the Mac helper.
+      hold: speaking,
       onPartial: (words) => {
+        if (JUST_A_SOUND.test(words)) return;
         stopSpeaking();
         window.clearTimeout(pause.current);
         const when = readPartial(words);
@@ -87,11 +100,10 @@ export const VoiceHuddleBar = React.memo(function VoiceHuddleBar() {
         // While the numbers on buttons are showing, "open three" means one of those.
         if (when === 'stop' || (when && !useLayer9Store.getState().numberedOverlayOpen)) {
           pause.current = window.setTimeout(() => {
-            voice.stop();
-            runInstant(words);
+            voice.next();
+            if (!/^stop[.!]?$/i.test(words)) runInstant(words);
           }, PAUSE_MS);
         }
-        return false;
       },
     },
   );
@@ -104,7 +116,11 @@ export const VoiceHuddleBar = React.memo(function VoiceHuddleBar() {
     if (open) recomputeVoiceDucking();
   }, [open, ctx.huddleJoined, ctx.aiCopilotInvited, lodStage, focusedItemId, recomputeVoiceDucking]);
 
-  // The button that opens this says "talk", so start listening straight away.
+  useEffect(() => {
+    if (replyStatus !== 'thinking') asked.current = '';
+  }, [replyStatus]);
+
+  // The button that opens this says "talk", so start listening straight away, and stay live until it is closed.
   useEffect(() => {
     if (!open) return;
     const choice = getChoice('voice');
@@ -141,9 +157,11 @@ export const VoiceHuddleBar = React.memo(function VoiceHuddleBar() {
   };
 
   const runReflex = (phrase: string, commandSource: 'voice' | 'text' = 'text', pasted?: string) => {
-    const trimmed = phrase.trim();
+    // Saying what a button says is the same as pressing it.
+    const said = phrase.trim().replace(/[.!]$/, '').toLowerCase();
+    const trimmed = COMMANDS.find(([label]) => label.toLowerCase() === said)?.[1] ?? phrase.trim();
     if (!trimmed) return;
-    typed.clear();
+    if (commandSource === 'text') typed.clear();
     // Pasted text is something to read, never a command.
     if (pasted !== undefined) return void submitOmniComposerInput({ text: trimmed, pasted, target: 'grid:@oasis', commandSource });
     const numbered = resolveNumberedVoiceCommand(trimmed);
@@ -185,14 +203,17 @@ export const VoiceHuddleBar = React.memo(function VoiceHuddleBar() {
     }
     if (numbered && useLayer9Store.getState().runNumberedVoiceUtterance(trimmed)) return;
     if (match && REFLEX_ACTIONS.has(match.action) && executeReflexUtterance(trimmed)) return;
-    // Not a command, so it's a question for Oasis.
-    void submitOmniComposerInput({ text: trimmed, target: 'grid:@oasis', commandSource });
+    // Not a command, so it's a question for Oasis. When a pause cut it in two, ask it whole.
+    const text = commandSource === 'voice' && asked.current ? `${asked.current} ${trimmed}` : trimmed;
+    asked.current = commandSource === 'voice' ? text : '';
+    void submitOmniComposerInput({ text, target: 'grid:@oasis', commandSource });
   };
 
   if (!open) return null;
 
   const inCall = ctx.huddleJoined;
-  const status = voice.problem ?? (voice.heard ? `“${voice.heard}”` : voice.listening ? 'Listening. Ask a question or say a command.' : 'Press the microphone and speak.');
+  const interruptible = speaking && voice.listening;
+  const status = voice.problem ?? (interruptible ? 'Press the microphone to interrupt.' : voice.heard ? `“${voice.heard}”` : voice.listening ? 'Listening. Ask a question or say a command.' : 'Press the microphone and speak.');
 
   return (
     <section
@@ -204,9 +225,9 @@ export const VoiceHuddleBar = React.memo(function VoiceHuddleBar() {
         <button
           type="button"
           aria-pressed={voice.listening}
-          aria-label={voice.listening ? 'Stop listening' : 'Start listening'}
-          onClick={voice.listening ? voice.stop : listen}
-          className={`flex h-9 w-9 shrink-0 items-center justify-center cursor-pointer ${voice.listening ? 'btn-primary animate-pulse' : 'btn-glass'}`}
+          aria-label={interruptible ? 'Interrupt Oasis' : voice.listening ? 'Stop listening' : 'Start listening'}
+          onClick={interruptible ? stopSpeaking : voice.listening ? voice.stop : listen}
+          className={`flex h-9 w-9 shrink-0 items-center justify-center cursor-pointer ${voice.listening ? 'btn-primary' : 'btn-glass'} ${voice.listening && !speaking ? 'animate-pulse' : ''}`}
         >
           <Mic className="h-4 w-4" />
         </button>

@@ -13,7 +13,7 @@ import { useTripRegistryStore } from '../../runtime/tripRegistry';
 import { useGovernanceUiStore } from '../../state/useGovernanceUiStore';
 import { useLayer5Store } from '../../state/useLayer5Store';
 import { useSpatialStore } from '../../state/useSpatialStore';
-import { closeHudMenu, HudMenu, PANEL_HEADING } from '../hud/HudMenu';
+import { closeHudMenu, HUD_BUTTON_ON, HudMenu, PANEL_HEADING } from '../hud/HudMenu';
 import { ChatCardToken } from './ChatCardToken';
 import {
   OASIS_CARD_MIME,
@@ -278,9 +278,9 @@ export const OmniComposer = React.memo(function OmniComposer() {
               data-testid="composer-voice-btn"
               aria-label="Talk to Oasis"
               aria-pressed={voiceOpen}
-              title="Talk to Oasis"
+              title={voiceOpen ? 'Turn voice off' : 'Talk to Oasis'}
               onClick={() => setVoiceBarOpen(!voiceOpen)}
-              className="btn-glass flex h-8 w-8 shrink-0 items-center justify-center cursor-pointer"
+              className={`flex h-8 w-8 shrink-0 items-center justify-center cursor-pointer ${voiceOpen ? `rounded-full border ${HUD_BUTTON_ON}` : 'btn-glass'}`}
             >
               <AudioLines className="h-4 w-4" />
             </button>

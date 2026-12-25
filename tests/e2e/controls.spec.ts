@@ -141,10 +141,10 @@ test('message box: plus menu, text and one voice button that turns into Send', a
       onresult: ((e: unknown) => void) | null = null;
       onend: (() => void) | null = null;
       start() {
-        setTimeout(() => {
-          this.onresult?.({ results: [Object.assign([{ transcript: 'switch to map' }], { isFinal: true })] });
+        (window as unknown as { hearPhrase: (words: string) => void }).hearPhrase = (words) => {
+          this.onresult?.({ results: [Object.assign([{ transcript: words }], { isFinal: true })] });
           this.onend?.();
-        }, 50);
+        };
       }
       abort() {}
     }
@@ -164,10 +164,19 @@ test('message box: plus menu, text and one voice button that turns into Send', a
   await expect(page.getByText('Sunrise hike at 5?')).toBeVisible();
   await box.getByRole('button', { name: 'Send to Oasis instead' }).click();
 
-  // What you say runs as a command.
+  // One press, and what you say runs as a command, one after the other.
+  const hear = (words: string) => page.evaluate((w) => (window as unknown as { hearPhrase: (words: string) => void }).hearPhrase(w), words);
   await page.getByTestId('composer-voice-btn').click();
+  await hear('switch to map');
   await expect(page.getByTestId('voice-huddle-bar')).toContainText('switch to map');
   await expect(page.getByRole('button', { name: 'Mosaic', exact: true })).toBeVisible();
+  await page.waitForTimeout(400); // the browser ended its session; ours starts the next one
+  await hear('switch to mosaic');
+  await expect(page.getByRole('button', { name: 'Mosaic', exact: true })).toBeHidden();
+  await expect(page.getByRole('button', { name: 'Stop listening' })).toBeVisible();
+  await page.screenshot({ path: test.info().outputPath('live.png') });
+  await page.getByTestId('composer-voice-btn').click();
+  await expect(page.getByTestId('voice-huddle-bar')).toBeHidden();
   expect(errors).toEqual([]);
 });
 

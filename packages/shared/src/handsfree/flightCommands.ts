@@ -34,7 +34,7 @@ interface InstantMatch {
 const EXACT_INSTANT_PHRASES: ReadonlyMap<string, InstantMatch> = new Map<string, InstantMatch>([
   ['next', { verb: 'next' }], ['next one', { verb: 'next' }], ['previous', { verb: 'previous' }],
   ['home', { verb: 'home' }], ['go home', { verb: 'home' }], ['start over view', { verb: 'home' }],
-  ['stop', { verb: 'stop' }], ['stop everything', { verb: 'stop' }],
+  ['stop', { verb: 'stop' }], ['stop everything', { verb: 'stop' }], ['stop listening', { verb: 'stop' }],
   ['undo', { verb: 'undo' }], ['undo that', { verb: 'undo' }], ['clear filters', { verb: 'clear_filters' }],
   ['zoom in', { verb: 'zoom', args: { direction: 'in' } }], ['zoom in a bit', { verb: 'zoom', args: { direction: 'in' } }],
   ['zoom out', { verb: 'zoom', args: { direction: 'out' } }],
