@@ -62,6 +62,7 @@ Each one says what was decided, why, and what it costs if it was wrong.
 - Final: Ruling: Oasis's own ChatGPT sessions run without the person's Codex plugins, apps, hooks and extra servers; only the server names are read from ~/.codex/config.toml, nothing is written — cost if wrong: someone who wants those add-ons in Oasis answers can't have them.
 - Final: Ruling: two of the four review minors join this fix (deep thinking inheriting the lowest level; notes shown for an empty answer) — cost if wrong: a slightly larger change to review.
 - Final: Ruling: Cursor is not started for real again, although the review suggests it — an earlier check changed the person's Cursor default model — cost if wrong: a problem with Cursor's start shows only when the person connects it.
+- Final: Ruling: the two unreliable browser tests are corrected after the last review, in the tests only — cost if wrong: a test that notices less.
 
 ## Small things left for later, and things not tested
 
@@ -110,3 +111,4 @@ None of these stop anyone from using Oasis.
 - Final: not tested: Claude. Its connector isn't installed, and its public README names no option to leave the person's plugins and servers out, so Claude may be slow the way ChatGPT was.
 - Final: minor (deferred): Codex servers stay on if they are written inline, if the settings file starts with a byte-order mark, or if one quoted name can't be read. Slower, not unsafe.
 - Final: minor (deferred): an unused acp-settings folder from earlier builds stays in the app's data folder.
+- Final: minor (deferred): in the first seconds after a restart, a kind of command without a picked model goes to whichever program is ready first (here Grok instead of Gemini), and the note says "Starting ChatGPT" although another program answers.
